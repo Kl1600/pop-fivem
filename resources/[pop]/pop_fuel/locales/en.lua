@@ -1,0 +1,38 @@
+-- English
+Locales['en'] = {
+    -- Common kit (do not remove)
+    cancel             = 'Cancel',
+    confirm            = 'Confirm',
+    close              = 'Close',
+    interact           = 'Interact',
+    progress_cancelled = 'Action cancelled',
+    no_permission      = "You don't have permission",
+    wrong_job          = "You don't have the required job",
+    too_far            = 'You are too far away',
+    not_enough_money   = 'Not enough money',
+    missing_item       = 'You need: %s',
+    inventory_full     = 'Your inventory is full',
+    cooldown           = 'Please wait %s s',
+    busy               = 'You are already busy',
+    error              = 'Something went wrong',
+
+    -- Script texts:
+    blip_name        = 'Gas station',
+    target_refuel    = 'Refuel',
+    title            = 'Gas station',
+    no_vehicle       = 'No vehicle next to the pump.',
+    engine_on        = 'Turn the engine off before refueling.',
+    already_full     = 'The tank is already full.',
+    electric         = 'This vehicle is electric.',
+    total            = 'Total',
+    pay_cash         = 'Cash',
+    pay_card         = 'Card',
+    refueling        = 'Filling the tank',
+    no_money_cash    = 'Not enough cash on you.',
+    no_money_bank    = 'Not enough money in your bank account.',
+    refuel_done      = 'Refueled: %s L for $%s.',
+    refuel_failed    = 'Refueling failed.',
+    liters_unit      = '%s L',
+    price_format     = '$%s',
+    key_escape       = 'Esc',
+}

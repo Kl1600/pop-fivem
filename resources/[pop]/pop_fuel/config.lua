@@ -1,7 +1,7 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (Réglages communs POP, ne pas supprimer)
 ------------------------------------------------------------------------
 Config.Locale = 'fr'
 Config.Debug = false
@@ -21,19 +21,19 @@ Config.CallbackRateLimit = 10
 -- pop_fuel
 ------------------------------------------------------------------------
 
--- Prix du litre ($). Un plein complet = 100 litres.
+-- Price per liter ($). A full tank is 100 liters. (Prix du litre.)
 Config.PricePerLiter = 2
 
--- Durée du remplissage : millisecondes par litre (bornée entre 3 et 15 s).
+-- Refuel time in ms per liter, clamped between 3 and 15 s. (Durée du remplissage.)
 Config.RefuelMsPerLiter = 120
 
--- Consommation par seconde selon le régime moteur (0.0 à 1.0), comme les scripts d'essence classiques.
+-- Usage per second by engine RPM (0.0 to 1.0). (Consommation selon le régime moteur.)
 Config.RpmUsage = {
     [1.0] = 1.4, [0.9] = 1.2, [0.8] = 1.0, [0.7] = 0.9, [0.6] = 0.8,
     [0.5] = 0.7, [0.4] = 0.5, [0.3] = 0.4, [0.2] = 0.2, [0.1] = 0.1, [0.0] = 0.0,
 }
 
--- Multiplicateur par classe de véhicule (GetVehicleClass). 0.0 = ne consomme pas.
+-- Multiplier per vehicle class (GetVehicleClass). 0.0 = no usage. (Multiplicateur par classe.)
 Config.ClassUsage = {
     [0] = 1.0,  -- compactes
     [1] = 1.0,  -- berlines
@@ -59,23 +59,23 @@ Config.ClassUsage = {
     [21] = 0.0, -- trains
 }
 
--- Véhicules électriques : ne consomment pas d'essence.
+-- Electric vehicles: no fuel usage. (Véhicules électriques.)
 Config.Electric = {
     'voltic', 'voltic2', 'raiden', 'cyclone', 'cyclone2', 'tezeract', 'neon', 'surge', 'khamelion',
     'imorgon', 'iwagen', 'omnisegt', 'virtue', 'powersurge', 'dilettante', 'dilettante2',
     'caddy', 'caddy2', 'caddy3', 'airtug', 'rcbandito',
 }
 
--- Modèles de pompes de GTA (interaction ox_target).
+-- GTA pump models (target interaction). (Modèles de pompes.)
 Config.PumpModels = {
     'prop_gas_pump_1a', 'prop_gas_pump_1b', 'prop_gas_pump_1c', 'prop_gas_pump_1d',
     'prop_gas_pump_old2', 'prop_gas_pump_old3', 'prop_vintage_pump',
 }
 
--- Distance max (m) entre la pompe et le véhicule à remplir.
+-- Max distance (m) between the pump and the vehicle. (Distance pompe-véhicule.)
 Config.MaxVehicleDistance = 5.0
 
--- Stations de GTA : icônes sur la carte et contrôle côté serveur (le joueur doit être à moins de 40 m).
+-- GTA stations: map blips and server check (player within StationRadius). (Stations de GTA.)
 Config.ShowBlips = true
 Config.Blip = { sprite = 361, color = 1, scale = 0.6 }
 Config.StationRadius = 40.0

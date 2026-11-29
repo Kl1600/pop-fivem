@@ -1,5 +1,21 @@
--- pop_fuel : serveur. Calcule le prix à partir du niveau partagé du véhicule (jamais d'un prix
--- envoyé par le client), vérifie la station et la distance, puis encaisse.
+-- pop_fuel: server. Computes the price from the vehicle's shared level (never from a price
+-- sent by the client), checks the station and the distance, then charges.
+-- (Prix calculé côté serveur, station et distance vérifiées, puis encaissement.)
+
+-- The bridge detects the inventory once, at start. Inside [pop], pop_fuel may start before
+-- pop_inventory: refresh the detection when an inventory starts later, so cash is taken from
+-- the right place (objet cash de pop_inventory). No hard dependency needed.
+local INVENTORIES = { 'pop_inventory', 'ox_inventory', 'qs-inventory', 'qb-inventory', 'ps-inventory' }
+AddEventHandler('onResourceStart', function(res)
+    if Config.Inventory ~= 'auto' then return end
+    for _, name in ipairs(INVENTORIES) do
+        if GetResourceState(name) == 'started' then
+            if Bridge.Inventory ~= name and Config.Debug then print(('[pop_fuel] inventory: %s (%s)'):format(name, res)) end
+            Bridge.Inventory = name
+            return
+        end
+    end
+end)
 
 local function nearStation(src)
     for _, coords in ipairs(Config.Stations) do

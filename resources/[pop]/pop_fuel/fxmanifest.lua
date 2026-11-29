@@ -4,12 +4,7 @@ lua54 'yes'
 
 name 'pop_fuel'
 author 'KL'
-version '1.0.0'
-description 'Essence : consommation et stations-service (espèces ou carte)'
-
-dependencies {
-    'pop_inventory', -- le bridge doit le détecter pour payer avec l'objet cash
-}
+description 'Fuel: consumption and gas stations (cash or card)'
 
 shared_scripts {
     'config.lua',
@@ -39,3 +34,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

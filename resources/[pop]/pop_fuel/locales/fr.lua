@@ -32,4 +32,7 @@ Locales['fr'] = {
     no_money_bank    = "Pas assez d'argent sur votre compte bancaire.",
     refuel_done      = 'Plein effectué : %s L pour %s $.',
     refuel_failed    = 'Le plein a échoué.',
+    liters_unit      = '%s L',
+    price_format     = '%s $',
+    key_escape       = 'Échap',
 }

@@ -1,0 +1,38 @@
+-- Deutsch
+Locales['de'] = {
+    -- Gemeinsames Kit (nicht löschen)
+    cancel             = 'Abbrechen',
+    confirm            = 'Bestätigen',
+    close              = 'Schließen',
+    interact           = 'Interagieren',
+    progress_cancelled = 'Aktion abgebrochen',
+    no_permission      = 'Du hast keine Berechtigung',
+    wrong_job          = 'Du hast nicht den nötigen Job',
+    too_far            = 'Du bist zu weit weg',
+    not_enough_money   = 'Nicht genug Geld',
+    missing_item       = 'Du brauchst: %s',
+    inventory_full     = 'Dein Inventar ist voll',
+    cooldown           = 'Warte noch %s s',
+    busy               = 'Du bist schon beschäftigt',
+    error              = 'Ein Fehler ist aufgetreten',
+
+    -- Texte des Skripts:
+    blip_name        = 'Tankstelle',
+    target_refuel    = 'Tanken',
+    title            = 'Tankstelle',
+    no_vehicle       = 'Kein Fahrzeug neben der Zapfsäule.',
+    engine_on        = 'Schalte den Motor aus, bevor du tankst.',
+    already_full     = 'Der Tank ist schon voll.',
+    electric         = 'Dieses Fahrzeug ist elektrisch.',
+    total            = 'Gesamt',
+    pay_cash         = 'Bar',
+    pay_card         = 'Karte',
+    refueling        = 'Tank wird gefüllt',
+    no_money_cash    = 'Du hast nicht genug Bargeld dabei.',
+    no_money_bank    = 'Nicht genug Geld auf deinem Konto.',
+    refuel_done      = 'Vollgetankt: %s L für %s $.',
+    refuel_failed    = 'Tanken fehlgeschlagen.',
+    liters_unit      = '%s L',
+    price_format     = '%s $',
+    key_escape       = 'Esc',
+}

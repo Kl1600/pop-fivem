@@ -1,5 +1,6 @@
--- pop_fuel : stations. Pompe (ox_target) → véhicule à côté, moteur coupé → choix espèces / carte
--- → remplissage (annulable, rien n'est payé avant la fin) → le serveur encaisse et valide le plein.
+-- pop_fuel: stations. Pump (target) > vehicle next to it, engine off > cash or card
+-- > refuel (cancellable, nothing paid before the end) > the server charges and confirms.
+-- (Pompe, véhicule à côté moteur coupé, espèces ou carte, remplissage, le serveur encaisse.)
 
 local busy = false
 local pending = nil -- véhicule en attente du choix de paiement
@@ -56,10 +57,7 @@ local function openPump(pump)
 
     pending = vehicle
     SetNuiFocus(true, true)
-    SendNUIMessage({
-        action = 'open', liters = liters, price = price,
-        texts = { title = L('title'), total = L('total'), cash = L('pay_cash'), card = L('pay_card'), close = L('close') },
-    })
+    SendNUIMessage({ action = 'open', liters = liters, price = price, locale = GetLocaleTable() })
 end
 
 RegisterNUICallback('pay', function(data, cb)
@@ -80,6 +78,9 @@ AddEventHandler('onResourceStop', function(res)
 end)
 
 CreateThread(function()
+    -- Language for the NUI (Langue envoyée à la NUI au démarrage)
+    SendNUIMessage({ action = 'locale', data = GetLocaleTable() })
+
     Bridge.Target.AddModel(Config.PumpModels, {
         { label = L('target_refuel'), icon = 'fas fa-gas-pump', distance = 2.0, onSelect = openPump },
     })

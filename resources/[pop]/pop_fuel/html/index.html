@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -7,9 +7,9 @@
   @import url(https://fonts.cdnfonts.com/css/tt-firs-neue-trl);
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none;
-    font-family: 'TT Firs Neue Trl', 'Segoe UI', sans-serif; color: #fff; }
+    font-family: 'TT Firs Neue Trl', 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif; color: #fff; }
 
-  /* Même DA que pop_notify : verre sombre flouté, bord fin, rond blanc, barre bleue */
+  /* Same look as pop_notify: dark blurred glass, thin border, white circle, blue bar */
   .card { position: absolute; left: 50%; bottom: 120px; width: 300px; transform: translateX(-50%);
     background: rgba(10,10,12,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     border: 1px solid rgba(255,255,255,.1); border-radius: 4px; padding: 12px 15px 14px; overflow: hidden;
@@ -23,7 +23,7 @@
     display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .circle i { font-size: 10px; }
   .title { font-size: 14px; font-weight: 600; }
-  .right { margin-left: auto; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .right { margin-inline-start: auto; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
   .line { display: flex; align-items: center; gap: 10px; font-size: 12px; color: rgba(255,255,255,.5); }
   .line i { width: 12px; text-align: center; font-size: 10px; }
@@ -42,32 +42,32 @@
     border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
     color: #fff; font-size: 11px; font-weight: 600; }
 
-  .progress { position: absolute; left: 0; bottom: 0; height: 2px; background: #5d90ec; width: 0; }
+  .progress { position: absolute; inset-inline-start: 0; bottom: 0; height: 2px; background: #5d90ec; width: 0; }
 </style>
 </head>
 <body>
-  <!-- Choix du paiement -->
+  <!-- Payment choice -->
   <div class="card" id="pay">
     <div class="head">
       <div class="circle"><i class="fas fa-gas-pump"></i></div>
-      <div class="title" id="payTitle">Station-service</div>
-      <div class="right" id="liters">0 L</div>
+      <div class="title" id="payTitle" data-i18n="title"></div>
+      <div class="right" id="liters"></div>
     </div>
-    <div class="line"><i class="fas fa-receipt"></i><span id="totalLabel">Total</span><b id="price">0 $</b></div>
+    <div class="line"><i class="fas fa-receipt"></i><span id="totalLabel" data-i18n="total"></span><b id="price"></b></div>
     <div class="buttons">
-      <button class="btn" data-method="cash"><i class="fas fa-money-bill"></i><span id="cashLabel">Espèces</span></button>
-      <button class="btn" data-method="bank"><i class="fas fa-credit-card"></i><span id="cardLabel">Carte</span></button>
+      <button class="btn" data-method="cash"><i class="fas fa-money-bill"></i><span id="cashLabel" data-i18n="pay_cash"></span></button>
+      <button class="btn" data-method="bank"><i class="fas fa-credit-card"></i><span id="cardLabel" data-i18n="pay_card"></span></button>
     </div>
-    <div class="hint"><span class="key">Échap</span><span id="closeLabel">Fermer</span></div>
+    <div class="hint"><span class="key" data-i18n="key_escape"></span><span id="closeLabel" data-i18n="close"></span></div>
   </div>
 
-  <!-- Barre de progression (Bridge.Progress) -->
+  <!-- Progress bar (Bridge.Progress) -->
   <div class="card" id="prog">
     <div class="head">
       <div class="circle"><i class="fas fa-gas-pump"></i></div>
-      <div class="title" id="progLabel">Remplissage</div>
+      <div class="title" id="progLabel"></div>
     </div>
-    <div class="hint" id="progCancel"><span class="key" id="cancelKey">X</span><span id="cancelLabel">Annuler</span></div>
+    <div class="hint" id="progCancel"><span class="key" id="cancelKey">X</span><span id="cancelLabel" data-i18n="cancel"></span></div>
     <div class="progress" id="progBar"></div>
   </div>
 <script>
@@ -75,6 +75,20 @@
   const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'pop_fuel';
   const post = (name, data) => fetch(`https://${RES}/${name}`, { method: 'POST', body: JSON.stringify(data || {}) }).catch(() => {});
   let open = false;
+
+  // Language (GetLocaleTable from Lua): texts via data-i18n, RTL for Arabic
+  let locale = {};
+  const t = (key, ...args) => {
+    let text = typeof locale[key] === 'string' ? locale[key] : key;
+    args.forEach((v) => { text = text.replace(/%[sd]/, String(v)); });
+    return text;
+  };
+  const applyLocale = (table) => {
+    if (!table) return;
+    locale = table;
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  };
 
   const closePay = (notify) => {
     if (!open) return;
@@ -93,15 +107,12 @@
 
   window.addEventListener('message', (e) => {
     const d = e.data || {};
-    if (d.action === 'open') {
-      const t = d.texts || {};
-      $('payTitle').textContent = t.title || 'Station-service';
-      $('totalLabel').textContent = t.total || 'Total';
-      $('cashLabel').textContent = t.cash || 'Espèces';
-      $('cardLabel').textContent = t.card || 'Carte';
-      $('closeLabel').textContent = t.close || 'Fermer';
-      $('liters').textContent = d.liters + ' L';
-      $('price').textContent = d.price + ' $';
+    if (d.action === 'locale') {
+      applyLocale(d.data);
+    } else if (d.action === 'open') {
+      applyLocale(d.locale);
+      $('liters').textContent = t('liters_unit', d.liters);
+      $('price').textContent = t('price_format', d.price);
       open = true;
       $('pay').classList.add('show');
     } else if (d.action === 'close') {

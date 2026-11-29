@@ -1,0 +1,38 @@
+-- Español
+Locales['es'] = {
+    -- Kit común (no borrar)
+    cancel             = 'Cancelar',
+    confirm            = 'Confirmar',
+    close              = 'Cerrar',
+    interact           = 'Interactuar',
+    progress_cancelled = 'Acción cancelada',
+    no_permission      = 'No tienes permiso',
+    wrong_job          = 'No tienes el trabajo necesario',
+    too_far            = 'Estás demasiado lejos',
+    not_enough_money   = 'No tienes suficiente dinero',
+    missing_item       = 'Necesitas: %s',
+    inventory_full     = 'Tu inventario está lleno',
+    cooldown           = 'Espera %s s',
+    busy               = 'Ya estás ocupado',
+    error              = 'Ha ocurrido un error',
+
+    -- Textos del script:
+    blip_name        = 'Gasolinera',
+    target_refuel    = 'Repostar',
+    title            = 'Gasolinera',
+    no_vehicle       = 'No hay ningún vehículo junto al surtidor.',
+    engine_on        = 'Apaga el motor antes de repostar.',
+    already_full     = 'El depósito ya está lleno.',
+    electric         = 'Este vehículo es eléctrico.',
+    total            = 'Total',
+    pay_cash         = 'Efectivo',
+    pay_card         = 'Tarjeta',
+    refueling        = 'Llenando el depósito',
+    no_money_cash    = 'No llevas suficiente efectivo.',
+    no_money_bank    = 'No tienes suficiente dinero en tu cuenta.',
+    refuel_done      = 'Depósito lleno: %s L por %s $.',
+    refuel_failed    = 'No se pudo repostar.',
+    liters_unit      = '%s L',
+    price_format     = '%s $',
+    key_escape       = 'Esc',
+}

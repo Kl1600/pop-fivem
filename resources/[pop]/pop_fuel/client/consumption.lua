@@ -1,6 +1,7 @@
--- pop_fuel : consommation. Le niveau d'essence est celui de GTA (GetVehicleFuelLevel), déjà
--- sauvegardé par pop_vehiclepersistence et lu par pop_speedometer. Il est partagé entre joueurs
--- par le statebag du véhicule (state.fuel), mis à jour par le conducteur.
+-- pop_fuel: consumption. The fuel level is GTA's own (GetVehicleFuelLevel), so any persistence
+-- or speedometer script can read it. It is shared between players through the vehicle
+-- statebag (state.fuel), updated by the driver.
+-- (Niveau d'essence de GTA, partagé entre joueurs par le statebag du véhicule.)
 
 Fuel = {}
 
