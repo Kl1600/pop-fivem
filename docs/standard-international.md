@@ -9,6 +9,7 @@ Chaque script `pop_*` doit pouvoir s'installer sur n'importe quel serveur, sans 
 - **Arabe** : `Locales.ar._rtl = true`. La NUI met alors `dir="rtl"` sur `<html>` et utilise une police qui affiche l'arabe en secours (`'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif`). Il faut vérifier que la mise en page ne casse pas en RTL.
 - Les noms d'objets, de métiers et de lieux qu'un serveur peut renommer restent dans `config.lua`, pas dans les fichiers de langue.
 - Traductions naturelles et courtes, au tutoiement en fr, sans jargon. Mêmes `%s` et `%d`, dans le même ordre.
+- **Jamais de tiret long (—)** dans les textes affichés au joueur ni dans les messages au client : point, virgule ou deux-points à la place (demande du client, 29/11/2026).
 
 ## 2. Compatibilité : n'importe quel serveur
 - **Aucun appel direct** à ESX, QBCore, Qbox, ox_inventory, etc. en dehors de `bridge/`. Tout passe par `Bridge.*` (voir `docs/gabarit-pop.md`).

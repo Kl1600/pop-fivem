@@ -263,11 +263,11 @@ Titre `diag_title` ; lignes : `diag_unconscious`/`diag_conscious`, `diag_health`
 | Côté | Export | Paramètres | Retour |
 |---|---|---|---|
 | serveur | `isOnDuty` | `src` | bool |
-| serveur | `getOnDutyCount` | — | int |
+| serveur | `getOnDutyCount` | : | int |
 | serveur | `createCall` | `src`, `coords` (vector3\|nil) | `callId` \| nil (même logique que `pop_death:emsCalled`, pour un téléphone ou un autre script) |
 | serveur | `revive` | `src` | bool (réanimation forcée sans contrôle de job : réservé aux scripts serveur, ex. admin) |
-| client | `isOnDuty` | — | bool |
-| client | `getInjuries` | — | `{ bleeding = bool, limp = bool }` |
+| client | `isOnDuty` | : | bool |
+| client | `getInjuries` | : | `{ bleeding = bool, limp = bool }` |
 
 ---
 
