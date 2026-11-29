@@ -1,4 +1,4 @@
--- pop_enterprisegarage — table et flotte initiale
+-- pop_enterprisegarage, table et flotte initiale
 
 CreateThread(function()
     MySQL.query([[

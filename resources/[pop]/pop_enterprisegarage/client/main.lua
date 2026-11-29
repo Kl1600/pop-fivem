@@ -1,7 +1,5 @@
--- pop_enterprisegarage — client : menu, sortie et rangement des véhicules
-
--- ESX direct : spawn / propriétés / suppression de véhicule (non couverts par le bridge).
-local ESX = exports['es_extended']:getSharedObject()
+-- pop_enterprisegarage, client : menu, sortie et rangement des véhicules.
+-- Apparition, propriétés et suppression : client/vehicle.lua (natives FiveM, tous frameworks).
 
 Garage = {
     nuiOpen = false,
@@ -51,24 +49,27 @@ RegisterNetEvent('pop_enterprisegarage:openMenu', function(data)
         action   = 'open',
         garage   = data.garage,
         vehicles = data.vehicles,
+        locale   = GetLocaleTable(),
     })
 end)
 
 -- ── Spawn d'un véhicule sorti ────────────────────────────────────────────────
 RegisterNetEvent('pop_enterprisegarage:spawn', function(data)
     local s = data.spawn
-    ESX.Game.SpawnVehicle(data.model, vector3(s.x, s.y, s.z), s.w, function(vehicle)
-        if not DoesEntityExist(vehicle) then return end
+    local vehicle = GarageVehicle.Spawn(data.model, vector3(s.x, s.y, s.z), s.w)
+    if not vehicle or not DoesEntityExist(vehicle) then
+        Bridge.Notify(L('error'), 'error')
+        return
+    end
+    SetVehicleNumberPlateText(vehicle, data.plate)
+    if data.props then
+        GarageVehicle.SetProps(vehicle, data.props)
         SetVehicleNumberPlateText(vehicle, data.plate)
-        if data.props then
-            ESX.Game.SetVehicleProperties(vehicle, data.props)
-            SetVehicleNumberPlateText(vehicle, data.plate)
-        end
-        SetVehicleEngineOn(vehicle, true, true, false)
-        TaskWarpPedIntoVehicle(PlayerPedId(), vehicle, -1)
-        TriggerServerEvent('pop_enterprisegarage:giveKeys', data.plate)
-        Bridge.Notify(L('vehicle_out', data.plate))
-    end)
+    end
+    SetVehicleEngineOn(vehicle, true, true, false)
+    TaskWarpPedIntoVehicle(PlayerPedId(), vehicle, -1)
+    TriggerServerEvent('pop_enterprisegarage:giveKeys', data.plate)
+    Bridge.Notify(L('vehicle_out', data.plate))
 end)
 
 -- ── Confirmation de rangement -> suppression du véhicule ─────────────────────
@@ -80,7 +81,7 @@ RegisterNetEvent('pop_enterprisegarage:confirmStore', function(plate)
             TaskLeaveVehicle(PlayerPedId(), veh, 0)
             Wait(300)
         end
-        ESX.Game.DeleteVehicle(veh)
+        GarageVehicle.Delete(veh)
     end
     Bridge.Notify(L('vehicle_stored'))
     if Garage.current then TriggerServerEvent('pop_enterprisegarage:requestList', Garage.current) end
@@ -105,7 +106,7 @@ RegisterNUICallback('store', function(_, cb)
         cb('ok'); return
     end
     local plate = normalPlate(GetVehicleNumberPlateText(veh))
-    local props = ESX.Game.GetVehicleProperties(veh)
+    local props = GarageVehicle.GetProps(veh)
     local netId = NetworkGetEntityIsNetworked(veh) and NetworkGetNetworkIdFromEntity(veh) or nil
     if Garage.current then
         TriggerServerEvent('pop_enterprisegarage:store', Garage.current, plate, props, netId)

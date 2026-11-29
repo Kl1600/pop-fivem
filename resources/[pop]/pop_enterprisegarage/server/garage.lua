@@ -1,4 +1,4 @@
--- pop_enterprisegarage — liste, sortie, clés et rangement
+-- pop_enterprisegarage, liste, sortie, clés et rangement
 
 -- Clés autorisées : uniquement pour un véhicule que ce joueur vient de sortir.
 local pendingKeys = {}
@@ -73,7 +73,7 @@ RegisterNetEvent('pop_enterprisegarage:takeOut', function(garageName, plate)
     )
 end)
 
--- ── Clés (pop_inventory) après spawn ─────────────────────────────────────────
+-- ── Clés après apparition ─────────────────────────────────────────
 RegisterNetEvent('pop_enterprisegarage:giveKeys', function(plate)
     local src = source
     plate = Garage.NormalPlate(plate)

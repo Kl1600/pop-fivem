@@ -1,0 +1,38 @@
+-- العربية
+Locales['ar'] = {
+    _rtl = true,
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'إلغاء',
+    confirm            = 'تأكيد',
+    close              = 'إغلاق',
+    interact           = 'تفاعل',
+    progress_cancelled = 'تم إلغاء الإجراء',
+    no_permission      = 'ليس لديك صلاحية',
+    wrong_job          = 'ليست لديك الوظيفة المطلوبة',
+    too_far            = 'أنت بعيد جدًا',
+    not_enough_money   = 'لا تملك مالًا كافيًا',
+    missing_item       = 'تحتاج إلى: %s',
+    inventory_full     = 'حقيبتك ممتلئة',
+    cooldown           = 'يرجى الانتظار %s ث',
+    busy               = 'أنت مشغول بالفعل',
+    error              = 'حدث خطأ ما',
+
+    -- Textes propres au script :
+    help_open          = "اضغط ~INPUT_PICKUP~ لفتح ~p~مرآب الشركة",
+    vehicle_out        = "خرجت المركبة، اللوحة: %s",
+    vehicle_stored     = "تم ركن المركبة في المرآب.",
+    no_vehicle_near    = "لا توجد مركبة قريبة.",
+    already_out        = "هذه المركبة خارج المرآب بالفعل.",
+    nothing_to_store   = "لا توجد مركبة لركنها.",
+    get_closer         = "اقترب من المركبة.",
+    not_this_garage    = "هذه المركبة لا تتبع هذا المرآب.",
+    already_in         = "هذه المركبة في المرآب بالفعل.",
+    key_description    = "اللوحة: %s",
+    debug_fleet_seeded = '[EnterpriseGarage] تم إنشاء أسطول "%s" (%d مركبات).',
+    ui_title           = "مرآب الشركة",
+    ui_empty           = "لا توجد مركبات في هذا الأسطول.",
+    ui_take_out        = "إخراج",
+    ui_out             = "بالخارج",
+    ui_store           = "ركن المركبة الحالية",
+    ui_close           = "إغلاق",
+}

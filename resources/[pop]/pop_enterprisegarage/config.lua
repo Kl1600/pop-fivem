@@ -1,14 +1,14 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings, do not remove (réglages communs POP)
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
-Config.Debug = false
-Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
-Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
-Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
+Config.Locale = 'fr'       -- 'fr', 'en', 'es', 'de', 'ar'
+Config.Debug = false       -- console logs (journal console)
+Config.Framework = 'auto'  -- 'auto' | 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto'  -- 'auto' | 'pop_inventory' | 'ox_inventory' | ...
+Config.Target    = 'auto'  -- 'auto' | 'ox_target' | 'qb-target' | 'prompt'
+Config.Notify    = 'auto'  -- pop_notify if running (pop_notify s'il est lancé)
 Config.AccentColor = '#ffffff'
 Config.CashItem = 'cash'
 Config.Keys = {
@@ -20,33 +20,38 @@ Config.CallbackRateLimit = 10
 ------------------------------------------------------------------------
 -- pop_enterprisegarage
 ------------------------------------------------------------------------
--- Commande debug/admin pour ouvrir le garage le plus proche.
+-- Command that opens the nearest garage (commande qui ouvre le garage le plus proche).
+-- The server still checks job and distance (le serveur vérifie job et distance).
 Config.Command = 'entreprisegarage'
 
--- Touche d'ouverture quand on est dans la zone (38 = E).
+-- Key to open the menu inside the zone, 38 = E (touche d'ouverture dans la zone).
 Config.OpenKey = 38
 
--- Couleur du marker et distance d'affichage du marker / texte d'aide.
+-- Marker color and draw distance (couleur du marker et distance d'affichage).
 Config.MarkerColor   = { 60, 140, 255 }
 Config.DrawDistance  = 15.0
 
--- Distances de contrôle côté serveur.
-Config.UseDistance   = 40.0 -- joueur au point d'interaction ou à la zone de sortie
-Config.StoreDistance = 8.0  -- joueur à côté du véhicule à ranger
+-- Server checks (contrôles serveur).
+Config.UseDistance   = 40.0 -- player near the interaction point or the spawn (joueur au point ou à la sortie)
+Config.StoreDistance = 8.0  -- player next to the vehicle to store (joueur à côté du véhicule)
+
+-- Vehicle key item with a "plate" metadata, nil to disable (objet clé avec métadonnée plate, nil pour désactiver).
+-- Given when a vehicle leaves, taken back when it is stored. Needs an inventory with metadata.
+Config.KeyItem = 'carkeys'
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- GARAGES ENTREPRISE
--- Chaque garage est réservé à un job ESX. Les véhicules sont une FLOTTE persistante
--- (table enterprise_garage_vehicles) : sortis du garage ils deviennent des véhicules
--- persistants gérés par pop_vehiclepersistence ; rangés, ils sont retirés du monde
--- et de la persistance jusqu'à la prochaine sortie.
+-- COMPANY GARAGES (garages entreprise)
+-- Each garage belongs to one job. Vehicles are a persistent FLEET (table
+-- enterprise_garage_vehicles). Out of the garage, pop_vehiclepersistence saves them
+-- if it runs; stored, they leave the world until the next time they go out.
+-- (Chaque garage est réservé à un job. La flotte est persistante.)
 --
---   job      = nom du job ESX autorisé
---   label    = nom affiché dans le menu
---   coords   = position du point d'interaction (marker)
---   spawn    = vector4 où les véhicules sortent (x,y,z,heading)
---   blip     = { sprite, color, scale } ou nil pour aucun blip
---   vehicles = flotte : une entrée = un véhicule { model = spawnName, label = nom }
+--   job      = allowed job name (job autorisé)
+--   label    = name shown in the menu, must be unique (nom affiché, unique)
+--   coords   = interaction point (point d'interaction)
+--   spawn    = vector4 where vehicles leave (sortie des véhicules)
+--   blip     = { sprite, color, scale } or nil for no blip
+--   vehicles = fleet: { model = spawn name, label = name } (flotte)
 -- ─────────────────────────────────────────────────────────────────────────────
 Config.Garages = {
     {

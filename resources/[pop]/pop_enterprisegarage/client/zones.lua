@@ -1,4 +1,4 @@
--- pop_enterprisegarage — client : blips, marker, touche d'ouverture, commande
+-- pop_enterprisegarage, client : blips, marker, touche d'ouverture, commande
 
 -- ── Commande debug : ouvre le garage le plus proche autorisé ─────────────────
 RegisterCommand(Config.Command, function()

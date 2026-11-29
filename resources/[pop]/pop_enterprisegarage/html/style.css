@@ -8,7 +8,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-    font-family: 'Segoe UI', sans-serif;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
     font-size: 13px;
     color: var(--text);
     background: transparent;
@@ -145,3 +145,12 @@ body {
 .store-btn:hover { background: rgba(60,140,255,0.25); }
 .cancel-btn { background: rgba(255,255,255,0.04); color: var(--muted); }
 .cancel-btn:hover { background: rgba(255,255,255,0.08); }
+
+/* Right to left (arabe) : mirrored layout, text follows dir="rtl" */
+html[dir="rtl"] body { font-family: 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif; }
+html[dir="rtl"] .menu-container { transform-origin: top left; animation-name: slideInLeft; }
+html[dir="rtl"] .title { letter-spacing: 0; }
+@keyframes slideInLeft {
+    from { transform: translateX(-110%) scale(var(--rsp, 1)); }
+    to   { transform: translateX(0) scale(var(--rsp, 1)); }
+}

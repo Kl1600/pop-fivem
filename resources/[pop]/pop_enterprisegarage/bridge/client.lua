@@ -44,9 +44,18 @@ local function detectNotify()
     return detectFramework() ~= 'standalone' and 'framework' or 'native'
 end
 
+local function detectInventory()
+    if Config.Inventory and Config.Inventory ~= 'auto' then return Config.Inventory end
+    for _, name in ipairs({ 'pop_inventory', 'ox_inventory', 'qs-inventory', 'qb-inventory', 'ps-inventory' }) do
+        if started(name) then return name end
+    end
+    return 'framework'
+end
+
 Bridge.Framework = detectFramework()
 Bridge.TargetSystem = detectTarget()
 Bridge.NotifySystem = detectNotify()
+Bridge.Inventory = detectInventory()
 
 local ESX, QBCore
 if Bridge.Framework == 'esx' then
@@ -89,6 +98,31 @@ end
 
 function Bridge.GetJob()
     return normalizeJob(Bridge.GetPlayerData().job)
+end
+
+--- Affichage seulement (le serveur revérifie toujours) : true / false, ou nil si on ne sait pas lire
+--- l'inventaire côté client (pop_inventory, inventaire inconnu, erreur).
+function Bridge.HasItem(item, count)
+    if type(item) ~= 'string' then return nil end
+    count = tonumber(count) or 1
+    local inv = Bridge.Inventory
+    if inv == 'none' then return true end
+    if inv == 'pop_inventory' then return nil end
+    local ok, res = pcall(function()
+        if inv == 'ox_inventory' then return (exports.ox_inventory:Search('count', item) or 0) >= count end
+        if inv == 'qs-inventory' then return (tonumber(exports['qs-inventory']:Search(item)) or 0) >= count end
+        -- qb-inventory, ps-inventory et inventaires des frameworks : données du joueur.
+        local data = Bridge.GetPlayerData()
+        local items = data.items or data.inventory
+        if type(items) ~= 'table' then return nil end
+        local total = 0
+        for _, it in pairs(items) do
+            if type(it) == 'table' and it.name == item then total = total + (tonumber(it.count or it.amount) or 0) end
+        end
+        return total >= count
+    end)
+    if ok then return res end
+    return nil
 end
 
 --- Vrai quand le personnage est chargé (en standalone : dès que la session réseau a démarré).
@@ -338,10 +372,11 @@ local function scanModels(pos)
     end
 end
 
-local function validOptions(target, entity, dist)
+-- menu = sous-menu ouvert (nil = racine) : seules les options dont menuName correspond sont gardées.
+local function validOptions(target, entity, dist, menu)
     local list = {}
     for _, o in ipairs(target.options) do
-        if dist <= (o.distance or DEFAULT_DISTANCE) then
+        if o.menuName == menu and dist <= (o.distance or DEFAULT_DISTANCE) then
             local ok = true
             if o.canInteract then
                 local success, res = pcall(o.canInteract, entity)
@@ -357,7 +392,8 @@ local function startLoop()
     if loopRunning then return end
     loopRunning = true
     CreateThread(function()
-        local lastScan, lastBest = 0, nil
+        local lastScan, lastBest, lastEntity = 0, nil, nil
+        local menu = nil -- sous-menu ouvert (openMenu), nil = racine
         local pos, nearest, best, bestEntity, bestDist
 
         -- Garde le point le plus proche, et le meilleur point à portée d'interaction.
@@ -392,12 +428,23 @@ local function startLoop()
                 end
             end
 
-            local opts = (best and not progressActive and not IsPauseMenuActive() and not IsEntityDead(ped))
-                and validOptions(best, bestEntity, bestDist) or {}
+            -- Autre point ou autre entité : retour à la racine.
+            if best ~= lastBest or bestEntity ~= lastEntity then
+                shownIndex, lastBest, lastEntity, menu = 1, best, bestEntity, nil
+            end
+            local usable = best and not progressActive and not IsPauseMenuActive() and not IsEntityDead(ped)
+            local opts = usable and validOptions(best, bestEntity, bestDist, menu) or {}
+            if #opts == 0 and menu and usable then
+                menu, shownIndex = nil, 1
+                opts = validOptions(best, bestEntity, bestDist, nil)
+            end
             local count = #opts
 
             if count > 0 then
-                if best ~= lastBest then shownIndex, lastBest = 1, best end
+                -- Touche Annuler dans un sous-menu : retour à la racine.
+                if menu and IsControlJustReleased(0, Config.Keys.Cancel.control) then
+                    menu, shownIndex = nil, 1
+                end
                 if count > 1 then
                     -- Molette : changer d'option.
                     DisableControlAction(0, 14, true)
@@ -409,15 +456,22 @@ local function startLoop()
                 local option = opts[shownIndex]
                 showPrompt(option.label, shownIndex, count)
                 if IsControlJustReleased(0, Config.Keys.Interact.control) then
-                    hidePrompt()
                     local entity = bestEntity
-                    CreateThread(function() option.onSelect(entity) end)
-                    Wait(500) -- évite un double déclenchement
+                    if option.openMenu then
+                        -- Option qui ouvre un sous-menu : petit choix parmi ses options (molette + E).
+                        menu, shownIndex = option.openMenu, 1
+                        if option.onSelect then CreateThread(function() option.onSelect(entity) end) end
+                    else
+                        hidePrompt()
+                        if option.onSelect then CreateThread(function() option.onSelect(entity) end) end
+                        menu = nil
+                        Wait(500) -- évite un double déclenchement
+                    end
                 end
                 Wait(0)
             else
                 hidePrompt()
-                lastBest = nil
+                lastBest, lastEntity, menu = nil, nil, nil
                 Wait(nearest < 5.0 and 100 or nearest < 30.0 and 250 or 1000)
             end
         end
@@ -427,7 +481,12 @@ local function startLoop()
 end
 
 ------------------------------------------------------------------------
--- Target : options = { { label, icon, distance, canInteract = fn(entity), onSelect = fn(entity) }, ... }
+-- Target : options = { { label, icon, distance, canInteract = fn(entity), onSelect = fn(entity),
+--                        openMenu = 'nom', menuName = 'nom' }, ... }
+-- Sous-menus : l'option avec openMenu ouvre le sous-menu, les options avec le même menuName y sont.
+--   ox_target : natif. qb-target (pas de sous-menus) : options du sous-menu affichées à plat, chacune
+--   visible seulement si le canInteract de l'option parente l'autorise aussi. Prompt : E ouvre le
+--   sous-menu, molette pour choisir, E pour valider, touche Annuler pour revenir.
 -- Chaque Add* renvoie un id à passer à Bridge.Target.Remove(id).
 ------------------------------------------------------------------------
 
@@ -449,34 +508,66 @@ end
 local function oxOptions(names, options, withEntity)
     local out = {}
     for i, o in ipairs(options) do
+        local canInteract, onSelect = o.canInteract, o.onSelect
         out[i] = {
             name = names[i],
             label = o.label,
             icon = o.icon,
             distance = o.distance or DEFAULT_DISTANCE,
-            canInteract = o.canInteract and function(entity) return o.canInteract(withEntity and entity or nil) end or nil,
-            onSelect = function(data) o.onSelect(withEntity and data.entity or nil) end,
+            openMenu = o.openMenu,
+            menuName = o.menuName,
+            canInteract = canInteract and function(entity) return canInteract(withEntity and entity or nil) end or nil,
+            onSelect = onSelect and function(data) onSelect(withEntity and data.entity or nil) end or nil,
         }
+    end
+    return out
+end
+
+-- qb-target n'a pas de sous-menus : on retire les options openMenu et on affiche leurs options
+-- à plat, chacune soumise aussi au canInteract de son option parente.
+local function qbFlatten(options)
+    local parents = {}
+    for _, o in ipairs(options) do
+        if o.openMenu then parents[o.openMenu] = o end
+    end
+    local out = {}
+    for _, o in ipairs(options) do
+        if not o.openMenu then
+            local parent = o.menuName and parents[o.menuName]
+            if parent and parent.canInteract then
+                local own, gate = o.canInteract, parent.canInteract
+                out[#out + 1] = setmetatable({
+                    canInteract = function(entity)
+                        if not gate(entity) then return false end
+                        return own == nil or own(entity)
+                    end,
+                }, { __index = o })
+            else
+                out[#out + 1] = o
+            end
+        end
     end
     return out
 end
 
 local function qbOptions(options, withEntity)
     local out = {}
-    for i, o in ipairs(options) do
+    for i, o in ipairs(qbFlatten(options)) do
+        local canInteract, onSelect = o.canInteract, o.onSelect
         out[i] = {
             label = o.label,
             icon = o.icon,
-            canInteract = o.canInteract and function(entity) return o.canInteract(withEntity and entity or nil) end or nil,
-            action = function(entity) o.onSelect(withEntity and entity or nil) end,
+            canInteract = canInteract and function(entity) return canInteract(withEntity and entity or nil) end or nil,
+            action = function(entity) if onSelect then onSelect(withEntity and entity or nil) end end,
         }
     end
     return { options = out, distance = maxDistance(options) }
 end
 
+-- Libellés des options telles qu'enregistrées dans qb-target (pour les retirer).
 local function labels(options)
     local out = {}
-    for i, o in ipairs(options) do out[i] = o.label end
+    for i, o in ipairs(qbFlatten(options)) do out[i] = o.label end
     return out
 end
 
@@ -587,10 +678,42 @@ end
 ------------------------------------------------------------------------
 -- Barre de progression
 -- opts = { canCancel = true, disableMovement = true, disableCombat = true,
---          anim = { dict = '...', clip = '...', flag = 49 } }
+--          anim = { dict = '...', clip = '...', flag = 49 },
+--          prop = { model = 'prop_ld_health_pack', bone = 57005, pos = vec3(...), rot = vec3(...) } }
+-- prop : objet en main créé au début, supprimé à la fin, à l'annulation ou à l'arrêt de la ressource.
 ------------------------------------------------------------------------
 
 local cancelRequested = false
+local progressProp = nil
+
+local function deleteProgressProp()
+    local obj = progressProp
+    progressProp = nil
+    if obj and DoesEntityExist(obj) then
+        DetachEntity(obj, true, false)
+        SetEntityAsMissionEntity(obj, true, true)
+        DeleteEntity(obj)
+    end
+end
+
+local function createProgressProp(ped, prop)
+    if type(prop) ~= 'table' or not prop.model then return end
+    local hash = type(prop.model) == 'string' and joaat(prop.model) or prop.model
+    if not IsModelInCdimage(hash) then return debug('unknown prop model %s', tostring(prop.model)) end
+    RequestModel(hash)
+    local timeout = GetGameTimer() + 2000
+    while not HasModelLoaded(hash) and GetGameTimer() < timeout do Wait(0) end
+    if not HasModelLoaded(hash) or not progressActive then return SetModelAsNoLongerNeeded(hash) end
+    local c = GetEntityCoords(ped)
+    local obj = CreateObject(hash, c.x, c.y, c.z + 0.2, true, true, false)
+    SetModelAsNoLongerNeeded(hash)
+    if obj == 0 then return end
+    progressProp = obj
+    SetEntityCollision(obj, false, false)
+    local pos, rot = toVec3(prop.pos or vec3(0.0, 0.0, 0.0)), toVec3(prop.rot or vec3(0.0, 0.0, 0.0))
+    AttachEntityToEntity(obj, ped, GetPedBoneIndex(ped, prop.bone or 57005),
+        pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, true, true, false, true, 1, true)
+end
 
 --- Renvoie true si terminée, false si annulée (touche, mort, ou Bridge.CancelProgress()).
 function Bridge.Progress(label, duration, opts)
@@ -610,6 +733,7 @@ function Bridge.Progress(label, duration, opts)
             TaskPlayAnim(ped, anim.dict, anim.clip, 3.0, 3.0, -1, anim.flag or 49, 0.0, false, false, false)
         end
     end
+    if opts.prop then createProgressProp(ped, opts.prop) end
 
     local canCancel = opts.canCancel ~= false
     nui({
@@ -649,6 +773,7 @@ function Bridge.Progress(label, duration, opts)
         StopAnimTask(ped, anim.dict, anim.clip, 1.0)
         RemoveAnimDict(anim.dict)
     end
+    deleteProgressProp()
     nui({ action = 'pop:progress', show = false })
     progressActive = false
     if cancelled then Bridge.Notify(L('progress_cancelled'), 'error') end
@@ -672,5 +797,6 @@ AddEventHandler('onResourceStop', function(res)
     for id in pairs(targets) do pcall(Bridge.Target.Remove, id) end
     loopRunning = false
     if progressActive then ClearPedTasks(PlayerPedId()) end
+    deleteProgressProp()
     if HAS_NUI then SetNuiFocus(false, false) end
 end)

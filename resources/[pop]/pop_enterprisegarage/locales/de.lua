@@ -1,0 +1,37 @@
+-- Deutsch
+Locales['de'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Abbrechen',
+    confirm            = 'Bestätigen',
+    close              = 'Schließen',
+    interact           = 'Interagieren',
+    progress_cancelled = 'Aktion abgebrochen',
+    no_permission      = 'Dazu hast du keine Berechtigung',
+    wrong_job          = 'Du hast nicht den erforderlichen Job',
+    too_far            = 'Du bist zu weit entfernt',
+    not_enough_money   = 'Nicht genug Geld',
+    missing_item       = 'Du brauchst: %s',
+    inventory_full     = 'Dein Inventar ist voll',
+    cooldown           = 'Bitte warte noch %s s',
+    busy               = 'Du bist bereits beschäftigt',
+    error              = 'Etwas ist schiefgelaufen',
+
+    -- Textes propres au script :
+    help_open          = "Drücke ~INPUT_PICKUP~, um die ~p~Firmengarage~w~ zu öffnen",
+    vehicle_out        = "Fahrzeug ausgeparkt, Kennzeichen: %s",
+    vehicle_stored     = "Fahrzeug in der Garage abgestellt.",
+    no_vehicle_near    = "Kein Fahrzeug in der Nähe.",
+    already_out        = "Dieses Fahrzeug ist bereits draußen.",
+    nothing_to_store   = "Kein Fahrzeug zum Einparken.",
+    get_closer         = "Geh näher an das Fahrzeug.",
+    not_this_garage    = "Dieses Fahrzeug gehört nicht zu dieser Garage.",
+    already_in         = "Dieses Fahrzeug ist bereits in der Garage.",
+    key_description    = "Kennzeichen: %s",
+    debug_fleet_seeded = '[EnterpriseGarage] Flotte für "%s" angelegt (%d Fahrzeuge).',
+    ui_title           = "FIRMENGARAGE",
+    ui_empty           = "Keine Fahrzeuge in dieser Flotte.",
+    ui_take_out        = "Ausparken",
+    ui_out             = "Draußen",
+    ui_store           = "AKTUELLES FAHRZEUG EINPARKEN",
+    ui_close           = "SCHLIESSEN",
+}

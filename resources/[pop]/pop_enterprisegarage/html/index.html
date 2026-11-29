@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
   <meta charset="UTF-8">
-  <title>Garage Entreprise</title>
+  <title>pop_enterprisegarage</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -11,8 +11,8 @@
     <div class="menu-container">
 
       <div class="header">
-        <div class="title">GARAGE ENTREPRISE</div>
-        <div class="garage-label" id="garage-name">—</div>
+        <div class="title" data-i18n="ui_title"></div>
+        <div class="garage-label" id="garage-name"></div>
       </div>
 
       <div class="content-wrapper">
@@ -21,10 +21,10 @@
 
       <div class="footer">
         <div class="store-btn" id="store-btn" onclick="storeVehicle()">
-          <i class="fa-solid fa-warehouse"></i> RANGER LE VÉHICULE ACTUEL
+          <i class="fa-solid fa-warehouse"></i> <span data-i18n="ui_store"></span>
         </div>
         <div class="cancel-btn" onclick="closeMenu()">
-          <i class="fa-solid fa-xmark"></i> FERMER
+          <i class="fa-solid fa-xmark"></i> <span data-i18n="ui_close"></span>
         </div>
       </div>
 

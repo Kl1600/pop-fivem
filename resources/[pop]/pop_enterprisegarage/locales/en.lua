@@ -1,0 +1,37 @@
+-- English (default and fallback)
+Locales['en'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Cancel',
+    confirm            = 'Confirm',
+    close              = 'Close',
+    interact           = 'Interact',
+    progress_cancelled = 'Action cancelled',
+    no_permission      = "You don't have permission",
+    wrong_job          = "You don't have the required job",
+    too_far            = 'You are too far away',
+    not_enough_money   = 'Not enough money',
+    missing_item       = 'You need: %s',
+    inventory_full     = 'Your inventory is full',
+    cooldown           = 'Please wait %ss',
+    busy               = 'You are already busy',
+    error              = 'Something went wrong',
+
+    -- Textes propres au script :
+    help_open          = "Press ~INPUT_PICKUP~ to open the ~p~company garage",
+    vehicle_out        = "Vehicle out, plate: %s",
+    vehicle_stored     = "Vehicle stored in the garage.",
+    no_vehicle_near    = "No vehicle nearby.",
+    already_out        = "This vehicle is already out.",
+    nothing_to_store   = "No vehicle to store.",
+    get_closer         = "Get closer to the vehicle.",
+    not_this_garage    = "This vehicle does not belong to this garage.",
+    already_in         = "This vehicle is already in the garage.",
+    key_description    = "Plate: %s",
+    debug_fleet_seeded = '[EnterpriseGarage] Fleet created for "%s" (%d vehicles).',
+    ui_title           = "COMPANY GARAGE",
+    ui_empty           = "No vehicle in this fleet.",
+    ui_take_out        = "Take out",
+    ui_out             = "Out",
+    ui_store           = "STORE CURRENT VEHICLE",
+    ui_close           = "CLOSE",
+}

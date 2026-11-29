@@ -4,14 +4,9 @@ lua54 'yes'
 
 name 'pop_enterprisegarage'
 author 'KL'
-version '1.1.0'
-description 'Garage entreprise (flotte persistante, collabore avec pop_vehiclepersistence)'
+description 'Company garage: persistent fleet per job (works with pop_vehiclepersistence if running)'
 
-dependencies {
-    'es_extended',
-    'oxmysql',
-    'pop_vehiclepersistence',
-}
+dependency 'oxmysql'
 
 ui_page 'html/index.html'
 
@@ -29,6 +24,7 @@ shared_scripts {
 
 client_scripts {
     'bridge/client.lua',
+    'client/vehicle.lua',
     'client/main.lua',
     'client/zones.lua',
 }
@@ -46,3 +42,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

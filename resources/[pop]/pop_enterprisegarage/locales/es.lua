@@ -1,0 +1,37 @@
+-- Español
+Locales['es'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Cancelar',
+    confirm            = 'Confirmar',
+    close              = 'Cerrar',
+    interact           = 'Interactuar',
+    progress_cancelled = 'Acción cancelada',
+    no_permission      = 'No tienes permiso',
+    wrong_job          = 'No tienes el trabajo necesario',
+    too_far            = 'Estás demasiado lejos',
+    not_enough_money   = 'No tienes suficiente dinero',
+    missing_item       = 'Necesitas: %s',
+    inventory_full     = 'Tu inventario está lleno',
+    cooldown           = 'Espera %s s',
+    busy               = 'Ya estás ocupado',
+    error              = 'Algo salió mal',
+
+    -- Textes propres au script :
+    help_open          = "Pulsa ~INPUT_PICKUP~ para abrir el ~p~garaje de empresa",
+    vehicle_out        = "Vehículo fuera, matrícula: %s",
+    vehicle_stored     = "Vehículo guardado en el garaje.",
+    no_vehicle_near    = "No hay ningún vehículo cerca.",
+    already_out        = "Este vehículo ya está fuera.",
+    nothing_to_store   = "No hay ningún vehículo que guardar.",
+    get_closer         = "Acércate al vehículo.",
+    not_this_garage    = "Este vehículo no pertenece a este garaje.",
+    already_in         = "Este vehículo ya está en el garaje.",
+    key_description    = "Matrícula: %s",
+    debug_fleet_seeded = '[EnterpriseGarage] Flota creada para "%s" (%d vehículos).',
+    ui_title           = "GARAJE DE EMPRESA",
+    ui_empty           = "No hay vehículos en esta flota.",
+    ui_take_out        = "Sacar",
+    ui_out             = "Fuera",
+    ui_store           = "GUARDAR VEHÍCULO ACTUAL",
+    ui_close           = "CERRAR",
+}
