@@ -1,4 +1,4 @@
--- Plantes côté client : calcul de croissance, props, cible ox_target, évènements réseau.
+-- Plantes côté client : calcul de croissance, props, cible (Bridge.Target), évènements réseau.
 
 Weed = {}
 
@@ -10,6 +10,21 @@ local ICON = 'fas fa-info'
 --- Notification au style d'origine (icône info, sans titre).
 function Weed.Notify(message, duration)
     Bridge.Notify({ icon = ICON, message = message, duration = duration })
+end
+
+local function started(name) return GetResourceState(name) == 'started' end
+Weed.Started = started
+
+-- Chargement d'un modèle avec délai max (sans ox_lib)
+function Weed.LoadModel(hash, timeoutMs)
+    if not IsModelInCdimage(hash) then return false end
+    RequestModel(hash)
+    local limit = GetGameTimer() + (timeoutMs or 5000)
+    while not HasModelLoaded(hash) do
+        if GetGameTimer() > limit then return false end
+        Wait(10)
+    end
+    return true
 end
 
 -- ─────────────────────────────────────────────
@@ -69,33 +84,20 @@ function Weed.HarvestPlant(id)
         hasProp = false
     end
 
-    local progressConfig = {
-        duration = Config.HarvestDuration,
-        label    = L('harvest_progress'),
-        position = 'bottom',
-        useWhileDead = false,
-        canCancel = true,
-        disable = {
-            move = true,
-            car = true,
-            combat = true,
-        },
-        anim = {
-            dict = animDict,
-            clip = animClip
-        }
-    }
-
-    if hasProp then
-        progressConfig.prop = {
-            model = propModel,
-            bone = 57005,
-            pos = vec3(0.1, 0.03, -0.01),
-            rot = vec3(-123.0, -52.0, -36.0)
-        }
+    -- Objet en main pendant la récolte (faucille), chargé seulement maintenant
+    local ped, prop = PlayerPedId(), nil
+    if hasProp and Weed.LoadModel(propModel, 3000) then
+        prop = CreateObject(propModel, 0.0, 0.0, 0.0, true, true, false)
+        AttachEntityToEntity(prop, ped, GetPedBoneIndex(ped, 57005), 0.1, 0.03, -0.01, -123.0, -52.0, -36.0, true, true, false, true, 1, true)
+        SetModelAsNoLongerNeeded(propModel)
     end
 
-    local success = lib.progressCircle(progressConfig)
+    local success = Bridge.Progress(L('harvest_progress'), Config.HarvestDuration, {
+        anim = { dict = animDict, clip = animClip, flag = 49 },
+        canCancel = true,
+    })
+    ClearPedTasks(ped)
+    if prop and DoesEntityExist(prop) then DeleteEntity(prop) end
 
     if success then
         TriggerServerEvent('pop_weed:harvest', id)
@@ -103,14 +105,15 @@ function Weed.HarvestPlant(id)
 end
 
 -- ─────────────────────────────────────────────
--- Cible (ox_target direct : noms d'options et retrait par entité conservés)
+-- Cible : ox_target ou qb-target via le bridge.
+-- Sans système de ciblage, la touche E (hud.lua) suffit : le HUD montre déjà la croissance.
 -- ─────────────────────────────────────────────
 
 local function attachTarget(entity, entry)
+    if Bridge.TargetSystem == 'prompt' then return end
     local id = entry.data.id
-    exports.ox_target:addLocalEntity(entity, {
+    entry.targetId = Bridge.Target.AddLocalEntity(entity, {
         {
-            name     = 'weed_examine_' .. id,
             icon     = 'fas fa-info',
             label    = L('target_examine'),
             onSelect = function()
@@ -118,7 +121,6 @@ local function attachTarget(entity, entry)
             end,
         },
         {
-            name        = 'weed_harvest_' .. id,
             icon        = 'fas fa-hand-holding-plant',
             label       = L('target_harvest'),
             canInteract = function() return Weed.IsReady(entry) end,
@@ -139,8 +141,7 @@ function Weed.CreateProp(entry)
     entry.stage    = Weed.ComputeStage(entry)
     local stageCfg = Config.Stages[entry.stage]
     local hash     = GetHashKey(stageCfg.model)
-    if not IsModelInCdimage(hash) then return end
-    if not pcall(lib.requestModel, hash, 5000) then return end
+    if not Weed.LoadModel(hash, 5000) then return end
 
     local zPos   = plant.z + (Config.ZOffset or 0.0) + (stageCfg.zOffset or 0.0)
     local entity = CreateObject(hash, plant.x, plant.y, zPos, false, false, false)
@@ -148,26 +149,35 @@ function Weed.CreateProp(entry)
     SetEntityHeading(entity, plant.heading)
     FreezeEntityPosition(entity, true)
 
-    -- IMPORTANT: Ne PAS désactiver les collisions, sinon ox_target (raycasts) passe à travers la plante!
+    -- IMPORTANT : garder les collisions, sinon le ciblage (raycasts) passe à travers la plante
     SetEntityCollision(entity, true, true)
 
     entry.entity = entity
     attachTarget(entity, entry)
-    -- pop_inventory direct : glisser la bouteille sur la plante pour l'arroser
-    exports.pop_inventory:registerDragTarget(entity, Config.Items.Water, function()
-        TriggerServerEvent('pop_weed:water', plant.id)
-    end)
+    -- pop_inventory (facultatif) : glisser la bouteille sur la plante pour l'arroser
+    if started('pop_inventory') then
+        pcall(function()
+            exports.pop_inventory:registerDragTarget(entity, Config.Items.Water, function()
+                TriggerServerEvent('pop_weed:water', plant.id)
+            end)
+        end)
+    end
 end
 
 function Weed.DeleteProp(entry)
     if entry.uiId then
-        exports.pop_v3dui:Remove(entry.uiId)
+        if started('pop_v3dui') then pcall(function() exports.pop_v3dui:Remove(entry.uiId) end) end
         entry.uiId = nil
+    end
+    if entry.targetId then
+        Bridge.Target.Remove(entry.targetId)
+        entry.targetId = nil
     end
 
     if entry.entity and DoesEntityExist(entry.entity) then
-        exports.pop_inventory:unregisterDragTarget(entry.entity)
-        exports.ox_target:removeLocalEntity(entry.entity)
+        if started('pop_inventory') then
+            pcall(function() exports.pop_inventory:unregisterDragTarget(entry.entity) end)
+        end
         DeleteEntity(entry.entity)
     end
     entry.entity = nil
@@ -185,7 +195,7 @@ local function spawnPlant(plant, serverNow)
     Weed.plants[plant.id] = entry
 
     -- Prop créé tout de suite si le joueur est déjà à portée
-    if #(GetEntityCoords(cache.ped) - vec3(plant.x, plant.y, plant.z)) <= (Config.SpawnDistance or 80.0) then
+    if #(GetEntityCoords(PlayerPedId()) - vec3(plant.x, plant.y, plant.z)) <= (Config.SpawnDistance or 80.0) then
         Weed.CreateProp(entry)
     end
 end
@@ -250,7 +260,7 @@ end)
 
 -- Utilisation de la bouteille d'eau depuis l'inventaire → arrose la plante la plus proche
 RegisterNetEvent('pop_weed:useWaterBottle', function()
-    local pedCoords = GetEntityCoords(cache.ped)
+    local pedCoords = GetEntityCoords(PlayerPedId())
     local closest, closestDist = nil, Config.WaterBottleRange
 
     for id, entry in pairs(Weed.plants) do

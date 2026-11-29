@@ -1,0 +1,41 @@
+-- العربية (تُكتب من اليمين إلى اليسار)
+Locales['ar'] = {
+    _rtl = true,
+
+    -- العناصر المشتركة (لا تحذفها)
+    cancel             = "إلغاء",
+    confirm            = "تأكيد",
+    close              = "إغلاق",
+    interact           = "تفاعل",
+    progress_cancelled = "تم إلغاء الإجراء",
+    no_permission      = "ليست لديك صلاحية",
+    wrong_job          = "ليست لديك الوظيفة المطلوبة",
+    too_far            = "أنت بعيد جدًا",
+    not_enough_money   = "لا تملك مالًا كافيًا",
+    missing_item       = "تحتاج إلى: %s",
+    inventory_full     = "حقيبتك ممتلئة",
+    cooldown           = "انتظر %s ث أخرى",
+    busy               = "أنت مشغول بالفعل",
+    error              = "حدث خطأ",
+
+    -- نصوص السكربت:
+    need_water_bottle  = "تحتاج إلى زجاجة ماء.",
+    plant_watered      = "تم سقي النبتة!",
+    max_plants         = "لديك بالفعل %d نبتات.",
+    need_pot           = "تحتاج إلى أصيص زهور.",
+    need_seed          = "تحتاج إلى بذرة قنب.",
+    plant_planted      = "تمت زراعة النبتة!",
+    plant_not_ready    = "النبتة ليست جاهزة بعد.",
+    harvest_done       = "الحصاد: حصلت على <b>%d weed</b>.",
+    harvest_progress   = "جارٍ الحصاد...",
+    target_examine     = "فحص",
+    target_harvest     = "حصاد",
+    growth_notify      = "النمو: <b>%d%%</b>",
+    no_plant_nearby    = "لا توجد نبتة قريبة.",
+    need_seed_for_pot  = "تحتاج إلى بذرة قنب لاستخدام هذا الأصيص.",
+    hud_growth         = "النمو   %d%%",
+    hud_water          = "الماء   %d%%",
+    log_save_failed    = "^1[pop_weed] تعذّرت كتابة plants.json^7",
+    log_loaded         = "[pop_weed] تم تحميل %d نبتة",
+    place_help         = "~INPUT_CONTEXT~ زراعة (%s)   ~INPUT_VEH_DUCK~ إلغاء (%s)   العجلة: تدوير",
+}

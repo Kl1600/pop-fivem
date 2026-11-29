@@ -86,6 +86,8 @@ Parcours complet (déclencheur → ce que voit le joueur → ce qui le guide ens
 ### Chantier 5 langues + tous serveurs (25/11/2026)
 - **pop_crew** (1.0.0) : textes du menu sortis de `html/app.js` vers `locales/` (NUI : message `locale` avec `GetLocaleTable()`, `data-i18n`, `T()`), en/es/de/ar ajoutés (ar en RTL vérifié : menu à gauche, textes à droite). Recrutement : ox_target, qb-target ou touche E selon ce qui est lancé (`client/recruit.lua` ; le bridge n'a pas de ciblage « tous les joueurs », signalé au Chef 1). `dependency 'oxmysql'`, `install/sql.sql`, README en + fr, accent `#5d90ec`, couleur par défaut d'un nouveau crew passée du rose (200,70,190) au bleu POP. Texte « utilise /crew disband » corrigé (cette sous-commande n'existe pas).
 
+- **pop_weed** (1.0.0, 29/11) : plus aucune dépendance obligatoire. ox_lib retiré (barre `Bridge.Progress` + faucille en main, chargement de modèle maison), ox_target → `Bridge.Target` (touche E seule si aucun ciblage), object_gizmo facultatif (sinon placement simple : la plante suit la visée, molette, E / X), pop_inventory (glisser la bouteille) et pop_v3dui (prompt 3D, sinon aide native) facultatifs. Pot et bouteille déclarés utilisables via le bridge hors pop_inventory ; graine vérifiée par callback serveur. Kit NUI POP ajouté (barre de progression). 5 langues (ar vérifié), `install/` (objets pop/ox/qb/esx + images), README en + fr. Stockage inchangé : `data/plants.json` (pas de SQL).
+
 ### Scripts indispensables (25/11/2026)
 - Lot prévu : pop_police (refonte) + pop_prison. Mis de côté par le client (« le job police on oublie pour le moment ») avant tout code : rien n'a été créé.
 

@@ -35,4 +35,5 @@ Locales['fr'] = {
     hud_water          = 'Eau   %d%%',
     log_save_failed    = "^1[pop_weed] Impossible d'écrire plants.json^7",
     log_loaded         = '[pop_weed] %d plante(s) chargée(s)',
+    place_help         = '~INPUT_CONTEXT~ Planter (%s)   ~INPUT_VEH_DUCK~ Annuler (%s)   Molette : tourner',
 }

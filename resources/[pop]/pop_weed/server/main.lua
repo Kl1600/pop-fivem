@@ -49,3 +49,27 @@ CreateThread(function()
         if Weed.dirty then Weed.Save() end
     end
 end)
+
+-- ─────────────────────────────────────────────
+-- Graine présente ? (utilisation du pot)
+-- ─────────────────────────────────────────────
+
+Callback.Register('pop_weed:hasSeed', function(src)
+    return Bridge.GetItemCount(src, Config.Items.Seed) >= 1
+end)
+
+-- ─────────────────────────────────────────────
+-- Objets utilisables : pop_inventory les déclare déjà dans sa config
+-- (clientEvent 'pop_weed:usePot', onUse 'pop_weed:useWaterBottle').
+-- Pour les autres inventaires (ox, qb, qs, ESX…), on les déclare ici via le bridge.
+-- ─────────────────────────────────────────────
+
+CreateThread(function()
+    if Bridge.Inventory == 'pop_inventory' then return end
+    Bridge.RegisterUsableItem(Config.Items.Pot, function(src)
+        TriggerClientEvent('pop_weed:usePot', src)
+    end)
+    Bridge.RegisterUsableItem(Config.Items.Water, function(src)
+        TriggerClientEvent('pop_weed:useWaterBottle', src)
+    end)
+end)

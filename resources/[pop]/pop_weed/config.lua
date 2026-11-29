@@ -1,25 +1,28 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (Réglages communs POP) — do not remove
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
-Config.Debug = false
-Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
-Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
-Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
-Config.AccentColor = '#ffffff'
+Config.Locale    = 'fr'   -- 'fr' | 'en' | 'es' | 'de' | 'ar' (English is the fallback)
+Config.Debug     = false  -- console messages (messages console)
+Config.Framework = 'auto' -- 'auto' | 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto' -- 'auto' | 'pop_inventory' | 'ox_inventory' | 'qb-inventory' | ...
+Config.Target    = 'auto' -- 'auto' | 'ox_target' | 'qb-target' | 'prompt' (E key / touche E)
+Config.Notify    = 'auto' -- 'auto' : pop_notify if running, else framework, else native
+Config.AccentColor = '#5d90ec'
 Config.CashItem = 'cash'
 Config.Keys = {
-    Interact = { control = 38, label = 'E' }, -- touche de récolte (prompt pop_v3dui)
-    Cancel   = { control = 73, label = 'X' },
+    Interact = { control = 38, label = 'E' }, -- harvest, confirm placement (récolte, valider)
+    Cancel   = { control = 73, label = 'X' }, -- cancel progress / placement (annuler)
 }
 Config.CallbackRateLimit = 10
 
 ------------------------------------------------------------------------
 -- pop_weed
 ------------------------------------------------------------------------
+
+Config.PlantCommand  = 'plantweed'  -- command to place a plant (commande de plantation)
+Config.PlaceDistance = 3.0          -- max distance of the plant in simple placement, without object_gizmo (m)
 
 Config.TotalDuration = 1800         -- 30 minutes pour la récolte
 Config.HarvestAmount = 5           -- weed donnés à la récolte
@@ -40,7 +43,7 @@ Config.Stages = {
 
 Config.ZOffset = 0.0 -- Offset vertical pour le spawn (ajuster si les plantes flottent ou s'enfoncent)
 
--- Objets pop_inventory utilisés
+-- Items used (objets utilisés) — see install/ to declare them in your inventory
 Config.Items = {
     Pot     = 'pot',
     Seed    = 'grainecana',

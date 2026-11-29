@@ -43,7 +43,7 @@ local nearbyPlants = {}
 CreateThread(function()
     local spawnDist = Config.SpawnDistance or 80.0
     while true do
-        local pedCoords = GetEntityCoords(cache.ped)
+        local pedCoords = GetEntityCoords(PlayerPedId())
         local newNearby = {}
         local anyClose  = false
 
@@ -82,8 +82,8 @@ CreateThread(function()
             local entry = Weed.plants[id]
             if entry and DoesEntityExist(entry.entity) then
                 if Weed.IsReady(entry) then
-                    -- Si prêt : on affiche le prompt pop_v3dui
-                    if not entry.uiId then
+                    -- Si prêt : prompt 3D pop_v3dui s'il est lancé, sinon aide native GTA
+                    if Weed.Started('pop_v3dui') and not entry.uiId then
                         entry.uiId = exports.pop_v3dui:Create({
                             coords = data.coords,
                             type = 'prompt',
@@ -98,13 +98,20 @@ CreateThread(function()
                     end
 
                     -- Détection de l'appui sur E pour récolter
-                    if data.dist <= Config.HarvestKeyDistance and IsControlJustPressed(0, key.control) then
-                        Weed.HarvestPlant(id)
+                    if data.dist <= Config.HarvestKeyDistance then
+                        if not entry.uiId then
+                            BeginTextCommandDisplayHelp('STRING')
+                            AddTextComponentSubstringPlayerName('~INPUT_CONTEXT~ ' .. L('target_harvest'))
+                            EndTextCommandDisplayHelp(0, false, false, -1)
+                        end
+                        if IsControlJustPressed(0, key.control) then
+                            Weed.HarvestPlant(id)
+                        end
                     end
                 else
                     -- Sinon : on affiche le HUD de croissance
                     if entry.uiId then
-                        exports.pop_v3dui:Remove(entry.uiId)
+                        pcall(function() exports.pop_v3dui:Remove(entry.uiId) end)
                         entry.uiId = nil
                     end
 

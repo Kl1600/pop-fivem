@@ -5,14 +5,8 @@ use_experimental_fxv2_oal 'yes'
 
 name 'pop_weed'
 author 'KL'
-version '1.1.0'
-description 'Culture de cannabis : plantation, arrosage, croissance et récolte'
-
-dependencies {
-    'ox_lib',
-    'ox_target',
-    'object_gizmo',
-}
+version '1.0.0'
+description 'Cannabis growing: plant, water, grow and harvest (any framework)'
 
 shared_scripts {
     'config.lua',
@@ -21,7 +15,6 @@ shared_scripts {
 }
 
 client_scripts {
-    '@ox_lib/init.lua',
     'bridge/client.lua',
     'client/plants.lua',
     'client/placement.lua',
@@ -33,6 +26,14 @@ server_scripts {
     'server/common.lua',
     'server/main.lua',
     'server/actions.lua',
+}
+
+ui_page 'html/index.html'
+
+files {
+    'html/index.html',
+    'html/kit/pop.css',
+    'html/kit/pop.js',
 }
 
 escrow_ignore {

@@ -1,51 +1,39 @@
 # pop_weed
 
-Culture de cannabis : on plante un pot avec une graine, on arrose, la plante pousse en 6 stades, puis on récolte.
+**EN** — Cannabis growing: plant a pot with a seed, water it, the plant grows in 6 stages, then harvest. Works on ESX, QBCore, Qbox and standalone. 5 languages: fr, en, es, de, ar.
+**FR** — Culture de cannabis : on plante un pot avec une graine, on arrose, la plante pousse en 6 stades, puis on récolte. Fonctionne sur ESX, QBCore, Qbox et standalone. 5 langues : fr, en, es, de, ar.
 
-## Fonctionnement
-- Plantation : utiliser l'objet **pot** (graine `grainecana` requise) ou la commande `/plantweed`, puis placer la plante avec le gizmo (object_gizmo). Le serveur vérifie la distance, le pot, la graine et la limite `Config.MaxPlantsPerPlayer`.
-- Croissance : 30 min (`Config.TotalDuration`) en 6 stades (`Config.Stages`). Le temps ne compte que tant qu'il reste de l'eau (`Config.WaterDuration`) ; chaque stade franchi consomme la moitié de l'eau restante.
-- Arrosage : utiliser la **bouteille** près d'une plante (3 m), ou la glisser sur la plante depuis l'inventaire.
-- HUD 3D au-dessus de la plante (barre verte Croissance, barre bleue Eau), puis prompt **[E] Récolter** quand elle est prête. Option ox_target **Examiner** / **Récolter**.
-- Récolte : barre ox_lib de 5 s, puis 5 `weed`.
-- Les plantes sont enregistrées dans `data/plants.json` (pas de SQL). Le propriétaire est la license Cfx du joueur.
+## Installation (3 steps / 3 étapes)
+1. Drop `pop_weed` in your resources and add `ensure pop_weed` to your server.cfg (after your inventory).
+2. Declare the items `pot`, `grainecana`, `bouteille`, `weed` in your inventory with the files in `install/` (objets à déclarer, voir install/).
+3. Pick your language in `config.lua`: `Config.Locale = 'en'` (choisis ta langue).
 
-## Dépendances
-ox_lib, ox_target, object_gizmo, pop_inventory (objets, glisser-déposer), pop_v3dui (prompt de récolte), pop_notify (notifications, via le bridge).
+No required dependency (aucune dépendance obligatoire). Optional (facultatif): ox_target or qb-target (otherwise the E key / sinon touche E), object_gizmo (precise placement / placement précis), pop_inventory (drag the bottle onto the plant / glisser la bouteille sur la plante), pop_v3dui (3D prompt), pop_notify.
 
-## Fichiers
-| Fichier | Rôle |
-|---|---|
-| `config.lua` | durées, stades, objets, distances, durée des notifications |
-| `locales/fr.lua` | tous les textes |
-| `client/plants.lua` | calcul de croissance, props, cible ox_target, récolte, évènements réseau |
-| `client/placement.lua` | placement au gizmo (`/plantweed`, utilisation du pot) |
-| `client/hud.lua` | HUD 3D, prompt de récolte, création des props selon la distance |
-| `server/common.lua` | fonctions partagées (`Weed.*`) : sauvegarde, croissance, notification |
-| `server/main.lua` | chargement, synchronisation des clients, tick de croissance |
-| `server/actions.lua` | arroser, planter, récolter |
-| `data/plants.json` | plantes enregistrées |
-| `bridge/`, `shared/` | fichiers communs POP (ne pas modifier ici : `templates/pop_base`) |
+## Usage / Utilisation
+- **Plant / Planter**: use the **pot** item (a seed is required) or `/plantweed`, then place the plant. With object_gizmo: gizmo. Without it: the plant follows your aim, mouse wheel to rotate, **E** to confirm, **X** to cancel. The server checks distance, pot, seed and `Config.MaxPlantsPerPlayer`.
+- **Grow / Croissance**: 30 min (`Config.TotalDuration`), 6 stages. Time only counts while the plant has water (`Config.WaterDuration`); each stage uses half of the water left.
+- **Water / Arroser**: use the **bottle** near a plant (3 m), or drag it onto the plant (pop_inventory).
+- **Harvest / Récolter**: 3D panel above the plant (green growth bar, blue water bar), then **E Harvest** (or target option) when ready: 5 s with a sickle in hand, then `Config.HarvestAmount` weed.
+- Plants are saved in `data/plants.json`. Owner = player's Cfx license.
 
-## Commandes / touches
-| Commande / touche | Rôle |
-|---|---|
-| `/plantweed` | placer une plante (pot + graine requis) |
-| E (`Config.Keys.Interact`) | récolter une plante prête (à 2 m) |
-
-## Évènements
-| Nom | Sens | Rôle |
+## Configuration
+| Setting | Default | |
 |---|---|---|
-| `pop_weed:requestSync` | client → serveur | demande la liste des plantes |
-| `pop_weed:syncAll` | serveur → client | liste des plantes |
-| `pop_weed:spawnPlant` / `pop_weed:removePlant` / `pop_weed:updatePlant` | serveur → clients | plante ajoutée / récoltée / stade changé |
-| `pop_weed:waterUpdate` | serveur → clients | plante arrosée |
-| `pop_weed:plant` (x, y, z, heading) | client → serveur | planter |
-| `pop_weed:water` (plantId) | client → serveur | arroser |
-| `pop_weed:harvest` (plantId) | client → serveur | récolter |
-| `pop_weed:usePot` | pop_inventory → client | utilisation du pot |
-| `pop_weed:useWaterBottle` | pop_inventory → client | utilisation de la bouteille |
-| `pop_weed:notify` (data) | serveur → client | ancienne notification, gardée pour compatibilité |
+| `Config.Locale` | `'fr'` | fr, en, es, de, ar |
+| `Config.Framework` / `Inventory` / `Target` / `Notify` | `'auto'` | auto-detected (détection automatique) |
+| `Config.TotalDuration` | 1800 | seconds to grow |
+| `Config.HarvestAmount` | 5 | weed per harvest |
+| `Config.WaterDuration` | 3600 | seconds before the water is empty |
+| `Config.MaxPlantsPerPlayer` | 6 | 0 = no limit |
+| `Config.Items` | pot, grainecana, bouteille, weed | item names |
+| `Config.PlantCommand` | `'plantweed'` | placement command |
 
-## Relancer
-`restart pop_weed`
+## Events
+| Event | Side | |
+|---|---|---|
+| `pop_weed:usePot` | client | start placing a plant (triggered by the pot item) |
+| `pop_weed:useWaterBottle` | client | water the closest plant (triggered by the bottle item) |
+
+## Files / Fichiers
+`config.lua` settings · `locales/` 5 languages · `bridge/` + `shared/` POP kit (do not edit) · `client/plants.lua` plants, target, harvest · `client/placement.lua` placement · `client/hud.lua` 3D panel, E key, props by distance · `server/` storage, growth, actions · `html/` POP kit (progress bar) · `install/` items.
