@@ -1,5 +1,22 @@
+// ── Langue (reçue du Lua au démarrage : GetLocaleTable) ────────────────────
+let locale = {};
+
+function t(key) {
+    return typeof locale[key] === 'string' ? locale[key] : key;
+}
+
+function applyLocale(table) {
+    locale = table || {};
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+    });
+}
+
 window.addEventListener('message', function(event) {
-    if (event.data.action === 'notify') {
+    if (event.data.action === 'locale') {
+        applyLocale(event.data.data);
+    } else if (event.data.action === 'notify') {
         createNotification(event.data.data);
     } else if (event.data.action === 'setRaised') {
         // Positionne les notifications juste au-dessus de la checklist mécano.
@@ -38,7 +55,7 @@ function showChecklistCard(title) {
     if (!container) return;
     container.insertAdjacentHTML('afterbegin', `
         <div class="notif-card checklist-style" id="checklist-card">
-            <div class="checklist-title" id="checklist-title">${safeHtml(title || 'LIVRAISON')}</div>
+            <div class="checklist-title" id="checklist-title"${title ? '' : ' data-i18n="checklist_default"'}>${safeHtml(title || t('checklist_default'))}</div>
             <div class="checklist-steps" id="checklist-steps"></div>
         </div>`);
 }

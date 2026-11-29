@@ -4,10 +4,9 @@ lua54 'yes'
 
 name 'pop_notify'
 author 'KL'
-version '1.1.0'
-description 'Notifications POP (export ShowNotify) et checklist de mission'
+description 'POP notifications (export ShowNotify) and mission checklist'
 
--- Script d'affichage sans framework : pas de bridge (c'est lui que le bridge des autres scripts appelle).
+-- Display-only resource, no framework: no bridge (the bridge of the other scripts calls it).
 
 ui_page 'html/index.html'
 
@@ -17,10 +16,23 @@ files {
     'html/script.js',
 }
 
+shared_scripts {
+    'config.lua',
+    'shared/locale.lua',
+    'locales/*.lua',
+}
+
 client_scripts {
-    'client.lua',
+    'client/main.lua',
 }
 
 exports {
     'ShowNotify',
 }
+
+escrow_ignore {
+    'config.lua',
+    'locales/*.lua',
+}
+
+version '1.0.0'

@@ -1,9 +1,9 @@
 -- =================================================================
--- EXPORT UNIVERSEL
+-- EXPORT UNIVERSEL / UNIVERSAL EXPORT
 -- =================================================================
 
--- Cet export permet d'appeler la notification depuis n'importe quel script
--- Usage : exports['votre_nom_de_script']:ShowNotify(data)
+-- Shows a notification from any script (affiche une notification depuis n'importe quel script).
+-- Usage : exports['pop_notify']:ShowNotify(data)
 local function ShowNotify(data)
     if data then
         SendNUIMessage({
@@ -43,4 +43,11 @@ AddEventHandler('notification:client:checklist', function(data)
         done    = data.done,
         label   = data.label
     })
+end)
+
+-- Language: sent to the NUI at start (default texts + right-to-left for Arabic)
+-- (Langue : envoyée à la NUI au démarrage, textes par défaut et sens d'écriture)
+CreateThread(function()
+    Wait(500)
+    SendNUIMessage({ action = 'locale', data = GetLocaleTable() })
 end)
