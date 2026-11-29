@@ -522,3 +522,41 @@ Chaque callback commence par `local src = source` (fourni par `Callback.Register
 - `lua5.4 tools/check-locales.lua "resources/[pop]/pop_ems"` → OK.
 - resmon au repos (hors service, aucun appel) : 0,00 ms. En service sans appel : 0,00–0,01 ms.
 - Captures NUI en fr et en ar (RTL). Test en jeu sur ESX : avec pop_death (appel → prise → GPS → bandage → réanimation → ambulance → admission → facture) et sans EMS en service (réapparition pop_death inchangée).
+
+## 14. Passe immersion (exigence du client, 25/11/2026)
+Cette section remplace ce qui la contredit plus haut. Référence : la section « Immersion » de `docs/direction-artistique.md`. Le serveur ne change pas : mêmes callbacks `begin` et `finish`, mêmes vérifications.
+
+**Soins par le menu d'interaction, sans le menu NUI**
+- On supprime la NUI `menu` et le callback `menuAction`.
+- Sur un joueur, en service, `Bridge.Target.AddModel` ajoute une seule option « Soins » (`openMenu = 'pop_ems_care'`), avec en sous-menu : Diagnostic, Bandage, Kit de soins, Réanimer, Mettre sur le brancard.
+- Chaque option a un `canInteract` (inconscient, saigne, objet possédé : test côté client seulement pour l'affichage).
+- Si ox_target ou qb-target est absent, le repli du bridge s'applique (touche E puis petit choix). Le bridge transmet `openMenu`/`menuName`. S'il ne le fait pas, ajouter ce passage dans `bridge/client.lua`, ici et dans `templates/pop_base`.
+
+**Gestes et objets en main**
+- `Bridge.Progress` accepte `opts.prop = { model, bone, pos = vec3, rot = vec3 }` : l'objet est créé au début et supprimé à la fin ou à l'annulation. À ajouter dans le bridge de pop_ems et dans `templates/pop_base`.
+- Objets en main :
+  - bandage : `prop_ld_health_pack` ;
+  - kit de soins : `prop_med_bag_01b` posé au sol à côté du patient, puis ramassé ;
+  - défibrillateur : `prop_defib_01`, avec un son de charge puis un choc (secousse de caméra légère sur le patient). Après la réanimation, le patient se relève avec une animation, sans téléportation.
+- Animations « à genoux près du patient » (`amb@medic@standing@tendtodead@base` et `@idle_a`), et RCP pour la réanimation (`mini@cpr@char_a@cpr_str`).
+- Le soigneur se tourne vers le patient avant le geste (`TaskTurnPedToFaceEntity`).
+
+**Bipeur à la place des cartes d'appels**
+- La NUI `calls` devient un petit **bipeur** (boîtier sombre au style POP, en bas à droite) : il sonne (bip court, volume `Config.Sounds.volume`), vibre (petite secousse CSS), puis affiche « Appel n°X · rue · distance ». La touche pour prendre l'appel reste affichée.
+- Un seul appel affiché à la fois, avec un compteur « +2 ». Il se range tout seul au bout de 8 s, et reste visible en mode réduit tant qu'un appel est en attente.
+
+**Diagnostic façon dossier médical**
+- La NUI `diagnosis` affiche une **silhouette du corps en SVG** (tête, torse, bras, jambes). Les zones sont colorées selon les dégâts (blanc = ok, `#5d90ec` clair = léger, rouge doux #e5484d = grave).
+- Plus 3 lignes : conscience, pouls (inventé de façon cohérente avec la santé), saignement.
+- La carte se ferme seule après 6 s ou avec Échap.
+
+**Transport**
+- Charger le blessé : les portes arrière de l'ambulance s'ouvrent (`SetVehicleDoorOpen` 2 et 3), le blessé est attaché sur le brancard dans l'ambulance, puis les portes se ferment.
+- Gyrophare automatique (`SetVehicleSiren`) pendant le transport, sans le son (le joueur l'active lui-même).
+- À l'hôpital : court fondu au noir (300 ms) pour l'admission, jamais de téléportation visible.
+
+**Son**
+- `Config.Sounds = { enabled = true, volume = 0.3 }`. Sons via la NUI (fichiers `web/sounds/*.ogg` courts) ou natifs (`PlaySoundFrontend`) si aucun fichier n'est fourni.
+
+**Le monde réagit**
+- Les PNJ à moins de 10 m regardent la scène (`TaskLookAtEntity`, 5 s) pendant une réanimation. Ça tourne seulement pendant le geste, pour garder ~0,00 ms au repos.
