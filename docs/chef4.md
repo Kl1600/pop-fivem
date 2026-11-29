@@ -30,6 +30,9 @@ Les 13 scripts du lot sont au gabarit (luacheck 0/0 sur 141 fichiers, luac5.4 et
 ## Chantier 5 langues + tous serveurs
 - pop_v3dui (25/11) : locales fr/en/es/de/ar (kit commun + icon_alt), langue envoyée à la NUI au démarrage, RTL (touche à droite), README en+fr, version 1.0.0. Pas de bridge, SQL ni objets (script d'affichage). Les textes des prompts viennent des scripts appelants. luacheck : seul le W131 « L non utilisé » du modèle shared/locale.lua.
 
+## Scripts indispensables
+- pop_mechanic 1.0.0 (29/11) : nouveau, construit au standard (5 langues, tous frameworks, install/ avec objets et images, README en+fr). Tout par ox_target (Bridge.Target, repli touche E), gestes avec objet en main, tablette de diagnostic (silhouette du véhicule), facture papier chez le client (espèces/carte/refuser), 25 % au mécano et le reste à la société. Aucune table SQL, aucune dépendance obligatoire. Audit fait et corrigé. À vérifier en jeu : coordonnées des garages (LS Customs Burton, Hayes Autos), positions des objets en main, 5 objets à déclarer dans pop_inventory (install/items_pop.lua, Chef 2).
+
 ## Bugs connus / risques
 - Persistance : véhicules non réseau (sans netId) plus sauvegardés. Comparaison du modèle modulo 2^32 à confirmer en jeu.
 - pop_boards : les anciens tableaux n'ont pas de propriétaire (seuls les admins peuvent les déplacer). Peindre reste ouvert à tous (d'origine).

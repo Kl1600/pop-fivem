@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title>pop_mechanic</title>
+  <link rel="stylesheet" href="kit/pop.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Tablette de diagnostic (mécano) : à droite, miroir en RTL. -->
+  <section id="tablet" class="mech-card mech-panel pop-fade">
+    <header class="tab-head">
+      <div class="row">
+        <span class="strong" data-i18n="ui_diag_title"></span>
+        <span class="pop-small ellipsis" id="tab-model"></span>
+      </div>
+      <div class="row pop-small">
+        <span><span data-i18n="ui_plate"></span> <span class="plate" id="tab-plate"></span></span>
+        <span class="badge" id="tab-place"></span>
+      </div>
+      <div class="row pop-small" id="tab-info">
+        <span id="tab-mileage"><span data-i18n="ui_mileage"></span> <span class="num" id="tab-mileage-v"></span></span>
+        <span id="tab-fuel"><span data-i18n="ui_fuel"></span> <span class="num" id="tab-fuel-v"></span></span>
+      </div>
+    </header>
+
+    <div class="tab-diag">
+      <!-- Silhouette vue de dessus, avant en haut. Objet physique : jamais inversée en RTL. -->
+      <svg id="car" viewBox="0 0 200 360" aria-hidden="true">
+        <g id="shell">
+          <path class="zone" data-zone="body" d="M100 14 C140 14 158 22 162 50 L166 120 L166 250 L162 318 C158 340 140 346 100 346 C60 346 42 340 38 318 L34 250 L34 120 L38 50 C42 22 60 14 100 14 Z"/>
+          <path class="trace" d="M50 120 L150 120 L144 152 L56 152 Z M56 262 L144 262 L150 248 L50 248 Z"/>
+          <path class="zone" data-zone="engine" d="M100 24 C134 24 150 30 153 52 L155 106 L45 106 L47 52 C50 30 66 24 100 24 Z"/>
+          <rect class="zone" data-zone="battery" x="70" y="162" width="60" height="80" rx="4"/>
+          <path class="zone" data-zone="tank" d="M45 270 L155 270 L153 314 C150 332 134 336 100 336 C66 336 50 332 47 314 Z"/>
+        </g>
+        <g id="wheels">
+          <rect class="zone" data-zone="wheel-0" width="16" height="42" rx="4"/>
+          <rect class="zone" data-zone="wheel-1" width="16" height="42" rx="4"/>
+          <rect class="zone" data-zone="wheel-2" width="16" height="42" rx="4"/>
+          <rect class="zone" data-zone="wheel-3" width="16" height="42" rx="4"/>
+          <rect class="zone" data-zone="wheel-4" width="16" height="42" rx="4"/>
+          <rect class="zone" data-zone="wheel-5" width="16" height="42" rx="4"/>
+        </g>
+        <g id="checks"></g>
+      </svg>
+
+      <div class="tab-side">
+        <div class="zone-info">
+          <span class="strong" id="zone-name"></span>
+          <span class="pop-small" id="zone-status"></span>
+        </div>
+        <ul class="legend pop-small">
+          <li><span class="dot z-ok"></span><span data-i18n="status_ok"></span></li>
+          <li><span class="dot z-worn"></span><span data-i18n="status_worn"></span></li>
+          <li><span class="dot z-critical"></span><span data-i18n="status_critical"></span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tab-section">
+      <span class="pop-small" data-i18n="ui_quote"></span>
+      <ul class="list" id="quote-lines"></ul>
+      <p class="pop-small empty" id="quote-empty" data-i18n="ui_nothing_to_repair"></p>
+      <div class="row total">
+        <span data-i18n="ui_total"></span>
+        <span class="num" id="quote-total"></span>
+      </div>
+    </div>
+
+    <div class="tab-section">
+      <span class="pop-small" data-i18n="ui_select_customer"></span>
+      <ul class="list" id="customers"></ul>
+      <p class="pop-small empty" id="customers-empty" data-i18n="ui_no_customer"></p>
+    </div>
+
+    <p class="msg-error pop-small" id="tab-error" hidden></p>
+
+    <div class="actions">
+      <button type="button" class="btn btn-accent" id="send" data-i18n="ui_send_invoice" disabled></button>
+      <button type="button" class="btn" id="tab-close" data-i18n="close"></button>
+    </div>
+  </section>
+
+  <!-- Ticket papier (client) : en bas à droite, miroir en RTL. -->
+  <section id="ticket" class="mech-panel pop-fade">
+    <div class="paper-wrap">
+      <div class="paper">
+        <div class="paper-center strong" data-i18n="ui_invoice_title"></div>
+        <div class="paper-center" id="tk-garage"></div>
+        <div class="paper-center paper-sm" id="tk-no"></div>
+        <hr class="paper-sep">
+        <div class="paper-row paper-sm"><span data-i18n="ui_from"></span><span class="ellipsis" id="tk-mech"></span></div>
+        <div class="paper-row paper-sm"><span data-i18n="ui_plate"></span><span class="plate" id="tk-plate"></span></div>
+        <hr class="paper-sep">
+        <ul class="paper-lines" id="tk-lines"></ul>
+        <hr class="paper-sep">
+        <div class="paper-row strong"><span data-i18n="ui_total"></span><span class="num" id="tk-total"></span></div>
+        <div class="paper-center paper-sm" id="tk-expires"></div>
+        <div class="stamp" id="tk-stamp"></div>
+      </div>
+    </div>
+
+    <div class="choices">
+      <button type="button" class="mech-card choice" data-choice="cash">
+        <span class="circle"><svg viewBox="0 0 16 16"><rect x="2" y="4.5" width="12" height="7" rx="1"/><circle cx="8" cy="8" r="1.8"/></svg></span>
+        <span data-i18n="ui_pay_cash"></span>
+      </button>
+      <button type="button" class="mech-card choice" data-choice="bank">
+        <span class="circle"><svg viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="M2 6.5 H14"/></svg></span>
+        <span data-i18n="ui_pay_bank"></span>
+      </button>
+      <button type="button" class="mech-card choice" data-choice="refuse">
+        <span class="circle"><svg viewBox="0 0 16 16"><path d="M5 5 L11 11 M11 5 L5 11"/></svg></span>
+        <span data-i18n="ui_refuse"></span>
+      </button>
+    </div>
+    <p class="mech-card msg-error pop-small" id="tk-error" hidden></p>
+  </section>
+
+  <script src="kit/pop.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
