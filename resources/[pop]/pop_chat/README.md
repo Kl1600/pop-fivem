@@ -1,43 +1,77 @@
 # pop_chat
 
-Commande roleplay `/me` : l'action s'affiche au-dessus de la tête du joueur et dans le chat des joueurs proches.
+**English** | [Français](#français)
+
+Roleplay `/me` command and a private staff chat. The `/me` action shows above the player's head and in the chat of nearby players. Works on ESX, QBCore, Qbox and standalone, in 5 languages (fr, en, es, de, ar).
+
+## Installation
+1. Drop `pop_chat` in your `resources` folder.
+2. Add `ensure pop_chat` to your `server.cfg` (after your framework and the `chat` resource).
+3. Set `Config.Locale` in `config.lua` (`fr`, `en`, `es`, `de` or `ar`) and restart the server.
+
+No database, no items, no required dependency. The framework is detected automatically by the bridge.
+
+## Configuration (`config.lua`)
+| Setting | Default | Role |
+|---|---|---|
+| `Config.Locale` | `'fr'` | language (`en` is the fallback) |
+| `Config.Distance` | `20.0` | range in meters of a `/me` |
+| `Config.Cooldown` | `2000` | minimum ms between two `/me` of one player |
+| `Config.MaxLength` | `200` | max message length |
+| `Config.DisplayTime` | `6000` | ms the text stays above the head |
+| `Config.StaffCommands` | `{ 'staff', 'sc' }` | staff chat commands |
+| `Config.StaffColor`, `Config.StaffLogColor` | blue, grey | staff chat colors |
+
+## How it works
+- `/me <action>`: the server allows one message every `Config.Cooldown` ms, escapes `<` and `>`, and cuts at `Config.MaxLength`. The shown name is the character name (bridge), otherwise the account name. Players within `Config.Distance` m see the 3D text and the chat line.
+- `/staff <message>` (or `/sc`): visible only to staff (same rule as pop_admin if it runs, otherwise admin groups or ACE). Also printed in the server console.
+- The chat hides itself when a menu takes the mouse (or when `LocalPlayer.state.popMenuOpen` is true).
+- `html/chat_theme.css` styles the FiveM chat like the server (dark glass, TT Firs Neue). Arabic lines are written right to left.
+
+## Commands, exports and events
+| Name | Side | Role |
+|---|---|---|
+| `/me <action>` | client | roleplay action |
+| `/staff <message>`, `/sc <message>` | server | staff chat |
+| `exports.pop_chat:StaffLog(src, text)` | server | announce an admin action to staff |
+| `pop_chat:me` (message) | server event | sends a `/me` |
+| `pop_chat:showMe` (serverId, name, message) | client event | shows a `/me` above a player |
+
+---
+
+## Français
+
+Commande roleplay `/me` et chat staff privé. L'action `/me` s'affiche au-dessus de la tête du joueur et dans le chat des joueurs proches. Marche sur ESX, QBCore, Qbox et sans framework, en 5 langues (fr, en, es, de, ar).
+
+## Installation
+1. Mets `pop_chat` dans ton dossier `resources`.
+2. Ajoute `ensure pop_chat` dans ton `server.cfg` (après ton framework et la ressource `chat`).
+3. Choisis `Config.Locale` dans `config.lua` (`fr`, `en`, `es`, `de` ou `ar`) puis redémarre le serveur.
+
+Pas de base de données, pas d'objets, aucune dépendance obligatoire. Le framework est détecté tout seul par le bridge.
+
+## Configuration (`config.lua`)
+| Réglage | Défaut | Rôle |
+|---|---|---|
+| `Config.Locale` | `'fr'` | langue (`en` sert de secours) |
+| `Config.Distance` | `20.0` | portée d'un `/me` en mètres |
+| `Config.Cooldown` | `2000` | délai minimum en ms entre deux `/me` d'un joueur |
+| `Config.MaxLength` | `200` | longueur max d'un message |
+| `Config.DisplayTime` | `6000` | durée d'affichage au-dessus de la tête (ms) |
+| `Config.StaffCommands` | `{ 'staff', 'sc' }` | commandes du chat staff |
+| `Config.StaffColor`, `Config.StaffLogColor` | bleu, gris | couleurs du chat staff |
 
 ## Fonctionnement
-- Le joueur tape `/me <action>`. Le serveur limite à un message toutes les `Config.Cooldown` ms, retire `<` et `>`, coupe à `Config.MaxLength` caractères.
-- Le nom affiché est le nom RP du personnage (bridge), sinon le nom du compte.
-- Les joueurs à moins de `Config.Distance` m voient le texte 3D pendant `Config.DisplayTime` ms et le message dans leur chat.
+- `/me <action>` : le serveur accepte un message toutes les `Config.Cooldown` ms, neutralise `<` et `>` et coupe à `Config.MaxLength`. Le nom affiché est celui du personnage (bridge), sinon celui du compte. Les joueurs à moins de `Config.Distance` m voient le texte 3D et la ligne dans le chat.
+- `/staff <message>` (ou `/sc`) : visible seulement par le staff (même règle que pop_admin s'il tourne, sinon groupes admin ou ACE). Aussi écrit dans la console du serveur.
+- Le chat se cache quand un menu prend la souris (ou quand `LocalPlayer.state.popMenuOpen` vaut true).
+- `html/chat_theme.css` habille le chat FiveM au style du serveur (verre sombre, TT Firs Neue). Les lignes en arabe s'écrivent de droite à gauche.
 
-## Dépendances
-Aucune obligatoire (framework détecté par le bridge). `chat` pour l'affichage dans le chat.
-
-## Fichiers
-| Fichier | Rôle |
-|---|---|
-| `config.lua` | réglages communs POP + distance, délai, longueur, durée d'affichage |
-| `locales/fr.lua` | textes (suggestion de la commande) |
-| `bridge/`, `shared/` | fichiers communs POP (ne pas modifier) |
-| `client/main.lua` | commande `/me`, affichage 3D |
-| `server/main.lua` | contrôle, nom RP, diffusion aux joueurs proches |
-
-## Commandes
-| Commande | Rôle |
-|---|---|
-| `/me <action>` | affiche une action roleplay |
-
-## Évènements
-| Évènement | Côté | Rôle |
+## Commandes, exports et évènements
+| Nom | Côté | Rôle |
 |---|---|---|
-| `pop_chat:me` (message) | serveur | envoi d'un /me |
-| `pop_chat:showMe` (serverId, nom, message) | client | affichage au-dessus de la tête |
-
-## Relancer
-`restart pop_chat`
-
-## Chat staff
-- `/staff message` (ou `/sc message`) : message visible **uniquement par le staff** (même règle que le menu admin : groupes admin, ACE, identifiants listés). Affiché en bleu : `[STAFF] KL : message`. Aussi écrit dans la console du serveur. Depuis la console : `staff message`.
-- Les actions du menu admin sont annoncées au staff en gris : `[STAFF] KL a réanimé Dano` (tp, amener, geler, soigner, réanimer, tuer, kick, ban, argent, job, groupe, give, heure, météo, suppression de véhicule).
-- Pour annoncer une action depuis un autre script : `exports.pop_chat:StaffLog(src, 'a fait ...')` (serveur).
-- Réglages : `Config.StaffCommands`, `Config.StaffColor`, `Config.StaffLogColor`.
-
-## Thème du chat
-Le chat FiveM (ressource `chat`) prend le style du serveur grâce au `chat_theme 'pop'` déclaré dans le manifeste : cartes en verre sombre, police TT Firs Neue, saisie avec rond blanc, suggestions dans une carte. Fichier : `html/chat_theme.css`. Rien n'est modifié dans la ressource `chat` elle-même.
+| `/me <action>` | client | action roleplay |
+| `/staff <message>`, `/sc <message>` | serveur | chat staff |
+| `exports.pop_chat:StaffLog(src, texte)` | serveur | annonce une action admin au staff |
+| `pop_chat:me` (message) | évènement serveur | envoi d'un `/me` |
+| `pop_chat:showMe` (serverId, nom, message) | évènement client | affiche un `/me` au-dessus d'un joueur |

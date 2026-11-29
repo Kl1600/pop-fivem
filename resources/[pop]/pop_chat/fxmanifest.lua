@@ -4,8 +4,7 @@ lua54 'yes'
 
 name 'pop_chat'
 author 'KL'
-version '1.1.0'
-description 'Chat roleplay (/me) et chat staff (/staff)'
+description 'Roleplay chat (/me) and staff chat (/staff), 5 languages, any framework'
 
 shared_scripts {
     'config.lua',
@@ -23,7 +22,7 @@ server_scripts {
     'server/main.lua',
 }
 
--- Thème du chat FiveM (ressource « chat ») au style du serveur : cartes en verre, police TT Firs Neue.
+-- FiveM chat theme ("chat" resource) in the POP style: glass cards, TT Firs Neue font.
 file 'html/chat_theme.css'
 
 chat_theme 'pop' {
@@ -38,3 +37,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'
