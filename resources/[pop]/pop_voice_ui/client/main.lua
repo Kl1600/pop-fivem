@@ -1,17 +1,31 @@
--- Barre d'activité vocale : /voice-ui affiche ou cache la barre, qui suit le micro (MumbleIsPlayerTalking).
+-- Voice activity bar: /voice-ui shows or hides the bar, which follows the mic (MumbleIsPlayerTalking).
+-- Works with any voice chat based on Mumble (pma-voice, etc.), no framework needed.
+-- (Barre d'activité vocale : /voice-ui affiche ou cache la barre, qui suit le micro.)
 
 local uiVisible = false
 
 local function SetUIVisible(visible)
     uiVisible = visible
+    if visible then
+        -- Texts in the server language (textes dans la langue du serveur)
+        SendNUIMessage({ action = 'locale', data = GetLocaleTable() })
+    end
     SendNUIMessage({
         action = visible and 'show' or 'hide'
     })
-    if Config.Debug then print(('[pop_voice_ui] barre %s'):format(visible and 'affichée' or 'cachée')) end
+    if Config.Debug then print(('[pop_voice_ui] bar %s'):format(visible and 'shown' or 'hidden')) end
 end
 
 RegisterCommand(Config.Command, function()
     SetUIVisible(not uiVisible)
+end)
+
+TriggerEvent('chat:addSuggestion', '/' .. Config.Command, L('command_help'))
+
+AddEventHandler('onResourceStop', function(res)
+    if res == GetCurrentResourceName() then
+        TriggerEvent('chat:removeSuggestion', '/' .. Config.Command)
+    end
 end)
 
 CreateThread(function()
@@ -30,7 +44,7 @@ CreateThread(function()
                     volume = Config.VolumeMin + (math.random() * Config.VolumeRange)
                 })
             elseif wasTalking then
-                -- Silence : un seul message suffit
+                -- Silence: one message is enough (un seul message suffit)
                 SendNUIMessage({
                     action = 'voiceLevel',
                     volume = 0.0

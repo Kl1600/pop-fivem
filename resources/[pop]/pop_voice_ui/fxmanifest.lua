@@ -4,10 +4,10 @@ lua54 'yes'
 
 name 'pop_voice_ui'
 author 'KL'
-version '1.1.0'
-description "Barre d'activité vocale (micro) à l'écran"
+description 'On-screen voice activity bar (microphone), 5 languages, any server'
 
--- Script d'affichage sans framework : pas de bridge (ni notification, ni argent, ni job).
+-- Display-only script without framework: no bridge (no notification, money or job).
+-- (Script d'affichage sans framework : pas de bridge.)
 
 ui_page 'ui/index.html'
 
@@ -19,6 +19,8 @@ files {
 
 shared_scripts {
     'config.lua',
+    'shared/locale.lua',
+    'locales/*.lua'
 }
 
 client_scripts {
@@ -27,4 +29,7 @@ client_scripts {
 
 escrow_ignore {
     'config.lua',
+    'locales/*.lua'
 }
+
+version '1.0.0'

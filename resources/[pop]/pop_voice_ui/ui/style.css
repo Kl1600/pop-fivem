@@ -105,3 +105,10 @@ body {
         box-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
     }
 }
+/* Right-to-left languages (arabe) : centered texts stay centered, the bar fills from the right */
+html[dir="rtl"] body {
+    font-family: 'Roboto', 'TT Firs Neue Trl', 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif;
+}
+html[dir="rtl"] .voice-bar {
+    right: 0;
+}
