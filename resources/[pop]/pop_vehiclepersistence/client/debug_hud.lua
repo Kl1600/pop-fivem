@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — client : outil admin /showvehicles (HUD + repères 3D).
+-- pop_vehiclepersistence, client : outil admin /showvehicles (HUD + repères 3D).
 
 -- ─── /showvehicles : markers 3D + HUD natif temps réel ──────────────────────
 
@@ -117,7 +117,7 @@ local function ComputeLocalStats()
     localStats.renderedPlates = renderedPlates
 end
 
--- HUD natif RP / sobre — bandeau en haut à gauche
+-- HUD natif RP / sobre : bandeau en haut à gauche
 local function DrawPersistenceHUD()
     local x, y = 0.013, 0.025
     local w    = 0.205

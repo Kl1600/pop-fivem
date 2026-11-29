@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — client : suivi du véhicule conduit, envoi au serveur, apparition des véhicules.
+-- pop_vehiclepersistence, client : suivi du véhicule conduit, envoi au serveur, apparition des véhicules.
 -- (Config partagé via config.lua : ne pas l'écraser ici.)
 
 local PC = PersistClient

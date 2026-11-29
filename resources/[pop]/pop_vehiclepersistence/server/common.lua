@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — serveur : état partagé et fonctions communes (chargé en premier).
+-- pop_vehiclepersistence, serveur : état partagé et fonctions communes (chargé en premier).
 -- Portage Lua du serveur C# d'origine (Server.cs) : même logique (grille spatiale,
 -- spawn/despawn autour des joueurs, auto-save, expiration), sans DLL à compiler.
 

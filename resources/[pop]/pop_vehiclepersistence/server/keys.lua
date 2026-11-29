@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — serveur : propriétaire (owner_id) et vérification des clés.
+-- pop_vehiclepersistence, serveur : propriétaire (owner_id) et vérification des clés.
 -- Exports : GetIdentifier, playerHasKeyCached, PlayerHasKey, OnKeyGranted (utilisés par pop_inventory).
 
 local P = Persist
@@ -32,8 +32,15 @@ local playerKeyCache     = {}  -- [pid] = { [plate] = true }
 local playerKeyCacheTime = {}  -- [pid] = timestamp (ms)
 local KEY_CACHE_TTL_MS   = 10000
 
+-- Inventory keys are used only if enabled AND pop_inventory is running.
+-- (Clés via pop_inventory seulement si l'option est active et la ressource lancée ;
+--  sinon, comme UseTabInventory = false : tout véhicule conduit est sauvegardé.)
+local function useInventoryKeys()
+    return Config.UseTabInventory == true and GetResourceState('pop_inventory') == 'started'
+end
+
 local function refreshPlayerKeys(pid)
-    if not Config.UseTabInventory then
+    if not useInventoryKeys() then
         playerKeyCache[pid] = nil
         playerKeyCacheTime[pid] = GetGameTimer()
         return
@@ -59,7 +66,7 @@ local function playerHasKeyCached(pid, plate)
         local ok, res = pcall(Config.HasVehicleKey, pid, normalPlate(plate))
         return ok and res == true
     end
-    if not Config.UseTabInventory then return true end
+    if not useInventoryKeys() then return true end
     local last = playerKeyCacheTime[pid]
     if not last or (GetGameTimer() - last) > KEY_CACHE_TTL_MS then
         refreshPlayerKeys(pid)
@@ -74,7 +81,7 @@ local function PlayerHasKey(src, plate)
         local ok, res = pcall(Config.HasVehicleKey, src, normalPlate(plate))
         return ok and res == true
     end
-    if not Config.UseTabInventory then return true end
+    if not useInventoryKeys() then return true end
     refreshPlayerKeys(src)
     local cache = playerKeyCache[src]
     return cache and cache[normalPlate(plate)] == true

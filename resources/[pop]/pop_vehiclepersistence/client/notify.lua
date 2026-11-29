@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — client : notifications (pop_notify via le bridge POP).
+-- pop_vehiclepersistence, client : notifications (pop_notify via le bridge POP).
 -- Export Notify utilisé par pop_enterprisegarage.
 
 local function Notify(msg, ntype)

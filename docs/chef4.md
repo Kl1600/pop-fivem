@@ -28,6 +28,7 @@ Les 13 scripts du lot sont au gabarit (luacheck 0/0 sur 141 fichiers, luac5.4 et
 - pop_v3dui : gabarit (config.lua, client/main.lua, README), exports Create/Remove/Update/UpdateCoords/ClearAll inchangés.
 
 ## Chantier 5 langues + tous serveurs
+- pop_vehiclepersistence (29/11) : 5 langues (debug et HUD admin /showvehicles), pop_inventory facultatif pour les clés (sans lui : tout véhicule conduit est sauvegardé, comme UseTabInventory = false), install/sql.sql, bridge à jour, README en+fr, version 1.0.0. Fonctionnement inchangé avec pop_inventory.
 - pop_kilometrage (29/11) : 5 langues (kit commun, aucun texte affiché), install/sql.sql, bridge à jour, README en+fr, version 1.0.0.
 - pop_speedometer (29/11) : 5 langues (unités), RTL sur la ligne du kilométrage, pop_kilometrage devenu facultatif (ligne masquée s'il est absent), README en+fr, version 1.0.0.
 - pop_chat (29/11) : 5 langues (suggestions /me et /staff, préfixe staff), chaque ligne du chat suit son sens d'écriture, bridge à jour, README en+fr, version 1.0.0. Pas de NUI propre (thème CSS du chat FiveM).

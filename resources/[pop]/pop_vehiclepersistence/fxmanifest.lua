@@ -4,8 +4,7 @@ lua54 'yes'
 
 name 'pop_vehiclepersistence'
 author 'KL'
-version '1.1.0'
-description 'Sauvegarde et réapparition des véhicules autour des joueurs'
+description 'Saves vehicles and respawns them around players (sauvegarde et réapparition des véhicules)'
 
 dependency 'oxmysql'
 
@@ -38,3 +37,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

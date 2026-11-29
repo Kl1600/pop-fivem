@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — client : lecture et application des propriétés d'un véhicule.
+-- pop_vehiclepersistence, client : lecture et application des propriétés d'un véhicule.
 
 PersistClient = {}
 local PC = PersistClient

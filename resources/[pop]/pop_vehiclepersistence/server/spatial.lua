@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — serveur : boucle spatiale (spawn/despawn autour des joueurs),
+-- pop_vehiclepersistence, serveur : boucle spatiale (spawn/despawn autour des joueurs),
 -- auto-save et expiration.
 
 local P = Persist
