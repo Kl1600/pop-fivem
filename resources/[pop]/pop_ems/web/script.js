@@ -1,39 +1,32 @@
-/* pop_ems : NUI (appels, menu de soins, diagnostic). Vanilla JS, s'appuie sur kit/pop.js. */
+/* pop_ems : NUI (bipeur d'appels, diagnostic). Vanilla JS, s'appuie sur kit/pop.js. */
 (function () {
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  var ACTIONS = ['diagnose', 'bandage', 'kit', 'revive', 'load'];
-  var PARTS = ['head', 'torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
-  var DIAG_MS = 10000;
+  var PAGER_FULL_MS = 8000;
+  var DIAG_MS = 6000;
+  var ZONES = ['head', 'torso', 'larm', 'rarm', 'lleg', 'rleg'];
 
-  var callsEl = $('calls'), callList = $('callList'), callFooter = $('callFooter'), callKey = $('callKey');
-  var menuEl = $('menu'), menuList = $('menuList');
-  var diagEl = $('diag'), diagList = $('diagList');
-  var diagTimer = null;
-  var lastCalls = null;
+  var pagerEl = $('pager');
+  var diagEl = $('diag');
+  var pagerTimer = null, diagTimer = null;
+  var seen = {};          // ids d'appels déjà signalés (bip + vibration une seule fois)
+  var lastPager = null;
+  var audioCtx = null;
 
   // Texte traduit ; '%%' (format Lua) devient '%'.
   function tr() {
     return Pop.t.apply(null, arguments).replace(/%%/g, '%');
   }
 
-  function el(tag, className, text, parent) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    if (parent) parent.appendChild(node);
-    return node;
+  function int(v) {
+    v = Number(v);
+    return isFinite(v) ? Math.round(v) : 0;
   }
 
-  function icon(parent) {
-    var wrap = el('span', 'ems-icon', null, parent);
-    wrap.setAttribute('aria-hidden', 'true');
-    wrap.innerHTML = '<svg viewBox="0 0 16 16"><path d="M6.5 2h3v4.5H14v3H9.5V14h-3V9.5H2v-3h4.5z"/></svg>';
-    return wrap;
-  }
+  function clamp(v) { return Math.max(0, Math.min(100, int(v))); }
 
-  // Fondu 150 ms (kit) puis retrait du flux, pour que le diagnostic remonte sous le menu.
+  // Fondu 150 ms (kit) puis retrait du flux.
   function fade(node, visible) {
     clearTimeout(node.fadeTimer);
     if (visible) {
@@ -46,156 +39,158 @@
     }
   }
 
-  function int(v) {
-    v = Number(v);
-    return isFinite(v) ? Math.round(v) : 0;
+  function isHidden(node) { return node.classList.contains('pop-hidden'); }
+
+  /* ---------------- Son : bip court (WebAudio, aucun fichier) ---------------- */
+
+  function beep(volume) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var vol = Math.max(0, Math.min(1, Number(volume)));
+      if (!isFinite(vol)) vol = 0.3;
+      var t = audioCtx.currentTime;
+      [0, 0.14].forEach(function (offset) { // double bip de bipeur, 90 ms chacun
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 2200;
+        gain.gain.setValueAtTime(0, t + offset);
+        gain.gain.linearRampToValueAtTime(vol * 0.25, t + offset + 0.005);
+        gain.gain.setValueAtTime(vol * 0.25, t + offset + 0.085);
+        gain.gain.linearRampToValueAtTime(0, t + offset + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t + offset);
+        osc.stop(t + offset + 0.1);
+      });
+    } catch (e) { /* son facultatif */ }
   }
 
-  /* ---------------- Appels ---------------- */
+  /* ---------------- Bipeur ---------------- */
 
-  function renderCalls(data) {
+  function buzz() {
+    pagerEl.classList.remove('is-buzz');
+    void pagerEl.offsetWidth; // relance l'animation
+    pagerEl.classList.add('is-buzz');
+  }
+
+  function expand() {
+    pagerEl.classList.remove('is-mini');
+    clearTimeout(pagerTimer);
+    pagerTimer = setTimeout(function () { pagerEl.classList.add('is-mini'); }, PAGER_FULL_MS);
+  }
+
+  function statusText(c) {
+    if (c.mine || c.status === 'mine') return tr('call_status_mine');
+    if (c.status === 'taken') return tr('call_status_taken', c.medic || '');
+    var ago = int(c.ago);
+    return tr('call_status_pending') + ' · ' + (ago <= 0 ? tr('call_age_now') : tr('call_age', ago));
+  }
+
+  function renderPager(data, silent) {
     data = data || {};
-    lastCalls = data;
-    var calls = Array.isArray(data.calls) ? data.calls : [];
+    lastPager = data;
+    var calls = (Array.isArray(data.calls) ? data.calls : []).filter(Boolean);
 
     if (!calls.length) {
-      Pop.show(callsEl, false);
-      return; // contenu laissé en place pendant le fondu
-    }
-
-    var frag = document.createDocumentFragment();
-    var hasPending = false;
-
-    calls.forEach(function (c) {
-      if (!c) return;
-      var card = el('div', 'ems-panel ems-call', null, frag);
-
-      var top = el('div', 'ems-call-top', null, card);
-      icon(top);
-      el('span', 'ems-title', tr('call_title'), top);
-      var age = int(c.age);
-      el('span', 'ems-muted ems-call-age', age <= 0 ? tr('call_age_now') : tr('call_age', age), top);
-
-      var body = el('div', 'ems-call-body', null, card);
-      var place = el('div', 'ems-call-street', null, body);
-      place.textContent = (c.street ? c.street + ' · ' : '') + tr('call_distance', int(c.distance));
-
-      if (c.mine) {
-        el('div', 'ems-accent', tr('call_status_mine'), body);
-        el('div', 'ems-call-bar', null, card);
-      } else if (c.status === 'taken') {
-        el('div', 'ems-muted', tr('call_status_taken', c.medic || ''), body);
-      } else {
-        el('div', 'ems-muted', tr('call_status_pending'), body);
-        hasPending = true;
-      }
-    });
-
-    callList.replaceChildren(frag);
-    callKey.textContent = data.acceptKey || 'Y';
-    callFooter.classList.toggle('pop-hidden', !hasPending);
-    Pop.show(callsEl, true);
-  }
-
-  /* ---------------- Menu de soins ---------------- */
-
-  function hideMenu() {
-    if (!menuEl.classList.contains('pop-hidden')) fade(menuEl, false);
-  }
-
-  function renderMenu(data) {
-    data = data || {};
-    if (!data.show) {
-      hideMenu();
+      clearTimeout(pagerTimer);
+      seen = {};
+      if (!isHidden(pagerEl)) fade(pagerEl, false);
       return;
     }
 
-    var enabled = {};
-    (Array.isArray(data.actions) ? data.actions : []).forEach(function (a) {
-      if (a && ACTIONS.indexOf(a.id) !== -1) enabled[a.id] = !!a.enabled;
+    // Un seul appel affiché : le plus récent en attente, sinon le plus récent.
+    var shown = null, isNew = false, current = {};
+    calls.forEach(function (c) {
+      if (!shown && c.status === 'pending') shown = c;
+      current[c.id] = true;
+      if (!seen[c.id]) isNew = true;
     });
+    shown = shown || calls[0];
+    seen = current;
 
-    var frag = document.createDocumentFragment();
-    ACTIONS.forEach(function (id) {
-      if (!(id in enabled)) return;
-      var btn = el('button', 'ems-btn', null, frag);
-      btn.type = 'button';
-      btn.disabled = !enabled[id];
-      btn.dataset.id = id;
-      var label = el('span', 'ems-btn-label', null, btn);
-      label.setAttribute('data-locale', 'menu_' + id);
-      var hint = el('span', 'ems-muted', null, btn);
-      hint.setAttribute('data-locale', 'menu_hint_' + id);
-    });
-    menuList.replaceChildren(frag);
-    Pop.translate(menuList);
+    var hasPending = shown.status === 'pending';
+    var more = calls.length - 1;
+    var mine = !!(shown.mine || shown.status === 'mine');
 
-    hideDiag(); // nouveau patient : l'ancien diagnostic disparaît
-    fade(menuEl, true);
+    $('pagerCall').textContent = tr('pager_call', int(shown.id));
+    $('pagerMore').textContent = more > 0 ? tr('pager_more', more) : '';
+    $('pagerStreet').textContent = shown.street || '';
+    $('pagerSep').hidden = !shown.street;
+    $('pagerDist').textContent = tr('call_distance', int(shown.distance));
+    var status = $('pagerStatus');
+    status.textContent = statusText(shown);
+    status.classList.toggle('is-mine', mine);
+    $('pagerKey').textContent = data.acceptKey || 'Y';
+    $('pagerKeyRow').hidden = !hasPending;
+
+    var wasHidden = isHidden(pagerEl);
+    if (wasHidden) fade(pagerEl, true);
+    if (silent) return;
+    if (isNew || wasHidden) {
+      expand();
+      buzz();
+      if (data.sound) beep(data.volume);
+    }
   }
-
-  menuList.addEventListener('click', function (e) {
-    var btn = e.target.closest('.ems-btn');
-    if (!btn || btn.disabled || !menuEl.classList.contains('is-visible')) return;
-    hideMenu();
-    Pop.post('menuAction', { id: btn.dataset.id });
-  });
-
-  $('menuClose').addEventListener('click', function () {
-    hideMenu();
-    Pop.post('close');
-  });
-
-  // Échap : le kit envoie déjà 'close' au Lua ; on masque tout de suite.
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') hideMenu();
-  });
 
   /* ---------------- Diagnostic ---------------- */
 
   function hideDiag() {
-    if (diagTimer) clearTimeout(diagTimer);
+    clearTimeout(diagTimer);
     diagTimer = null;
-    if (!diagEl.classList.contains('pop-hidden')) fade(diagEl, false);
+    if (!isHidden(diagEl)) fade(diagEl, false);
   }
 
-  function line(text, critical) {
-    el('li', critical ? 'ems-accent' : '', text, diagList);
+  function setLine(id, text, bad) {
+    var li = $(id);
+    li.textContent = text;
+    li.classList.toggle('is-bad', !!bad);
   }
 
   function renderDiag(d) {
     d = d || {};
-    if (diagTimer) clearTimeout(diagTimer);
-    diagList.replaceChildren();
+    if (d.show === false) { clearTimeout(diagTimer); hideDiag(); return; }
+    var health = clamp(d.health);
+    var zones = d.zones && typeof d.zones === 'object' ? d.zones : null;
 
-    var health = Math.max(0, Math.min(100, int(d.health)));
-    line(tr(d.dead ? 'diag_unconscious' : 'diag_conscious'), !!d.dead);
-    line(tr('diag_health', health), health < 50);
-    line(tr(d.bleeding ? 'diag_bleeding' : 'diag_no_bleeding'), !!d.bleeding);
-    if (d.limp) line(tr('diag_limp'), true);
+    ZONES.forEach(function (z) {
+      var raw = zones ? zones[z] : undefined;
+      // Sans détail des zones : le torse reflète la santé générale.
+      var v = (raw === undefined || raw === null) ? (!zones && z === 'torso' ? health : 100) : clamp(raw);
+      var node = $('z-' + z);
+      node.classList.toggle('is-light', v < 85 && v >= 50);
+      node.classList.toggle('is-severe', v < 50);
+    });
 
-    if (d.parts && typeof d.parts === 'object') {
-      var firstPart = true;
-      PARTS.forEach(function (p) {
-        if (d.parts[p] === undefined || d.parts[p] === null) return;
-        var v = Math.max(0, Math.min(100, int(d.parts[p])));
-        line(tr('diag_part', tr('part_' + p), v), v < 50);
-        if (firstPart) { diagList.lastChild.classList.add('ems-sep'); firstPart = false; }
-      });
-    }
+    var pulse = Number(d.pulse);
+    if (!isFinite(pulse)) pulse = d.unconscious ? 0 : Math.round(65 + (100 - health) * 0.5);
+    pulse = Math.max(0, Math.round(pulse));
+
+    setLine('diagConscious', tr(d.unconscious ? 'diag_unconscious' : 'diag_conscious'), !!d.unconscious);
+    setLine('diagPulse', pulse > 0 ? tr('diag_pulse', pulse) : tr('diag_pulse_none'), pulse <= 0 || pulse < 45 || pulse > 120);
+    setLine('diagBleed', tr(d.bleeding ? 'diag_bleeding' : 'diag_no_bleeding'), !!d.bleeding);
 
     fade(diagEl, true);
-    diagTimer = setTimeout(hideDiag, DIAG_MS);
+    clearTimeout(diagTimer);
+    diagTimer = setTimeout(hideDiag, Number(d.duration) > 0 ? Number(d.duration) : DIAG_MS);
   }
+
+  // Échap : le kit envoie déjà 'close' au Lua ; on masque la carte.
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') hideDiag();
+  });
 
   /* ---------------- Messages Lua ---------------- */
 
-  Pop.on('calls', function (msg) { renderCalls(msg.data); });
-  Pop.on('menu', function (msg) { renderMenu(msg.data); });
+  Pop.on('pager', function (msg) { renderPager(msg.data); });
   Pop.on('diagnosis', function (msg) { renderDiag(msg.data); });
 
-  // Changement de langue : les textes formatés des appels sont recalculés.
+  // Changement de langue : textes formatés recalculés sans re-sonner.
   Pop.on('pop:locale', function () {
-    if (lastCalls) renderCalls(lastCalls);
+    if (lastPager) renderPager(lastPager, true);
   });
 })();

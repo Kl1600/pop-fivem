@@ -1,5 +1,6 @@
 -- pop_ems : client. État local (service), vestiaire et tenue, garage, blips des hôpitaux,
--- exports client et nettoyage. Le serveur décide de tout : le client affiche et demande.
+-- helpers partagés (animations, modèles, sons, portes), exports client et nettoyage.
+-- Le serveur décide de tout : le client affiche et demande.
 
 Ems = {
     onDuty = false,
@@ -56,6 +57,64 @@ function Ems.NearestAmbulance(coords, maxDist)
         end
     end
     return best
+end
+
+--- Charge un dictionnaire d'animations (au moment du geste seulement). Renvoie true si chargé.
+function Ems.LoadDict(dict)
+    if HasAnimDictLoaded(dict) then return true end
+    RequestAnimDict(dict)
+    local timeout = GetGameTimer() + 2000
+    while not HasAnimDictLoaded(dict) and GetGameTimer() < timeout do Wait(10) end
+    return HasAnimDictLoaded(dict)
+end
+
+--- Charge un modèle. Renvoie le hash, ou nil.
+function Ems.LoadModel(model)
+    local hash = type(model) == 'string' and joaat(model) or model
+    if not hash or not IsModelInCdimage(hash) then return nil end
+    RequestModel(hash)
+    local timeout = GetGameTimer() + 2000
+    while not HasModelLoaded(hash) and GetGameTimer() < timeout do Wait(10) end
+    return HasModelLoaded(hash) and hash or nil
+end
+
+--- Demande le contrôle réseau d'une entité (portes, gyrophare). Renvoie true si obtenu.
+function Ems.RequestControl(entity, timeoutMs)
+    if not entity or not DoesEntityExist(entity) then return false end
+    if NetworkHasControlOfEntity(entity) then return true end
+    NetworkRequestControlOfEntity(entity)
+    local timeout = GetGameTimer() + (timeoutMs or 1000)
+    while not NetworkHasControlOfEntity(entity) and GetGameTimer() < timeout do
+        Wait(50)
+        NetworkRequestControlOfEntity(entity)
+    end
+    return NetworkHasControlOfEntity(entity)
+end
+
+--- Son natif de Config.Sounds.native[name], joué depuis entity (3D) ou en interface.
+function Ems.PlayNativeSound(name, entity)
+    local cfg = Config.Sounds
+    if not cfg or not cfg.enabled or not cfg.native then return end
+    local s = cfg.native[name]
+    if type(s) ~= 'table' or not s[1] then return end
+    if entity and DoesEntityExist(entity) then
+        PlaySoundFromEntity(-1, s[1], entity, s[2], false, 0)
+    else
+        PlaySoundFrontend(-1, s[1], s[2], true)
+    end
+end
+
+--- Portes arrière de l'ambulance (2 et 3) : ouvertes ou fermées.
+function Ems.SetRearDoors(veh, open)
+    if not veh or not DoesEntityExist(veh) then return end
+    Ems.RequestControl(veh, 500)
+    for _, door in ipairs({ 2, 3 }) do
+        if open then
+            SetVehicleDoorOpen(veh, door, false, false)
+        else
+            SetVehicleDoorShut(veh, door, false)
+        end
+    end
 end
 
 local function isMedicJob()

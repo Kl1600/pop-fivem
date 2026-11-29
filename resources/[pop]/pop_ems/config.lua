@@ -69,6 +69,25 @@ Config.Vehicles = {
 -- Patient position in the back of the ambulance (offset from the vehicle)
 Config.PatientOffset = vec3(0.0, -2.2, 0.6)
 
+-- Sounds: pager beep played by the NUI (volume below); defibrillator charge and shock are
+-- native GTA sounds (game volume). enabled = false mutes everything.
+Config.Sounds = {
+    enabled = true,
+    volume = 0.3,
+    native = {
+        charge = { 'Beep_Red', 'DLC_HEIST_HACKING_SNAKE_SOUNDS' },
+        shock  = { 'Hack_Failed', 'DLC_HEIST_BIOLAB_PREP_HACKING_SOUNDS' },
+    },
+}
+
+-- Props held during care (bone = ped bone id, pos/rot = offset from the bone)
+-- bag: medical bag set on the ground next to the medic during the kit, then picked up
+Config.Props = {
+    bandage = { model = 'prop_ld_health_pack', bone = 18905, pos = vec3(0.12, 0.02, 0.04), rot = vec3(-90.0, 0.0, 0.0) },
+    defib   = { model = 'prop_defib_01', bone = 57005, pos = vec3(0.14, 0.02, -0.02), rot = vec3(-80.0, 0.0, 90.0) },
+    bag     = { model = 'prop_med_bag_01b', offset = vec3(0.45, 0.35, 0.0) },
+}
+
 -- EMS outfit: [component id] = { drawable, texture }
 Config.Outfits = {
     male   = { [3] = { 85, 0 }, [4] = { 96, 0 }, [6] = { 25, 0 }, [8] = { 15, 0 }, [11] = { 250, 0 } },

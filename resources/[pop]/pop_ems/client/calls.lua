@@ -1,5 +1,27 @@
 -- pop_ems : appels d'urgence côté secouriste. Liste reçue du serveur, blips, GPS, touche
--- d'acceptation et panneau NUI 'calls'. Le thread d'affichage ne tourne que s'il y a des appels.
+-- d'acceptation et bipeur NUI. Le thread d'affichage ne tourne que s'il y a des appels.
+--
+-- Message NUI 'pager' (Lua -> JS), remplace l'ancien 'calls' :
+--   SendNUIMessage({ action = 'pager', data = {
+--       calls = {                    -- tous les appels, du plus récent au plus ancien ; {} = bipeur rangé
+--           { id = 12,               -- pager_call (%d) : "Appel n°12"
+--             street = 'Strawberry Ave',
+--             distance = 840,        -- mètres, call_distance (%d)
+--             ago = 2,               -- minutes, call_age (%d) / call_age_now si 0
+--             status = 'pending',    -- 'pending' | 'taken'
+--             medic = 'Nom Prénom',  -- ou nil ; call_status_taken (%s)
+--             mine = false },        -- true : call_status_mine
+--       },
+--       acceptKey = 'Y',             -- touche affichée avec call_accept_key (s'il y a un appel en attente)
+--       ring  = true,                -- un nouvel appel vient d'arriver (la NUI reconnaît aussi les nouveaux id)
+--       sound = true,                -- Config.Sounds.enabled : la NUI joue le bip court
+--       volume = 0.3,                -- Config.Sounds.volume (0..1)
+--   } })
+--   Un seul appel affiché (le plus récent en attente), compteur "+N" (pager_more) pour les autres ;
+--   à un nouvel appel : bip + vibration, déplié 8 s puis réduit tant qu'il reste des appels.
+--   Envoyé à chaque changement de liste, puis toutes les secondes (distance, âge) tant qu'il y a des appels.
+--   Textes : call_title, pager_call, pager_more, call_distance, call_age, call_age_now,
+--            call_status_pending / call_status_taken / call_status_mine, call_accept_key.
 
 local calls = {}     -- liste reçue (triée du plus récent au plus ancien)
 local blips = {}     -- [id] = blip
@@ -36,32 +58,38 @@ local function addBlip(call)
     blips[call.id] = blip
 end
 
-local function sendPanel()
+local function sendPager(ring)
+    local sounds = Config.Sounds or {}
     local pos = GetEntityCoords(PlayerPedId())
     local now = GetCloudTimeAsInt()
     local out = {}
-    for i = 1, math.min(#calls, Config.Calls.maxShown) do
-        local c = calls[i]
+    for i, c in ipairs(calls) do
         out[i] = {
             id = c.id,
             street = streetOf(c.id, c.coords),
             distance = math.floor(#(pos - c.coords) + 0.5),
-            age = math.max(0, math.floor((now - (c.time or now)) / 60)),
+            ago = math.max(0, math.floor((now - (c.time or now)) / 60)),
             status = c.status,
             medic = c.medic,
             mine = c.mine == true,
         }
     end
-    SendNUIMessage({ action = 'calls', data = { acceptKey = Config.AcceptCallKey, calls = out } })
+    SendNUIMessage({ action = 'pager', data = {
+        calls = out,
+        acceptKey = Config.AcceptCallKey,
+        ring = ring == true,
+        sound = sounds.enabled ~= false,
+        volume = tonumber(sounds.volume) or 0.3,
+    } })
 end
 
 local function startDisplay()
     if displayRunning then return end
     displayRunning = true
     CreateThread(function()
-        while #calls > 0 and Ems.onDuty do
-            sendPanel()
+        while Ems.onDuty and #calls > 0 do
             Wait(1000)
+            if Ems.onDuty and #calls > 0 then sendPager(false) end
         end
         displayRunning = false
     end)
@@ -70,7 +98,7 @@ end
 local function clearAll()
     for id in pairs(blips) do removeBlip(id) end
     calls, streets = {}, {}
-    SendNUIMessage({ action = 'calls', data = { acceptKey = Config.AcceptCallKey, calls = {} } })
+    sendPager(false)
 end
 
 RegisterNetEvent('pop_ems:client:calls', function(list, newId)
@@ -92,22 +120,15 @@ RegisterNetEvent('pop_ems:client:calls', function(list, newId)
     end
     calls = list
 
+    local ring = false
     if newId then
         for _, c in ipairs(list) do
-            if c.id == newId then
-                Bridge.Notify(L('call_new', streetOf(c.id, c.coords)), 'info')
-                PlaySoundFrontend(-1, 'Text_Arrive_Tone', 'Phone_SoundSet_Default', true)
-                break
-            end
+            if c.id == newId then ring = true break end
         end
     end
 
-    if #calls > 0 then
-        sendPanel()
-        startDisplay()
-    else
-        SendNUIMessage({ action = 'calls', data = { acceptKey = Config.AcceptCallKey, calls = {} } })
-    end
+    sendPager(ring)
+    if #calls > 0 then startDisplay() end
 end)
 
 -- Prendre le plus récent appel en attente.

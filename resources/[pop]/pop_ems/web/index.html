@@ -7,37 +7,53 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Appels : colonne en haut, sur le côté -->
-  <section id="calls" class="ems-calls pop-fade">
-    <div id="callList" class="ems-call-list"></div>
-    <div id="callFooter" class="ems-panel ems-footer pop-hidden">
-      <span id="callKey" class="pop-key"></span>
-      <span data-locale="call_accept_key"></span>
-    </div>
-  </section>
+  <!-- Coin bas côté fin de ligne (droite, gauche en RTL) : diagnostic au-dessus du bipeur -->
+  <div class="ems-stack">
 
-  <!-- Colonne côté, centrée verticalement : menu de soins puis diagnostic -->
-  <div class="ems-side">
-  <section id="menu" class="ems-panel ems-menu pop-fade pop-hidden">
-    <header class="ems-head">
-      <span class="ems-icon" aria-hidden="true">
-        <svg viewBox="0 0 16 16"><path d="M6.5 2h3v4.5H14v3H9.5V14h-3V9.5H2v-3h4.5z"/></svg>
-      </span>
-      <span class="ems-title" data-locale="menu_title"></span>
-    </header>
-    <div id="menuList" class="ems-menu-list"></div>
-    <button id="menuClose" class="ems-btn ems-close" type="button" data-locale="close"></button>
-  </section>
+    <!-- Diagnostic : dossier médical, silhouette + 3 lignes -->
+    <section id="diag" class="ems-panel ems-diag pop-fade pop-hidden">
+      <header class="ems-head">
+        <span class="ems-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M6.5 2h3v4.5H14v3H9.5V14h-3V9.5H2v-3h4.5z"/></svg>
+        </span>
+        <span class="ems-title" data-locale="diag_title"></span>
+      </header>
+      <div class="ems-diag-body">
+        <!-- Vue de face : la gauche du patient est à droite de l'image (convention médicale) -->
+        <svg class="ems-body" viewBox="0 0 100 200" role="img">
+          <ellipse id="z-head" class="ems-zone" cx="50" cy="18" rx="12" ry="14"><title data-locale="part_head"></title></ellipse>
+          <path id="z-torso" class="ems-zone" d="M35 37 Q50 31 65 37 L69 70 Q67 95 62 100 L38 100 Q33 95 31 70 Z"><title data-locale="part_torso"></title></path>
+          <path id="z-rarm" class="ems-zone" d="M31 39 Q23 41 21 53 L15 95 Q14 104 19 105 Q23 105 24 99 L31 64 Z"><title data-locale="part_rightArm"></title></path>
+          <path id="z-larm" class="ems-zone" d="M69 39 Q77 41 79 53 L85 95 Q86 104 81 105 Q77 105 76 99 L69 64 Z"><title data-locale="part_leftArm"></title></path>
+          <path id="z-rleg" class="ems-zone" d="M38 103 L49 103 L48 187 Q47 194 42 194 Q36 194 37 187 Z"><title data-locale="part_rightLeg"></title></path>
+          <path id="z-lleg" class="ems-zone" d="M51 103 L62 103 L63 187 Q64 194 58 194 Q53 194 52 187 Z"><title data-locale="part_leftLeg"></title></path>
+        </svg>
+        <ul class="ems-lines">
+          <li id="diagConscious"></li>
+          <li id="diagPulse"></li>
+          <li id="diagBleed"></li>
+        </ul>
+      </div>
+    </section>
 
-  <section id="diag" class="ems-panel ems-diag pop-fade pop-hidden">
-    <header class="ems-head">
-      <span class="ems-icon" aria-hidden="true">
-        <svg viewBox="0 0 16 16"><path d="M6.5 2h3v4.5H14v3H9.5V14h-3V9.5H2v-3h4.5z"/></svg>
-      </span>
-      <span class="ems-title" data-locale="diag_title"></span>
-    </header>
-    <ul id="diagList" class="ems-lines"></ul>
-  </section>
+    <!-- Bipeur : boîtier + écran LCD -->
+    <section id="pager" class="ems-panel ems-pager pop-fade pop-hidden">
+      <div class="ems-lcd">
+        <div class="ems-lcd-top">
+          <span id="pagerCall" class="ems-lcd-title"></span>
+          <span id="pagerMore" class="ems-lcd-more"></span>
+        </div>
+        <div class="ems-lcd-line ems-pager-full">
+          <bdi id="pagerStreet"></bdi><span id="pagerSep" aria-hidden="true"> · </span><bdi id="pagerDist"></bdi>
+        </div>
+        <div id="pagerStatus" class="ems-lcd-line ems-lcd-dim ems-pager-full"></div>
+      </div>
+      <div id="pagerKeyRow" class="ems-pager-key">
+        <span id="pagerKey" class="pop-key"></span>
+        <span class="ems-pager-full" data-locale="call_accept_key"></span>
+      </div>
+    </section>
+
   </div>
 
   <script src="kit/pop.js"></script>
