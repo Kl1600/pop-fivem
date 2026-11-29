@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tab Emotes</title>
+    <title>pop_emotes</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,23 +13,23 @@
     <div id="app" style="display: none;">
         <div class="menu-container">
             <div class="header">
-                <div class="title">ANIMATIONS</div>
+                <div class="title" data-i18n="ui_title"></div>
                 <div class="search-bar">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="search" placeholder="Rechercher...">
+                    <input type="text" id="search" data-i18n-placeholder="ui_search">
                 </div>
             </div>
 
             <div class="categories">
-                <div class="cat-item active" data-cat="emotes" title="Animations"><i
+                <div class="cat-item active" data-cat="emotes" data-i18n-title="cat_emotes"><i
                         class="fa-solid fa-person-running"></i></div>
-                <div class="cat-item" data-cat="dances" title="Danses"><i class="fa-solid fa-music"></i></div>
-                <div class="cat-item" data-cat="props" title="Objets"><i class="fa-solid fa-box"></i></div>
-                <div class="cat-item" data-cat="shared" title="Partagées"><i class="fa-solid fa-people-arrows"></i>
+                <div class="cat-item" data-cat="dances" data-i18n-title="cat_dances"><i class="fa-solid fa-music"></i></div>
+                <div class="cat-item" data-cat="props" data-i18n-title="cat_props"><i class="fa-solid fa-box"></i></div>
+                <div class="cat-item" data-cat="shared" data-i18n-title="cat_shared"><i class="fa-solid fa-people-arrows"></i>
                 </div>
-                <div class="cat-item" data-cat="walks" title="Démarches"><i class="fa-solid fa-person-walking"></i>
+                <div class="cat-item" data-cat="walks" data-i18n-title="cat_walks"><i class="fa-solid fa-person-walking"></i>
                 </div>
-                <div class="cat-item" data-cat="expressions" title="Humeurs"><i class="fa-solid fa-face-smile"></i>
+                <div class="cat-item" data-cat="expressions" data-i18n-title="cat_expressions"><i class="fa-solid fa-face-smile"></i>
                 </div>
             </div>
 
@@ -41,13 +41,13 @@
 
             <div class="footer">
                 <div class="cancel-btn" onclick="playEmote('c')">
-                    <i class="fa-solid fa-xmark"></i> ARRÊTER L'ANIMATION
+                    <i class="fa-solid fa-xmark"></i> <span data-i18n="ui_stop"></span>
                 </div>
             </div>
         </div>
     </div>
     <script>
-        /* responsive scale: --rsp = 1.0 @ 1920x1080, >1 sur plus haute resolution */
+        /* responsive scale: --rsp = 1.0 @ 1920x1080, larger on higher resolutions */
         (function () {
             function rsp() {
                 document.documentElement.style.setProperty('--rsp', Math.min(window.innerWidth / 1920, window.innerHeight / 1080));

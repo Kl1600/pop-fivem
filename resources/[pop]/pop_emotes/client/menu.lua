@@ -10,7 +10,8 @@ function SetNuiState(state)
     SetNuiFocusKeepInput(state) -- Allows moving while NUI is focused
     SendNUIMessage({
         type = "toggle",
-        display = state
+        display = state,
+        locale = state and GetLocaleTable() or nil
     })
 
     if state then

@@ -1,0 +1,38 @@
+-- English
+Locales['en'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Cancel',
+    confirm            = 'Confirm',
+    close              = 'Close',
+    interact           = 'Interact',
+    progress_cancelled = 'Action cancelled',
+    no_permission      = "You don't have permission",
+    wrong_job          = "You don't have the required job",
+    too_far            = 'You are too far away',
+    not_enough_money   = 'Not enough money',
+    missing_item       = 'You need: %s',
+    inventory_full     = 'Your inventory is full',
+    cooldown           = 'Please wait %ss',
+    busy               = 'You are already busy',
+    error              = 'Something went wrong',
+
+    -- Textes propres au script :
+    keymap_menu      = "Animation menu",
+    keymap_crouch    = "Crouch",
+    fav_already      = "You already saved this animation",
+    fav_saved        = "Animation~c saved to your favorites",
+    fav_need_emote   = "Play the animation to add it to your favorites",
+    no_player_nearby = "~s No player nearby!",
+    share_accept     = "Press ~K Y to accept the animation ~s%s",
+    copied_emote     = "You copied and started the animation %s.",
+    unknown_emote    = "unknown",
+    ui_title         = "ANIMATIONS",
+    ui_search        = "Search...",
+    cat_emotes       = "Animations",
+    cat_dances       = "Dances",
+    cat_props        = "Props",
+    cat_shared       = "Shared",
+    cat_walks        = "Walk styles",
+    cat_expressions  = "Moods",
+    ui_stop          = "STOP ANIMATION",
+}

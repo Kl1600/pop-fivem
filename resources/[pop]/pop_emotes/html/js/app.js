@@ -9,8 +9,27 @@ let animations = {
 
 let currentCategory = 'emotes';
 
+// Language table sent by Lua (GetLocaleTable). (Textes envoyés par le Lua.)
+let locale = {};
+function t(key) {
+    return typeof locale[key] === 'string' ? locale[key] : key;
+}
+function applyLocale(table) {
+    if (!table || typeof table !== 'object') return;
+    locale = table;
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+}
+
 window.addEventListener('message', function (event) {
+    if (event.data.action === 'locale') {
+        applyLocale(event.data.data);
+        return;
+    }
     if (event.data.type === "toggle") {
+        if (event.data.locale) applyLocale(event.data.locale);
         if (event.data.display) {
             document.getElementById('app').style.display = 'flex';
             fetchAnimations();
@@ -59,10 +78,12 @@ function renderList() {
         if (displayLabel.toLowerCase().includes(search) || key.toLowerCase().includes(search)) {
             const div = document.createElement('div');
             div.className = 'emote-item';
-            div.innerHTML = `
-                <span>${displayLabel.toUpperCase()}</span>
-                <i class="fa-solid fa-chevron-right favourite-icon"></i>
-            `;
+            const span = document.createElement('span');
+            span.textContent = displayLabel.toUpperCase();
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-chevron-right favourite-icon';
+            div.appendChild(span);
+            div.appendChild(icon);
             div.onmouseenter = () => {
                 fetch(`https://${GetParentResourceName()}/previewEmote`, {
                     method: 'POST',

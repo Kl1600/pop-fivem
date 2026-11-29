@@ -3,8 +3,7 @@ game 'gta5'
 
 name 'pop_emotes'
 author 'KL'
-description 'Discreet Animation Menu with full RPEmotes assets'
-version '1.2.0'
+description 'Discreet animation menu (RPEmotes assets): emotes, dances, props, walk styles, shared emotes. 5 languages, any framework.'
 lua54 'yes'
 
 ui_page 'html/index.html'
@@ -15,7 +14,7 @@ files {
     'html/js/app.js',
 }
 
--- Ordre imposé : la liste personnalisée complète la liste principale.
+-- Load order matters: the custom list extends the main list. (Ordre imposé.)
 shared_scripts {
     'config.lua',
     'shared/callback.lua',
@@ -76,3 +75,5 @@ data_file 'DLC_ITYP_REQUEST' 'taymckenzienz_rpemotes.ytyp'
 data_file 'DLC_ITYP_REQUEST' 'ultra_ringcase.ytyp'
 data_file 'DLC_ITYP_REQUEST' 'badge1.ytyp'
 data_file 'DLC_ITYP_REQUEST' 'copbadge.ytyp'
+
+version '1.0.0'

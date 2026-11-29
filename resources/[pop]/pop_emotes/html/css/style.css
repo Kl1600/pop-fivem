@@ -11,7 +11,7 @@
 }
 
 body {
-    font-family: 'TT Firs Neue Trl', 'Segoe UI', sans-serif;
+    font-family: 'TT Firs Neue Trl', 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif;
     font-size: 13px;
     color: #fff;
     background: transparent;
@@ -236,4 +236,18 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.2);
+}
+
+/* Right-to-left (Arabic): the menu stays on the right, text and icons are mirrored.
+   (Arabe : le menu reste à droite, le texte et les flèches sont inversés.) */
+html[dir="rtl"] #app {
+    justify-content: flex-start;
+}
+
+html[dir="rtl"] .emote-item .favourite-icon {
+    transform: scaleX(-1);
+}
+
+html[dir="rtl"] .search-bar input {
+    text-align: right;
 }
