@@ -182,7 +182,7 @@ body {
 	color: white;
 	font-size: 23px;
 	display: block;
-	font-family: "TT Firs Neue Trl", sans-serif;
+	font-family: "TT Firs Neue Trl", "TT Firs Neue", "Segoe UI", Tahoma, sans-serif;
 }
 
 .huds .hud.dashboard .speedometer .text .kmh {
@@ -190,7 +190,7 @@ body {
 	font-size: 10px;
 	display: block;
 	text-transform: uppercase;
-	font-family: "TT Firs Neue Trl", sans-serif;
+	font-family: "TT Firs Neue Trl", "TT Firs Neue", "Segoe UI", Tahoma, sans-serif;
 }
 
 .huds .hud.mileage {
@@ -205,7 +205,7 @@ body {
 .huds .hud.mileage .mileage-value {
 	color: rgba(255, 255, 255, 0.7);
 	font-size: 11px;
-	font-family: "TT Firs Neue Trl", sans-serif;
+	font-family: "TT Firs Neue Trl", "TT Firs Neue", "Segoe UI", Tahoma, sans-serif;
 }
 
 .huds .hud.mileage .mileage-unit {
@@ -213,7 +213,7 @@ body {
 	font-size: 9px;
 	text-transform: uppercase;
 	margin-left: 3px;
-	font-family: "TT Firs Neue Trl", sans-serif;
+	font-family: "TT Firs Neue Trl", "TT Firs Neue", "Segoe UI", Tahoma, sans-serif;
 }
 
 .huds .hud.fuel {
@@ -264,4 +264,17 @@ body {
 
 .redStroke {
 	stroke: #ff0245;
+}
+/* Right-to-left (Arabic): the gauge keeps its layout, only the font and the unit spacing change */
+html[dir="rtl"] .huds {
+	direction: ltr;
+}
+
+html[dir="rtl"] .huds .hud.mileage {
+	direction: rtl;
+}
+
+html[dir="rtl"] .huds .hud.mileage .mileage-unit {
+	margin-left: 0;
+	margin-right: 3px;
 }

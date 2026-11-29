@@ -4,13 +4,18 @@ lua54 'yes'
 
 name 'pop_speedometer'
 author 'KL'
-version '1.1.0'
-description 'Compteur de vitesse, carburant et kilométrage'
+description 'Speedometer: speed, fuel and mileage'
 
--- Script d'affichage sans framework : pas de bridge.
+-- Display-only script: no framework, no bridge. pop_kilometrage is optional (mileage line hidden without it).
 
-dependencies {
-    'pop_kilometrage',
+shared_scripts {
+    'config.lua',
+    'shared/locale.lua',
+    'locales/*.lua',
+}
+
+client_scripts {
+    'client/main.lua',
 }
 
 ui_page 'ui/index.html'
@@ -22,11 +27,10 @@ files {
     'ui/style.css',
 }
 
-client_scripts {
-    'config.lua',
-    'client/main.lua',
-}
-
+-- Files left readable if the resource is protected by the Cfx escrow.
 escrow_ignore {
     'config.lua',
+    'locales/*.lua',
 }
+
+version '1.0.0'

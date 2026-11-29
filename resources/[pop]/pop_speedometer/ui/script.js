@@ -1,5 +1,22 @@
 $(document).ready(function(){
+  // Language table sent by Lua (GetLocaleTable)
+  var locale = {};
+  function t(key) {
+    return typeof locale[key] === 'string' ? locale[key] : key;
+  }
+  function applyLocale(table) {
+    locale = table || {};
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+  }
+
   window.addEventListener("message", function(event) {
+    if (event.data.action === 'locale') {
+      applyLocale(event.data.data);
+      return;
+    }
     if (event.data.showhud == true) {
       if (!$(".huds").is(":visible"))
         $('.huds').fadeIn();
@@ -18,7 +35,13 @@ $(document).ready(function(){
   });
 
   function setMileage(value){
-    $('.mileage-value').text((value || 0).toFixed(1));
+    // No mileage (pop_kilometrage not running): hide the line
+    if (typeof value !== 'number') {
+      $('.hud.mileage').hide();
+      return;
+    }
+    $('.hud.mileage').show();
+    $('.mileage-value').text(value.toFixed(1));
   }
 
   function setProgressFuel(percent, element){

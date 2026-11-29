@@ -28,6 +28,7 @@ Les 13 scripts du lot sont au gabarit (luacheck 0/0 sur 141 fichiers, luac5.4 et
 - pop_v3dui : gabarit (config.lua, client/main.lua, README), exports Create/Remove/Update/UpdateCoords/ClearAll inchangés.
 
 ## Chantier 5 langues + tous serveurs
+- pop_speedometer (29/11) : 5 langues (unités), RTL sur la ligne du kilométrage, pop_kilometrage devenu facultatif (ligne masquée s'il est absent), README en+fr, version 1.0.0.
 - pop_chat (29/11) : 5 langues (suggestions /me et /staff, préfixe staff), chaque ligne du chat suit son sens d'écriture, bridge à jour, README en+fr, version 1.0.0. Pas de NUI propre (thème CSS du chat FiveM).
 - pop_notify (29/11) : 5 langues (titre par défaut de la checklist), RTL (texte à droite, icône à droite), client.lua déplacé en client/main.lua, README en+fr, version 1.0.0. Export ShowNotify et évènements inchangés (66 scripts). Les textes des notifications viennent des scripts appelants.
 - pop_hud (29/11) : 5 langues, langue envoyée à la NUI, bandeau admin en RTL (le HUD reste collé à la mini-carte), faim/soif ESX (esx_status), QBCore/Qbox (métadonnées) et standalone (exports) isolés dans client/framework.lua, README en+fr, version 1.0.0. Heure en 21h07 (fr) et 21:07 (autres langues).
