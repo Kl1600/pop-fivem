@@ -5,7 +5,8 @@ Ajouter sa ligne avant de commencer, la retirer quand c'est fini.
 Répartition de l'audit (`docs/audit.md`) : démarrage au GO du client.
 
 - pop.cfg, .github/, CLAUDE.md, docs/coordination-chefs.md : Chef 1 (coordination)
-- pop_mechanic (nouveau), pop_impound (nouveau) : Chef 4 (scripts indispensables). pop_hud 5 langues en pause.
+- pop_impound (nouveau) : Chef 4 (scripts indispensables, audit en cours). pop_mechanic publié le 29/11. pop_hud 5 langues en pause.
+- Pour le Chef 2 (pop_inventory) : déclarer les 5 objets de pop_mechanic (mechanic_repairkit, mechanic_bodyparts, mechanic_tyre, mechanic_tank, mechanic_battery). Définitions prêtes dans resources/[pop]/pop_mechanic/install/items_pop.lua, images dans install/images/.
 - pop_dealing : Chef 3 (5 langues + tous serveurs)
 - Hors travaux : pop_police et pop_prison (mis de côté par le client, confirmé le 25/11). pop_police80 supprimé (copie de pop_police, demande du client). pop_grandtheftauto (vol de véhicule) supprimé (demande du client) : ne pas le recréer.
 - Plus tard (décision du client) : système bancaire complet (pop_bank + chéquier pop_inventory au même comptoir). Ne pas y toucher pour l'instant.
