@@ -1,9 +1,8 @@
--- Location de vélos : véhicules d'exposition (ox_target) et spawn du véhicule loué.
-
--- ESX direct : ESX.Game.SpawnVehicle (spawn réseau du véhicule loué), non couvert par le bridge.
-local ESX = exports['es_extended']:getSharedObject()
+-- pop_bikerental: client. Display vehicles (frozen, locked), "Rent" option, and spawn of the
+-- rented vehicle. (Véhicules d'exposition, option de location et apparition du véhicule loué.)
 
 local staticVehicles = {}
+local targetIds = {}
 
 local function notify(title, message, icon)
     Bridge.Notify({
@@ -14,7 +13,7 @@ local function notify(title, message, icon)
     })
 end
 
--- Chargement de modèle avec délai max (évite une boucle infinie si le modèle n'existe pas)
+-- Model loading with a time limit (no endless loop if the model does not exist).
 local function loadModel(hash)
     if not IsModelInCdimage(hash) then return false end
     RequestModel(hash)
@@ -26,7 +25,7 @@ local function loadModel(hash)
     return true
 end
 
--- Point de spawn libre ? (les véhicules d'exposition ne comptent pas)
+-- Is the spawn point free? Display vehicles do not count.
 local function isSpawnClear(coords, radius)
     local ignore = {}
     for _, v in ipairs(staticVehicles) do ignore[v] = true end
@@ -38,18 +37,44 @@ local function isSpawnClear(coords, radius)
     return true
 end
 
+local function rent(model, spawn)
+    local isClear = isSpawnClear(vector3(spawn.x, spawn.y, spawn.z), Config.SpawnClearRadius)
+    if not isClear then
+        notify(L('zone_blocked_title'), L('zone_blocked'), 'fas fa-triangle-exclamation')
+        return
+    end
+    TriggerServerEvent('pop_bikerental:server:buyVehicle', model)
+end
+
+local function addRentOption(veh, data, spawn)
+    local option = {
+        name = 'rent_' .. data.model,
+        icon = 'fas fa-key',
+        label = L(data.label, Config.Price),
+        distance = 2.5,
+        onSelect = function() rent(data.model, spawn) end,
+    }
+    if GetResourceState('ox_target') == 'started' then
+        -- ox_target direct: the 'rent_*' name is required by the onlyRentTarget filter of the
+        -- server's ox_target (Bridge.Target uses its own names, the option would be hidden).
+        exports.ox_target:addLocalEntity(veh, { option })
+    else
+        targetIds[#targetIds + 1] = Bridge.Target.AddLocalEntity(veh, { option })
+    end
+end
+
 CreateThread(function()
     while not Bridge.IsLoaded() do
         Wait(500)
     end
 
     for _, location in ipairs(Config.Locations) do
-        local locSpawn = location.spawnCoords
+        local spawn = location.spawnCoords
         for _, data in ipairs(location.displayVehicles) do
             local hash = GetHashKey(data.model)
             if not loadModel(hash) then
                 if Config.Debug then
-                    print(('^3[pop_bikerental] Modèle introuvable : %s (véhicule d\'exposition ignoré)^7'):format(data.model))
+                    print(('^3[pop_bikerental] model not found: %s (display vehicle skipped)^7'):format(data.model))
                 end
                 goto continue
             end
@@ -61,28 +86,11 @@ CreateThread(function()
             SetVehicleDoorsLocked(veh, 2)
             SetModelAsNoLongerNeeded(hash)
 
-            -- N'autoriser que l'option "Louer ..." sur ces véhicules d'exposition
+            -- Only the "Rent ..." option on these display vehicles.
             Entity(veh).state:set('onlyRentTarget', true, false)
 
-            table.insert(staticVehicles, veh)
-
-            -- ox_target direct : le nom 'rent_*' est exigé par le filtre onlyRentTarget de ox_target
-            -- (Bridge.Target donne ses propres noms, l'option serait cachée).
-            exports.ox_target:addLocalEntity(veh, {
-                {
-                    name = 'rent_' .. data.model,
-                    icon = 'fas fa-key',
-                    label = L(data.label, Config.Price),
-                    onSelect = function()
-                        local isClear = isSpawnClear(vector3(locSpawn.x, locSpawn.y, locSpawn.z), Config.SpawnClearRadius)
-                        if not isClear then
-                            notify(L('zone_blocked_title'), L('zone_blocked'), 'fas fa-triangle-exclamation')
-                            return
-                        end
-                        TriggerServerEvent('pop_bikerental:server:buyVehicle', data.model, locSpawn.x, locSpawn.y, locSpawn.z, locSpawn.w)
-                    end
-                }
-            })
+            staticVehicles[#staticVehicles + 1] = veh
+            addRentOption(veh, data, spawn)
             ::continue::
         end
     end
@@ -92,25 +100,28 @@ RegisterNetEvent('pop_bikerental:client:spawnVehicle', function(model, sx, sy, s
     local hash = GetHashKey(model)
     if not loadModel(hash) then return end
 
-    ESX.Game.SpawnVehicle(model, vector3(sx, sy, sz), sw, function(vehicle)
-        TaskWarpPedIntoVehicle(cache.ped, vehicle, -1)
-        local plate = GetVehicleNumberPlateText(vehicle)
-        SetModelAsNoLongerNeeded(hash)
+    local vehicle = CreateVehicle(hash, sx, sy, sz, sw, true, false)
+    if vehicle == 0 then return end
+    SetVehicleOnGroundProperly(vehicle)
+    SetVehicleHasBeenOwnedByPlayer(vehicle, true)
+    SetEntityAsMissionEntity(vehicle, true, true)
+    TaskWarpPedIntoVehicle(PlayerPedId(), vehicle, -1)
+    SetModelAsNoLongerNeeded(hash)
+    local plate = GetVehicleNumberPlateText(vehicle)
 
-        -- vehicle_keys est optionnel : seulement s'il tourne sur le serveur
-        if model == Config.KeysModel and GetResourceState('vehicle_keys') == 'started' then
-            pcall(TriggerServerEvent, 'vehicle_keys:server:giveKey', plate, L('keys_label'))
-            notify(L('keys_title'), L('keys_received'), 'fas fa-key')
-        end
-    end)
+    -- vehicle_keys is optional: only if it runs on the server.
+    if model == Config.KeysModel and GetResourceState('vehicle_keys') == 'started' then
+        pcall(TriggerServerEvent, 'vehicle_keys:server:giveKey', plate, L('keys_label'))
+        notify(L('keys_title'), L('keys_received'), 'fas fa-key')
+    end
 end)
 
 AddEventHandler('onResourceStop', function(resourceName)
-    if resourceName == GetCurrentResourceName() then
-        for _, veh in ipairs(staticVehicles) do
-            if DoesEntityExist(veh) then
-                DeleteEntity(veh)
-            end
+    if resourceName ~= GetCurrentResourceName() then return end
+    for _, id in ipairs(targetIds) do pcall(Bridge.Target.Remove, id) end
+    for _, veh in ipairs(staticVehicles) do
+        if DoesEntityExist(veh) then
+            DeleteEntity(veh)
         end
     end
 end)

@@ -1,14 +1,14 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (do not remove) (réglages communs POP)
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
+Config.Locale = 'fr'      -- 'fr' | 'en' | 'es' | 'de' | 'ar' (language / langue)
 Config.Debug = false
 Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
 Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
 Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
+Config.Notify    = 'auto' -- pop_notify if running (pop_notify s'il est lancé)
 Config.AccentColor = '#ffffff'
 Config.CashItem = 'cash'
 Config.Keys = {
@@ -21,14 +21,14 @@ Config.CallbackRateLimit = 10
 -- pop_bikerental
 ------------------------------------------------------------------------
 
--- Prix de location (payé en item 'cash' pop_inventory)
+-- Rental price, paid in cash (money account 'cash': cash item with pop_inventory) (prix en espèces)
 Config.Price = 150
 
--- Points de location : partagés client/serveur (le serveur valide modèle + point de spawn)
--- label = clé de locales/fr.lua (le prix y est inséré : %s$)
--- 'ventoso' retiré : modèle custom de l'ancien script supprimé (introuvable en jeu)
+-- Rental points, shared by client and server (the server validates model and spawn point).
+-- label = locale key (the price is inserted: %s$). A missing model (e.g. the custom 'ventoso')
+-- is simply skipped. (Points de location ; un modèle absent est ignoré.)
 Config.Locations = {
-    -- Location 1 : LSX Bikerental (centre-ville)
+    -- Location 1: LSX Bikerental (downtown, centre-ville)
     {
         spawnCoords = vector4(-512.2866, -251.1761, 34.7723, 202.7517),
         displayVehicles = {
@@ -39,9 +39,9 @@ Config.Locations = {
             }
         }
     },
-    -- Location 2 : Bikerental (Mexico)
+    -- Location 2: Bikerental (Sandy Shores)
     {
-        -- 4 m devant les véhicules exposés (même cap), le point d'origine était sur le vélo exposé
+        -- 4 m in front of the display vehicles, same heading (4 m devant les véhicules exposés)
         spawnCoords = vector4(1885.1800, 3693.4200, 32.6095, 218.7509),
         displayVehicles = {
             {
@@ -53,20 +53,20 @@ Config.Locations = {
     }
 }
 
--- Rayon (m) dans lequel le point de spawn doit être libre (véhicules d'exposition exclus)
+-- Radius (m) that must be free around the spawn point, display vehicles excluded (rayon libre)
 Config.SpawnClearRadius = 3.0
 
--- Distance max (m) entre le joueur et le point de spawn pour accepter une location (serveur)
+-- Max distance (m) between the player and the spawn point to accept a rental, checked by the server
 Config.MaxRentDistance = 20.0
 
--- Délai max (ms) de chargement d'un modèle
+-- Max model loading time in ms (délai de chargement)
 Config.ModelTimeout = 5000
 
--- Abaissement (m) des véhicules d'exposition par rapport à leurs coordonnées
+-- Display vehicles are lowered by this many metres (abaissement)
 Config.DisplayZOffset = 0.2
 
--- Modèle qui donne des clés (vehicle_keys, seulement s'il est lancé)
+-- Model that gives keys (vehicle_keys, only if it runs) (modèle qui donne des clés)
 Config.KeysModel = 'ventoso'
 
--- Durée d'affichage des notifications (ms)
+-- Notification duration in ms (durée des notifications)
 Config.NotifyDuration = 5000

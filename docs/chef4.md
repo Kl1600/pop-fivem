@@ -28,6 +28,7 @@ Les 13 scripts du lot sont au gabarit (luacheck 0/0 sur 141 fichiers, luac5.4 et
 - pop_v3dui : gabarit (config.lua, client/main.lua, README), exports Create/Remove/Update/UpdateCoords/ClearAll inchangés.
 
 ## Chantier 5 langues + tous serveurs
+- pop_bikerental (29/11) : 5 langues, plus d'ESX ni d'ox_lib (natives FiveM pour le véhicule loué), ox_target facultatif (repli Bridge.Target), inventaire redétecté au démarrage, bridge à jour, README en+fr, version 1.0.0. Pas de NUI.
 - pop_fuel (29/11) : 5 langues (écran de la pompe, RTL), dépendance obligatoire pop_inventory retirée (inventaire redétecté au démarrage d'une ressource), bridge à jour, README en+fr, version 1.0.0. Exports GetFuel/SetFuel et prix serveur inchangés.
 - pop_doorlock (29/11) : 5 langues (Doorbuilder complet, options de ciblage, notifications), RTL, ox_target facultatif (repli Bridge.Target), admin via Bridge.IsAdmin (l'ancien test ESX ne marchait pas), clés via Bridge (pop_inventory sous pcall), install/ (objet cle + image), README en+fr, version 1.0.0. Options renommées pop_doorlock_lock/unlock. Limite : clés de groupe impossibles sur ESX sans inventaire à métadonnées.
 - pop_emotes (29/11) : 5 langues (menu F5 : titre, recherche, catégories, bouton d'arrêt, messages), RTL, noms des emotes non traduits (données), aucune emote supprimée, repli Config.Languages gardé pour le chargement, bridge à jour, README en+fr, version 1.0.0.

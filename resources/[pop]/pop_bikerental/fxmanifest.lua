@@ -4,8 +4,7 @@ lua54 'yes'
 
 name 'pop_bikerental'
 author 'KL'
-version '1.1.0'
-description 'Location de vélos et de Ventoso payée en espèces'
+description 'Bike rental paid in cash (5 languages, any framework)'
 
 shared_scripts {
     'config.lua',
@@ -14,7 +13,6 @@ shared_scripts {
 }
 
 client_scripts {
-    '@ox_lib/init.lua',
     'bridge/client.lua',
     'client/main.lua',
 }
@@ -30,3 +28,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'
