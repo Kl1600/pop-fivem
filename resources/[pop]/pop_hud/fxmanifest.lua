@@ -4,8 +4,7 @@ lua54 'yes'
 
 name 'pop_hud'
 author 'KL'
-version '1.1.0'
-description 'HUD : mini-carte ronde, vie, faim, soif, voix, heure'
+description 'HUD: round minimap, health, hunger, thirst, voice, clock'
 
 shared_scripts {
     'config.lua',
@@ -16,6 +15,7 @@ shared_scripts {
 client_scripts {
     'bridge/client.lua',
     'client/status.lua',
+    'client/framework.lua',
     'client/minimap.lua',
 }
 
@@ -32,3 +32,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

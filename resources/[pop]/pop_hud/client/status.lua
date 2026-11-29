@@ -9,8 +9,16 @@ Hud = {
 }
 
 local function clamp(value)
+    value = tonumber(value) or 0
     return math.max(0, math.min(100, value))
 end
+Hud.Clamp = clamp
+
+-- Langue de l'interface (textes + sens d'écriture), envoyée au démarrage
+CreateThread(function()
+    Wait(500)
+    SendNUIMessage({ action = 'locale', data = GetLocaleTable() })
+end)
 
 -- Désactive l'interface par défaut de pma-voice
 local function hidePmaVoiceUi()
@@ -44,17 +52,6 @@ end)
 
 exports('setFood',  function(value) Hud.food  = clamp(value) end)
 exports('setWater', function(value) Hud.water = clamp(value) end)
-
--- Passerelle esx_status
-AddEventHandler('esx_status:onTick', function(status)
-    for i = 1, #status do
-        if status[i].name == 'hunger' then
-            Hud.food = status[i].percent
-        elseif status[i].name == 'thirst' then
-            Hud.water = status[i].percent
-        end
-    end
-end)
 
 RegisterNetEvent('hud:toggleui')
 AddEventHandler('hud:toggleui', function(show)

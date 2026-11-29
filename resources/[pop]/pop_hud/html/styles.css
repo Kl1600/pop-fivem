@@ -188,3 +188,16 @@ body {
 	font-weight: bold;
 }
 
+
+/* ── Right-to-left (arabe) ─────────────────────────────────────────────────── */
+/* Le HUD reste collé à la mini-carte (toujours à gauche dans GTA) : pas d'inversion. */
+#statusHud {
+	direction: ltr;
+}
+
+html[dir="rtl"] .AdminOverlay {
+	font-family: 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif;
+	right: auto;
+	left: 1%;
+	transform-origin: top left;
+}

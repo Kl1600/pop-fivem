@@ -2,6 +2,20 @@ const MAX_HEALTH_WIDTH = 272;
 const MAX_VBAR_HEIGHT  = 82;
 
 let bigmapHidden = false;
+let locale = {};
+
+// Textes traduits (table reçue du Lua : GetLocaleTable)
+function t(key) {
+	return typeof locale[key] === 'string' ? locale[key] : key;
+}
+
+function applyLocale(table) {
+	locale = table || {};
+	document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+	document.querySelectorAll('[data-i18n]').forEach(function (el) {
+		el.textContent = t(el.getAttribute('data-i18n'));
+	});
+}
 let hudWanted = false; // dernier état demandé par le Lua (joueur chargé, HUD actif)
 
 const healthBar  = document.getElementById('healthBar');
@@ -18,6 +32,10 @@ window.addEventListener('message', function(event) {
 	const data = event.data;
 
 	switch (data.action) {
+		case 'locale':
+			applyLocale(data.data);
+			break;
+
 		case 'updateStatusHud':
 			hudWanted = data.show === true;
 			hudEl.style.display = (hudWanted && !bigmapHidden) ? 'block' : 'none';
@@ -53,7 +71,7 @@ window.addEventListener('message', function(event) {
 			if (data.hours !== undefined) {
 				const h = String(data.hours).padStart(2, '0');
 				const m = String(data.minutes).padStart(2, '0');
-				clockEl.textContent = h + 'h' + m;
+				clockEl.textContent = h + t('time_separator') + m;
 			}
 
 			// Voice Mode (Signal)
@@ -100,14 +118,6 @@ window.closeChecklist = () => {
 
 // ── Admin Overlay ─────────────────────────────────────────────────────────────
 
-const grades = {
-	1: { name: "Game Master",   color: "#15803d" },
-	2: { name: "Modérateur",    color: "#3498db" },
-	3: { name: "Support",       color: "#d97706" },
-	4: { name: "Développeur",   color: "#3b82f6" },
-	5: { name: "Staff",         color: "#fb7185" },
-};
-
 const reportColors = ["#10b981", "#ca8a04", "#f97316", "#dc2626"];
 
 const getReportColor = (n) => {
@@ -119,7 +129,7 @@ const getReportColor = (n) => {
 
 const updateAdminOverlay = (data) => {
 	const overlay = document.querySelector('.AdminOverlay');
-	const countEl = document.querySelector('.AdminOverlay #activeReports span');
+	const countEl = document.getElementById('reportCount');
 	overlay.style.display = data.show ? 'flex' : 'none';
 	countEl.textContent   = data.activeReports || 0;
 	countEl.style.color   = getReportColor(data.activeReports);

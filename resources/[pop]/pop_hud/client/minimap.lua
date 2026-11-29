@@ -76,12 +76,6 @@ Bridge.OnPlayerLoaded(function()
     InitMinimap()
 end)
 
--- Retour au choix du personnage : HUD caché (ESX direct, le bridge client n'a pas cet évènement)
-RegisterNetEvent('esx:onPlayerLogout')
-AddEventHandler('esx:onPlayerLogout', function()
-    Hud.ready = false
-end)
-
 RegisterNetEvent('playerSpawned')
 AddEventHandler('playerSpawned', function()
     CreateThread(function()

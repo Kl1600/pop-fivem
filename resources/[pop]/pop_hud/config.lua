@@ -1,14 +1,14 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (réglages communs POP, ne pas supprimer)
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
+Config.Locale = 'fr'        -- 'fr' | 'en' | 'es' | 'de' | 'ar' (fallback: en)
 Config.Debug = false
 Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
 Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
 Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
+Config.Notify    = 'auto' -- pop_notify if started (si lancé)
 Config.AccentColor = '#ffffff'
 Config.CashItem = 'cash'
 Config.Keys = {
@@ -21,11 +21,11 @@ Config.CallbackRateLimit = 10
 -- pop_hud
 ------------------------------------------------------------------------
 
-Config.StatusRefresh = 200   -- ms entre deux lectures vie / faim / soif / voix (envoi seulement si changement)
-Config.RadarRefresh  = 200   -- ms entre deux réapplications des réglages de la mini-carte
-Config.RadarZoom     = 1100  -- zoom fixe de la mini-carte
+Config.StatusRefresh = 200   -- ms between two reads of health / hunger / thirst / voice (sent only on change)
+Config.RadarRefresh  = 200   -- ms between two re-applications of the minimap settings
+Config.RadarZoom     = 1100  -- fixed minimap zoom (zoom fixe de la mini-carte)
 
--- Position de la mini-carte ronde (texture stream/circlemap.ytd)
+-- Round minimap position (position de la mini-carte ronde, texture stream/circlemap.ytd)
 Config.Minimap = {
     { 'minimap',      'L', 'B', -0.0045, 0.002, 0.150, 0.18888 },
     { 'minimap_mask', 'L', 'B', 0.021, 0.032, 0.1112, 0.159 },

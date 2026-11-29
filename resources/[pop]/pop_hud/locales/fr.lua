@@ -17,4 +17,6 @@ Locales['fr'] = {
     error              = 'Une erreur est survenue',
 
     -- Textes propres au script :
+    admin_reports      = 'Reports actifs:',
+    time_separator     = 'h',
 }

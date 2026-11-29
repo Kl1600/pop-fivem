@@ -28,6 +28,7 @@ Les 13 scripts du lot sont au gabarit (luacheck 0/0 sur 141 fichiers, luac5.4 et
 - pop_v3dui : gabarit (config.lua, client/main.lua, README), exports Create/Remove/Update/UpdateCoords/ClearAll inchangés.
 
 ## Chantier 5 langues + tous serveurs
+- pop_hud (29/11) : 5 langues, langue envoyée à la NUI, bandeau admin en RTL (le HUD reste collé à la mini-carte), faim/soif ESX (esx_status), QBCore/Qbox (métadonnées) et standalone (exports) isolés dans client/framework.lua, README en+fr, version 1.0.0. Heure en 21h07 (fr) et 21:07 (autres langues).
 - pop_v3dui (25/11) : locales fr/en/es/de/ar (kit commun + icon_alt), langue envoyée à la NUI au démarrage, RTL (touche à droite), README en+fr, version 1.0.0. Pas de bridge, SQL ni objets (script d'affichage). Les textes des prompts viennent des scripts appelants. luacheck : seul le W131 « L non utilisé » du modèle shared/locale.lua.
 
 ## Scripts indispensables
