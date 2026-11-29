@@ -1,4 +1,4 @@
--- pop_vehiclepersistence — serveur : sauvegarde en base, chargement, oubli (export Forget) et expiration.
+-- pop_vehiclepersistence, serveur : sauvegarde en base, chargement, oubli (export Forget) et expiration.
 
 local P = Persist
 local allVehicles, spawnedPlates, lastSnapshots = P.allVehicles, P.spawnedPlates, P.lastSnapshots
@@ -74,13 +74,16 @@ local function findEntityByPlate(plate)
 end
 
 -- Export : retire définitivement une plaque de la persistance (mémoire + base).
--- Utilisé par pop_enterprisegarage au rangement.
-local function Forget(plate)
+-- Utilisé par pop_enterprisegarage au rangement et par pop_impound.
+-- keepEntity (facultatif) : true = le véhicule n'est pas supprimé du monde (ex. posé sur une dépanneuse).
+-- keepRow (facultatif) : true = la ligne reste en base (seule la mémoire est oubliée). Le véhicule n'est pas
+-- perdu si le serveur s'arrête pendant un remorquage ; Forget sans keepRow ou Restore la remplacent ensuite.
+local function Forget(plate, keepEntity, keepRow)
     plate = normalPlate(plate)
     if plate == '' then return false end
     forgotten[plate] = os.time() + 120
     local claimer = spawnedPlates[plate]
-    if claimer and GetPlayerName(claimer) then
+    if keepEntity ~= true and claimer and GetPlayerName(claimer) then
         TriggerClientEvent('pop_vehiclepersistence:despawnVehicle', claimer, plate)
     end
     for _, e in pairs(current) do
@@ -88,11 +91,60 @@ local function Forget(plate)
         if e.active == plate then e.active = nil end
     end
     forget(plate)
-    MySQL.update('DELETE FROM persistent_vehicles WHERE plate = ?', { plate })
+    if keepRow ~= true then
+        MySQL.update('DELETE FROM persistent_vehicles WHERE plate = ?', { plate })
+    end
     return true
 end
 exports('Forget', Forget)
 exports('IsTracked', function(plate) return allVehicles[normalPlate(plate)] ~= nil end)
+
+-- Export : état d'un véhicule suivi (copie, l'état interne n'est jamais exposé), ou nil.
+local function GetVehicle(plate)
+    plate = normalPlate(plate)
+    if plate == '' or isForgotten(plate) then return nil end
+    local v = allVehicles[plate]
+    if not v then return nil end
+    local claimer = spawnedPlates[plate]
+    return {
+        plate = plate,
+        owner = originalOwner[plate],
+        data = json.decode(json.encode(v)),
+        lastSeen = lastSeen[plate] or 0,
+        claimed = (claimer ~= nil and GetPlayerName(claimer) ~= nil),
+    }
+end
+exports('GetVehicle', GetVehicle)
+
+-- Export : remet tout de suite un véhicule sous suivi, même oublié (sortie de fourrière).
+-- Réservé aux scripts serveur : coordonnées et cap viennent de data.
+local function Restore(plate, ownerId, data, claimer)
+    plate = normalPlate(plate)
+    if plate == '' or type(ownerId) ~= 'string' or type(data) ~= 'table' then return false end
+    forgotten[plate] = nil
+    -- Plaque d'affichage gardée (ex. « ABC 123 » côté ESX) si elle correspond à la plaque normalisée.
+    if type(data.plate) ~= 'string' or normalPlate(data.plate) ~= plate then data.plate = plate end
+    data.netId = nil
+    originalOwner[plate] = ownerId
+    allVehicles[plate] = data
+    lastSeen[plate] = os.time()
+    lastSnapshots[plate] = snapshot(data)
+    gridUpdate(plate, data)
+    claimer = tonumber(claimer)
+    if claimer and GetPlayerName(claimer) then
+        spawnedPlates[plate] = claimer
+        lastRespawn[plate] = GetGameTimer()
+        if current[claimer] and current[claimer].vehicles then
+            current[claimer].vehicles[plate] = data
+        end
+    end
+    MySQL.update(
+        'REPLACE INTO persistent_vehicles (plate, owner_id, vehicle_data, last_seen) VALUES (?, ?, ?, ?)',
+        { plate, ownerId, json.encode(data), lastSeen[plate] }
+    )
+    return true
+end
+exports('Restore', Restore)
 
 -- ── Base de données ──────────────────────────────────────────────────────────
 local function loadAll()

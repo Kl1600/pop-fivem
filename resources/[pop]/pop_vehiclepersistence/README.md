@@ -24,7 +24,7 @@ oxmysql. Optionnel : pop_inventory (clés, `Config.UseTabInventory = true`), pop
 | `client/debug_hud.lua` | outil admin `/showvehicles` (HUD + repères 3D) |
 | `server/common.lua` | état partagé (`Persist`), grille spatiale, validation des données client |
 | `server/keys.lua` | propriétaire (owner_id) et vérification des clés |
-| `server/storage.lua` | base de données, export `Forget`, expiration |
+| `server/storage.lua` | base de données, exports `Forget`, `GetVehicle`, `Restore`, expiration |
 | `server/spatial.lua` | boucle spatiale, auto-save, purge horaire |
 | `server/events.lua` | évènements réseau, commande `debug_persistence` |
 | `bridge/`, `shared/` | fichiers communs POP (ne pas modifier ici : `templates/pop_base`) |
@@ -34,7 +34,7 @@ oxmysql. Optionnel : pop_inventory (clés, `Config.UseTabInventory = true`), pop
 |---|---|---|
 | `UseTabInventory` | `true` | sauvegarde seulement avec la clé `carkeys` (sinon tout véhicule conduit) |
 | `MaxPersistenceDays` | `30` | expiration d'un véhicule inutilisé (0 = jamais) |
-| `OwnerKey` | `'license'` | `'license'` ou `'framework'` — **ne pas changer sur une base existante** |
+| `OwnerKey` | `'license'` | `'license'` ou `'framework'` : **ne pas changer sur une base existante** |
 | `CustomIdentifier` / `CustomNotify` / `HasVehicleKey` | `nil` | crochets avancés |
 | `CullRadius` | `250.0` | rayon d'apparition autour des joueurs |
 | `MaxClientDistance` | `75.0` | distance max joueur ↔ véhicule envoyé |
@@ -58,8 +58,10 @@ oxmysql. Optionnel : pop_inventory (clés, `Config.UseTabInventory = true`), pop
 | `pop_vehiclepersistence:vehicleSpawned` | client → serveur | véhicule apparu |
 | `pop_vehiclepersistence:forceResync` | serveur → client | renvoyer le véhicule conduit (clé reçue) |
 | `pop_vehiclepersistence:notify` | serveur → client | notification |
-| export serveur `Forget(plate)` | | retire une plaque (monde, mémoire, base) — pop_enterprisegarage |
+| export serveur `Forget(plate, keepEntity, keepRow)` | | retire une plaque (mémoire, base sauf si `keepRow == true`, et monde sauf si `keepEntity == true`, ex. véhicule sur une dépanneuse) (pop_enterprisegarage, pop_impound) |
 | export serveur `IsTracked(plate)` | | plaque suivie ? |
+| export serveur `GetVehicle(plate)` | | `nil` ou `{ plate, owner, data (copie), lastSeen, claimed }` (pop_impound) |
+| export serveur `Restore(plate, ownerId, data, claimer)` | | remet tout de suite une plaque sous suivi (même oubliée) et l'enregistre en base ; renvoie `true`/`false` (sortie de fourrière, pop_impound) |
 | export serveur `GetIdentifier(src)` | | owner_id du joueur |
 | export serveur `PlayerHasKey(src, plate)` / `playerHasKeyCached(pid, plate)` | | vérification des clés |
 | export serveur `OnKeyGranted(pid, plate)` | | à appeler quand une clé est donnée (pop_inventory) |
