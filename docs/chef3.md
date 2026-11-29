@@ -90,6 +90,8 @@ Parcours complet (déclencheur → ce que voit le joueur → ce qui le guide ens
 
 **pop_territories 1.0.0 (29/11)** : textes du guide (checklist) dans locales/ (ui_title, ui_step1-4, ui_progress) + 5 langues, arabe à droite de l'écran. Objet `pochonweed` vérifié par le serveur (callback, tout inventaire) au lieu de pop_inventory. pop_crew facultatif (appels protégés `Territories.Crew.*` : sans lui, zones neutres). Étape 2 du guide : évènement local `pop_dealing:sellingStarted` (repli sur l'ancien texte français). `Config.Command`, print de guerre derrière Config.Debug, install/sql.sql, README en+fr, `dependency 'oxmysql'`. Test : `restart pop_territories`, prendre un pochon → guide à gauche ; `/territory`.
 
+**Règle client (29/11) : pas de tirets** (ni « — » dans les textes, ni « - » devant les étapes). pop_territories : tirets retirés des 5 langues, étapes à faire = petit rond vide. pop_crew : tiret de sous-titre vide retiré.
+
 ### Scripts indispensables (25/11/2026)
 - Lot prévu : pop_police (refonte) + pop_prison. Mis de côté par le client (« le job police on oublie pour le moment ») avant tout code : rien n'a été créé.
 

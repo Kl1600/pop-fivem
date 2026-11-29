@@ -18,9 +18,9 @@ Locales['fr'] = {
 
     -- Textes propres au script :
     -- Carte (menu pause)
-    map_controlled      = 'Contrôlé par %s — %d%%',
-    map_disputed        = 'Disputé · %s en tête — %d%%',
-    map_uncontrolled    = '%s — territoire non contrôlé',
+    map_controlled      = 'Contrôlé par %s, %d%%',
+    map_disputed        = 'Disputé · %s en tête, %d%%',
+    map_uncontrolled    = '%s, territoire non contrôlé',
     map_war_tag         = '  [GUERRE]',
 
     -- Notifications de crew
@@ -33,14 +33,14 @@ Locales['fr'] = {
 
     -- Commande /territory
     cmd_no_zone         = "Tu n'es dans aucun territoire.",
-    cmd_normal_zone     = '%s — zone normale (pas de vente)',
-    cmd_deal_zone       = '%s — vente x%.2f — contrôle: %s%s',
+    cmd_normal_zone     = '%s, zone normale (pas de vente)',
+    cmd_deal_zone       = '%s, vente x%.2f, contrôle: %s%s',
     cmd_war_tag         = ' [EN GUERRE]',
     cmd_no_controller   = 'aucun',
 
     -- Debug (Config.Debug)
     debug_title         = '[DEBUG] Territoire',
-    debug_outside       = 'Hors territoire — vente sans zone',
+    debug_outside       = 'Hors territoire, vente sans zone',
     debug_not_deal_zone = 'Zone %s détectée MAIS dealZone=false',
     debug_no_crew       = "Zone %s OK mais tu n'as PAS de crew !",
     debug_share_saved   = '[DEBUG] Part enregistrée',
@@ -54,6 +54,6 @@ Locales['fr'] = {
     ui_step1            = 'Avoir un pochon de weed',
     ui_step2            = 'Clic droit → Vendre',
     ui_step3            = 'Vendre dans une zone',
-    ui_step4            = 'Atteindre %d%% — contrôler la zone',
+    ui_step4            = "Atteindre %d%% pour contrôler la zone",
     ui_progress         = 'Contrôle de zone',
 }
