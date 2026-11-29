@@ -11,6 +11,7 @@ end
 if not Config.Injuries.enabled then
     function Ems.ClearInjuries() end
     function Ems.ClearBleeding() end
+    function Ems.SyncHealth() end
     return
 end
 
@@ -25,6 +26,13 @@ local LEG_BONES = {
 local lastHealth = nil
 local threadRunning = false
 local limpApplied = false
+local deathWatch = false
+
+--- Recale la santé de référence (soins, réanimation, admission, réapparition) : le prochain
+--- coup est mesuré depuis la vraie santé actuelle.
+function Ems.SyncHealth()
+    lastHealth = GetEntityHealth(PlayerPedId())
+end
 
 local function publish()
     LocalPlayer.state:set('popEmsInjury', { bleeding = injury.bleeding, limp = injury.limp }, true)
@@ -48,6 +56,7 @@ local function removeLimp()
 end
 
 function Ems.ClearInjuries()
+    Ems.SyncHealth()
     if not injury.bleeding and not injury.limp then return end
     injury.bleeding, injury.limp = false, false
     removeLimp()
@@ -55,6 +64,7 @@ function Ems.ClearInjuries()
 end
 
 function Ems.ClearBleeding()
+    Ems.SyncHealth()
     if not injury.bleeding then return end
     injury.bleeding = false
     publish()
@@ -104,6 +114,22 @@ local function addInjury(bleeding, limp)
     end
 end
 
+-- Pendant la mort seulement (Wait 1000) : à la réapparition (pop_death, autre script), la santé
+-- de référence est recalée, sinon le premier coup suivant serait mal mesuré.
+local function watchRespawn()
+    if deathWatch then return end
+    deathWatch = true
+    CreateThread(function()
+        local ped
+        repeat
+            Wait(1000)
+            ped = PlayerPedId()
+        until not (IsEntityDead(ped) or IsPedFatallyInjured(ped) or Ems.IsLocalDead())
+        Ems.SyncHealth()
+        deathWatch = false
+    end)
+end
+
 AddEventHandler('gameEventTriggered', function(name, args)
     if name ~= 'CEventNetworkEntityDamage' then return end
     local ped = PlayerPedId()
@@ -112,6 +138,7 @@ AddEventHandler('gameEventTriggered', function(name, args)
     local health = GetEntityHealth(ped)
     local previous = lastHealth or GetEntityMaxHealth(ped)
     lastHealth = health
+    if health <= 0 or IsEntityDead(ped) or IsPedFatallyInjured(ped) then watchRespawn() end
     local damage = previous - health
     if damage <= 0 then return end
 

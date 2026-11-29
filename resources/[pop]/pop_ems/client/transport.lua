@@ -3,7 +3,6 @@
 -- attache / détache / admission, toujours derrière un court fondu au noir (jamais de téléportation visible).
 
 local FADE_MS = 300
-local HORN = 86 -- INPUT_VEH_HORN : rend le son de la sirène au conducteur
 
 local vehicleTarget = nil
 local admitZones = {}
@@ -31,42 +30,25 @@ end
 -- Gyrophare pendant le transport (lumières sans le son)
 ------------------------------------------------------------------------
 
-local function setLights(veh, on, muted)
+local function setLights(veh, on)
     if not DoesEntityExist(veh) then return end
     Ems.RequestControl(veh, 500)
-    SetVehicleHasMutedSirens(veh, muted)
+    SetVehicleHasMutedSirens(veh, on) -- muet pendant le transport, son rendu à l'arrêt
     SetVehicleSiren(veh, on)
 end
 
---- Allume le gyrophare (muet) tant qu'un patient est dans l'ambulance. Le conducteur rend le son
---- avec la touche klaxon. Thread actif seulement pendant le transport : Wait(0) uniquement quand
---- je conduis l'ambulance et que la sirène est encore muette, sinon Wait(1000).
+--- Gyrophare muet tant qu'un patient est dans l'ambulance. Thread actif seulement pendant le
+--- transport, Wait(1000) : s'arrête quand le statebag popEmsPatient disparaît.
 function Ems.StartTransportLights(veh)
     if not veh or not DoesEntityExist(veh) or lightsVeh then return end
     lightsVeh = veh
-    setLights(veh, true, true)
+    setLights(veh, true)
     CreateThread(function()
-        local muted = true
-        local lastCheck = GetGameTimer() + 2000 -- délai de réplication du statebag popEmsPatient
-        while lightsVeh == veh and DoesEntityExist(veh) do
-            local now = GetGameTimer()
-            if now - lastCheck >= 1000 then
-                lastCheck = now
-                if Entity(veh).state.popEmsPatient == nil then break end
-            end
-            if muted and GetPedInVehicleSeat(veh, -1) == PlayerPedId() then
-                DisableControlAction(0, HORN, true)
-                if IsDisabledControlJustPressed(0, HORN) then
-                    muted = false
-                    setLights(veh, true, false)
-                end
-                Wait(0)
-            else
-                Wait(1000)
-            end
+        Wait(2000) -- délai de réplication du statebag popEmsPatient
+        while lightsVeh == veh and DoesEntityExist(veh) and Entity(veh).state.popEmsPatient ~= nil do
+            Wait(1000)
         end
-        -- Fin du transport : on éteint seulement ce qu'on a allumé (le joueur garde la main sinon).
-        if muted and DoesEntityExist(veh) then setLights(veh, false, false) end
+        if DoesEntityExist(veh) then setLights(veh, false) end
         if lightsVeh == veh then lightsVeh = nil end
     end)
 end
@@ -78,18 +60,18 @@ end
 local function unloadPatient(veh)
     if not veh or not DoesEntityExist(veh) then return end
     Ems.SetRearDoors(veh, true)
-    local ok, data = Ems.Request('pop_ems:unloadPatient', NetworkGetNetworkIdFromEntity(veh))
+    local ok, data, extra = Ems.Request('pop_ems:unloadPatient', NetworkGetNetworkIdFromEntity(veh))
     CreateThread(function()
         Wait(ok and 1500 or 0)
         Ems.SetRearDoors(veh, false)
     end)
-    if not ok then return Ems.NotifyError(data) end
+    if not ok then return Ems.NotifyError(data, extra) end
     Bridge.Notify(L('patient_unloaded'), 'success')
 end
 
 local function admit(stationIndex)
-    local ok, data = Ems.Request('pop_ems:admit', stationIndex)
-    if not ok then return Ems.NotifyError(data) end
+    local ok, data, extra = Ems.Request('pop_ems:admit', stationIndex)
+    if not ok then return Ems.NotifyError(data, extra) end
     -- Le serveur notifie patient_admitted (avec le nom de l'hôpital).
 end
 
@@ -147,14 +129,14 @@ function Ems.DetachSelf(place)
 end
 
 -- Pendant le transport seulement : si le patient revient à la vie par un autre moyen
--- (réapparition pop_death, admin...), on le détache. Wait long, thread arrêté à la descente.
+-- (réapparition pop_death, admin...), on le détache. Même test de mort que pop_death.
+-- Wait long, thread arrêté à la descente.
 local function watchTransport()
     CreateThread(function()
         while attachedVeh do
             Wait(1000)
             if not attachedVeh then break end
-            local ped = PlayerPedId()
-            if not admitting and (not DoesEntityExist(attachedVeh) or not IsEntityDead(ped)) then
+            if not admitting and (not DoesEntityExist(attachedVeh) or not Ems.IsLocalDead()) then
                 Ems.DetachSelf(false)
             end
         end
@@ -203,6 +185,7 @@ RegisterNetEvent('pop_ems:client:admitted', function(bed)
     SetEntityHealth(ped, GetEntityMaxHealth(ped))
     ClearPedBloodDamage(ped)
     Ems.ClearInjuries()
+    Ems.SyncHealth()
 
     Wait(300)
     fadeIn()

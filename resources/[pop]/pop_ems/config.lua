@@ -46,8 +46,11 @@ Config.Distances = { interact = 3.0, vehicle = 6.0, admit = 15.0, zone = 2.0 }
 -- Seconds between two finished actions for the same medic (anti-spam)
 Config.ActionCooldown = 3
 
--- Calls: expire (s), arrival distance that closes the call (m), cards shown
-Config.Calls = { expire = 600, arrive = 20.0, maxShown = 3 }
+-- Seconds during which the same patient is not billed again (any care, admission included)
+Config.BillCooldown = 300
+
+-- Calls: expire (s), arrival distance that closes the call (m)
+Config.Calls = { expire = 600, arrive = 20.0 }
 
 -- Light injuries (bleeding, limp)
 Config.Injuries = {

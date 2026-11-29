@@ -73,6 +73,7 @@ Locales['ar'] = {
     patient_bleeding      = 'أوقف النزيف أولًا.',
     patient_busy          = 'المريض قيد العلاج بالفعل.',
     patient_self          = 'لا يمكنك علاج نفسك هنا.',
+    patient_healthy       = 'المريض لا يحتاج إلى علاج.',
     no_patient            = 'لا يوجد مريض لإدخاله.',
     patient_loaded        = 'تم وضع المريض.',
     patient_unloaded      = 'تم إنزال المريض.',

@@ -29,13 +29,9 @@ local function tick()
             Ems.log('call #%d closed', id)
         end
     end
-    -- Transport libéré si l'ambulance n'existe plus.
-    for patient, t in pairs(Ems.transported) do
-        local veh = NetworkGetEntityFromNetworkId(t.vehicle)
-        if not veh or veh == 0 or not DoesEntityExist(veh) then
-            Ems.releaseTransport(patient, true)
-        end
-    end
+    -- Transports : libérés si l'ambulance n'existe plus ou si le patient n'est plus à terre
+    -- (Ems.checkTransports, server/transport.lua).
+    Ems.checkTransports()
     if changed then Ems.broadcastCalls(nil) end
 end
 

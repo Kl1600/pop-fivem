@@ -9,6 +9,7 @@ Ems.calls       = {}  -- [id] = { id, patient, coords, time, status, medic, medi
 Ems.actions     = {}  -- [src] = { target, action, started, vehicle }
 Ems.transported = {}  -- [patient] = { vehicle = netId, medic = src }
 Ems.lastAction  = {}  -- [src] = GetGameTimer() du dernier finish réussi
+Ems.lastBill    = {}  -- [patient] = os.time() de la dernière facture payée (Config.BillCooldown)
 
 local RES = GetCurrentResourceName()
 
@@ -223,15 +224,65 @@ function Ems.isOnDuty(src)
     return true
 end
 
---- Mort ou à terre : pop_death s'il est lancé, ou état du framework / santé du ped.
+--- Santé du ped lue côté serveur : health, maxHealth (nil si le ped n'existe pas).
+function Ems.pedHealth(src)
+    local ped = GetPlayerPed(src)
+    if not ped or ped == 0 or not DoesEntityExist(ped) then return nil end
+    local hp = tonumber(GetEntityHealth(ped)) or 0
+    local ok, maxHp = pcall(GetEntityMaxHealth, ped)
+    maxHp = ok and tonumber(maxHp) or 200
+    if maxHp <= 100 then maxHp = 200 end
+    return hp, maxHp
+end
+
+-- Seuil « à terre » de pop_death (il maintient le ped à 101 PV pendant l'écran de mort).
+local DOWN_HEALTH = 101
+
+--- Mort ou à terre, toujours confirmé par la santé du ped côté serveur.
+--- Avec pop_death : son état ET santé <= 101. Sans pop_death : santé seulement.
+-- NOTE: sans pop_death, le seuil est 100 (mort GTA) et non 101 : les blessures légères de
+-- pop_ems bornent un joueur conscient qui saigne à 101 PV, il ne doit pas passer pour mort
+-- (sinon réanimation / chargement dans l'ambulance possibles sur un joueur conscient).
 function Ems.isDead(src)
     if not Ems.isOnline(src) then return false end
+    local hp = Ems.pedHealth(src)
+    if not hp then return false end
     if started('pop_death') then
         local ok, dead = pcall(function() return exports.pop_death:isDead(src) end)
-        if ok and dead == true then return true end
+        return ok and dead == true and hp <= DOWN_HEALTH
     end
-    return Bridge.IsDead(src)
+    return hp <= 100
 end
+
+--- Vrai si un patient a besoin de soins : santé < max (serveur) ou saignement connu (statebag).
+function Ems.needsCare(src)
+    local st = Player(src).state.popEmsInjury
+    if type(st) == 'table' and st.bleeding == true then return true end
+    local hp, maxHp = Ems.pedHealth(src)
+    return hp ~= nil and hp < maxHp
+end
+
+------------------------------------------------------------------------
+-- Objets exigés
+------------------------------------------------------------------------
+
+-- Inventaires réels (gèrent des objets même sans framework).
+local REAL_INVENTORIES = { pop_inventory = true, ox_inventory = true, ['qs-inventory'] = true, ['qb-inventory'] = true }
+
+--- Vrai si les objets de Config.Items sont exigés et retirés. Faux avec Config.Inventory = 'none'
+--- ou en standalone sans inventaire réel (l'inventaire « framework » y est vide).
+function Ems.ItemsRequired()
+    if Bridge.Inventory == 'none' then return false end
+    if Bridge.Framework == 'standalone' then return REAL_INVENTORIES[Bridge.Inventory] == true end
+    return true
+end
+
+exports('itemsRequired', function() return Ems.ItemsRequired() end)
+
+-- Pour l'affichage client (le serveur revérifie à chaque action). Retour : true, bool.
+Callback.Register('pop_ems:itemsRequired', function()
+    return true, Ems.ItemsRequired()
+end)
 
 ------------------------------------------------------------------------
 -- Facture
@@ -241,6 +292,12 @@ end
 function Ems.bill(patient, medic, kind)
     local price = tonumber(Config.Prices[kind]) or 0
     if price <= 0 or Bridge.Framework == 'standalone' then return end
+    -- Un patient n'est pas facturé deux fois dans Config.BillCooldown secondes.
+    local last = Ems.lastBill[patient]
+    if last and os.time() - last < (tonumber(Config.BillCooldown) or 0) then
+        Ems.log('bill %s: %s skipped (bill cooldown)', kind, patient)
+        return
+    end
     price = math.floor(price)
     local paid = Bridge.RemoveMoney(patient, 'bank', price, 'pop_ems')
         or Bridge.RemoveMoney(patient, 'cash', price, 'pop_ems')
@@ -249,6 +306,7 @@ function Ems.bill(patient, medic, kind)
         Ems.log('bill %s: %s could not pay %d', kind, patient, price)
         return
     end
+    Ems.lastBill[patient] = os.time()
     if not Ems.addSocietyMoney(price) then
         Bridge.AddMoney(medic, 'bank', price, 'pop_ems')
     end
@@ -281,6 +339,11 @@ local function sortedCalls()
         return a.id > b.id
     end)
     return sorted
+end
+
+--- Liste des appels personnalisée pour un EMS (format de pop_ems:client:calls).
+function Ems.callsFor(src)
+    return callsFor(src, sortedCalls())
 end
 
 --- Envoie la liste des appels à un EMS (ou à tous ceux en service si src est nil).

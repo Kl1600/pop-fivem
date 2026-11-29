@@ -1,4 +1,13 @@
 -- pop_ems : service, vestiaire, garage et nettoyage au départ d'un joueur.
+--
+-- Callback pop_ems:setDuty (stationIndex, state) -> ok, data, list
+--   ok = false : data = clé de locale de l'erreur.
+--   ok = true  : data = state (bool, nouvel état de service).
+--                list = 3e retour, seulement à la prise de service (state = true) : liste des appels
+--                déjà ouverts, au même format que pop_ems:client:calls (triée du plus récent au plus
+--                ancien, personnalisée ; {} si aucun appel). Le client l'applique comme un
+--                pop_ems:client:calls sans newId (aucun event n'est envoyé avant la réponse).
+--   Les appels suivants arrivent ensuite par pop_ems:client:calls.
 
 local spawning = {} -- [src] = true pendant la création d'un véhicule (anti double appel)
 
@@ -20,11 +29,12 @@ Callback.Register('pop_ems:setDuty', function(src, stationIndex, state)
         Ems.duty[src] = stationIndex
         Player(src).state:set('popEmsDuty', true, true)
         Ems.setFrameworkDuty(src, true)
-        Ems.sendCalls(src, nil) -- appels déjà ouverts
         Ems.log('%s on duty (station %d)', src, stationIndex)
-    else
-        Ems.endDuty(src, false)
+        -- Appels déjà ouverts renvoyés dans la réponse (le client n'est pas encore en service
+        -- localement : un event envoyé avant la réponse serait ignoré).
+        return true, state, Ems.callsFor(src)
     end
+    Ems.endDuty(src, false)
     return true, state
 end)
 
@@ -75,6 +85,8 @@ Callback.Register('pop_ems:spawnVehicle', function(src, stationIndex, vehicleInd
     end
 
     SetVehicleDoorsLocked(veh, 1)
+    -- Véhicule de service pop_ems (répliqué, posé par le serveur uniquement).
+    Entity(veh).state:set('popEmsService', true, true)
     local netId = NetworkGetNetworkIdFromEntity(veh)
     Ems.vehicles[src] = netId
     Ems.log('%s spawned %s (net %d)', src, vehicle.model, netId)
@@ -110,10 +122,13 @@ local function onLeave(src)
     if Ems.transported[src] then Ems.releaseTransport(src, false) end
 
     -- Comme secouriste : service, véhicule, appels pris, action en cours.
-    Ems.endDuty(src, false)
+    -- forced = true : sur un unload (joueur toujours connecté), le client reçoit dutyOff ;
+    -- sur un drop, endDuty n'envoie rien (GetPlayerName nil).
+    Ems.endDuty(src, true)
     if Ems.releaseCallsOf(src) then changed = true end
     Ems.actions[src] = nil
     Ems.lastAction[src] = nil
+    Ems.lastBill[src] = nil
     spawning[src] = nil
 
     if changed then Ems.broadcastCalls(nil) end

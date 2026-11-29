@@ -23,6 +23,8 @@ end
 local function itemFor(action)
     local def = ITEMS[action]
     if not def then return nil, false end
+    -- Inventaire 'none' ou standalone sans inventaire réel : aucun objet exigé ni retiré.
+    if not Ems.ItemsRequired() then return nil, false end
     local name = Config.Items[def.key]
     if not name then return nil, false end -- false dans la config : aucun objet exigé
     return name, def.consumed
@@ -41,6 +43,10 @@ local function check(src, target, action, vehicleNetId)
 
     local dead = Ems.isDead(target)
     if action == 'kit' and dead then return false, 'patient_dead' end
+    -- Bandage et kit : seulement si la santé (serveur) n'est pas au max ou si le patient saigne.
+    if (action == 'bandage' or action == 'kit') and not Ems.needsCare(target) then
+        return false, 'patient_healthy'
+    end
     if (action == 'revive' or action == 'load') and not dead then return false, 'patient_not_dead' end
     if action == 'revive' and Config.Injuries.enabled and injury(target).bleeding == true then
         return false, 'patient_bleeding'
@@ -90,12 +96,8 @@ end
 local function diagnose(target)
     local dead = Ems.isDead(target)
     local health = 0
-    if not dead then
-        local ped = GetPlayerPed(target)
-        local hp = GetEntityHealth(ped)
-        local ok, maxHp = pcall(GetEntityMaxHealth, ped)
-        maxHp = ok and tonumber(maxHp) or 200
-        if maxHp <= 100 then maxHp = 200 end
+    local hp, maxHp = Ems.pedHealth(target)
+    if not dead and hp then
         health = math.floor((hp - 100) / (maxHp - 100) * 100 + 0.5)
         health = math.max(0, math.min(100, health))
     end

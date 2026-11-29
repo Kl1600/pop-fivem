@@ -58,6 +58,15 @@ local items = {
         return true -- Consomme le kit de soin
     end,
   },
+  -- pop_ems : bandage (s'utilise via le menu « Soins » des ambulanciers). Image provisoire : kitsoins.
+  bandage = {
+    label = 'Bandage',
+    weight = 0.1,
+    maxStack = 10,
+    icon = 'img/kitsoins.webp',
+    tags = { 'ems', 'medical' },
+    gradientColor = 'rgba(50, 230, 50, 0.4)',
+  },
   repakit = {
     label = 'Kit de Réparation',
     weight = 2.0,

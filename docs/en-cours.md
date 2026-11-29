@@ -11,4 +11,4 @@ Répartition de l'audit (`docs/audit.md`) : démarrage au GO du client.
 - Plus tard (décision du client) : système bancaire complet (pop_bank + chéquier pop_inventory au même comptoir). Ne pas y toucher pour l'instant.
 - Pour le Chef 1 (gabarit, signalé par le Chef 2) : 1) le bridge détecte l'inventaire au démarrage ; dans `[pop]`, un script qui paie via `Bridge.*Money(src, 'cash')` doit déclarer `dependency 'pop_inventory'` (sinon l'argent ESX est débité si pop_inventory démarre après). 2) `templates/pop_base/README.md` (« Contrat de pop_inventory ») cite des exports GetItemCount/AddItem/Search… que pop_inventory n'a pas ; le bridge utilise bien getItemCount/addItem/removeItem/getInventory.
 - pop_passport (5 langues) : Chef 2, en pause (travail sur la branche chef2/passport-wip).
-- pop_ems : Chef 1 (en cours : client + NUI écrits, serveur en cours d'écriture ; à faire ensuite : passe immersion = soins via ox_target, bipeur, silhouette du corps, brancard/portes/sirène ; puis audit, aperçu, push)
+- pop_ems : Chef 1, fini (immersion + audit corrigé), à tester en jeu par le client.

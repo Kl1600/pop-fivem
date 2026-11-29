@@ -52,6 +52,15 @@ local playerTarget = nil
 local bagObject = nil       -- sac posé au sol pendant le kit
 local reviving = false
 local diagOpen, diagToken = false, 0
+local itemsRequired = true  -- pop_ems:itemsRequired (serveur) : false = aucun objet testé à l'affichage
+
+-- Le serveur indique si les objets sont exigés (inventaire présent, Config.Items).
+CreateThread(function()
+    local a, b = Callback.Await('pop_ems:itemsRequired')
+    local value = a
+    if a == true and type(b) == 'boolean' then value = b end -- format uniforme ok, data
+    if value == false then itemsRequired = false end
+end)
 
 ------------------------------------------------------------------------
 -- Affichage des options (test client seulement, le serveur revérifie tout)
@@ -69,6 +78,7 @@ local function cached(key, fn)
 end
 
 local function hasItem(kind)
+    if not itemsRequired then return true end
     local name = Config.Items[kind]
     if not name then return true end
     return cached('item_' .. kind, function()
@@ -213,18 +223,19 @@ local function pickupGesture(ped, mid)
     if loaded then RemoveAnimDict(PICKUP.dict) end
 end
 
-local function placeBag(ped)
+-- Sac posé au sol à côté du patient (offset depuis l'entité patient).
+local function placeBag(patient)
     local cfg = PROP_CFG.bag
-    if not cfg or bagObject then return end
+    if not cfg or bagObject or not DoesEntityExist(patient) then return end
     local hash = Ems.LoadModel(cfg.model)
     if not hash then return end
     local off = cfg.offset or vec3(0.45, 0.35, 0.0)
-    local p = GetOffsetFromEntityInWorldCoords(ped, off.x, off.y, off.z)
+    local p = GetOffsetFromEntityInWorldCoords(patient, off.x, off.y, off.z)
     local obj = CreateObject(hash, p.x, p.y, p.z, true, true, false)
     SetModelAsNoLongerNeeded(hash)
     if obj == 0 then return end
     bagObject = obj
-    SetEntityHeading(obj, GetEntityHeading(ped))
+    SetEntityHeading(obj, GetEntityHeading(patient))
     PlaceObjectOnGroundProperly(obj)
     FreezeEntityPosition(obj, true)
 end
@@ -265,6 +276,12 @@ local function itemOf(action)
     return ACTION_ITEM[action] and Config.Items[ACTION_ITEM[action]] or nil
 end
 
+-- Erreur serveur : argument = 3e retour (secondes, nom d'objet) ; nom d'objet local en secours.
+local function notifyFail(key, extra, action)
+    if extra == nil and key == 'missing_item' then extra = itemOf(action) end
+    Ems.NotifyError(key, extra)
+end
+
 local function runAction(action, entity)
     if not Ems.onDuty or not isPatient(entity) then return end
     if Ems.busy or Bridge.IsBusy() then return Bridge.Notify(L('busy'), 'error') end
@@ -279,8 +296,8 @@ local function runAction(action, entity)
         vehicleNetId = NetworkGetNetworkIdFromEntity(veh)
     end
 
-    local ok, duration = Ems.Request('pop_ems:begin', targetId, action, vehicleNetId)
-    if not ok then return Ems.NotifyError(duration, itemOf(action)) end
+    local ok, duration, extra = Ems.Request('pop_ems:begin', targetId, action, vehicleNetId)
+    if not ok then return notifyFail(duration, extra, action) end
 
     -- Le soigneur se tourne vers le patient avant le geste.
     local ped = PlayerPedId()
@@ -288,7 +305,7 @@ local function runAction(action, entity)
     Wait(800)
 
     if action == 'kit' then
-        pickupGesture(ped, function() placeBag(ped) end)
+        pickupGesture(ped, function() placeBag(entity) end)
     elseif action == 'load' then
         Ems.SetRearDoors(veh, true)
     elseif action == 'revive' then
@@ -300,8 +317,8 @@ local function runAction(action, entity)
     local completed = Bridge.Progress(L('progress_' .. action), duration, { anim = ANIMS[action], prop = PROPS[action] })
     reviving = false
 
-    local done, result = false, nil
-    if completed then done, result = Ems.Request('pop_ems:finish', targetId, action) end
+    local done, result, finishExtra = false, nil, nil
+    if completed then done, result, finishExtra = Ems.Request('pop_ems:finish', targetId, action) end
     cache = {} -- objets et état ont pu changer
 
     if action == 'kit' then
@@ -316,7 +333,7 @@ local function runAction(action, entity)
     end
 
     if not completed then return end
-    if not done then return Ems.NotifyError(result, itemOf(action)) end
+    if not done then return notifyFail(result, finishExtra, action) end
 
     if action == 'diagnose' then
         if type(result) == 'table' then showDiagnosis(result) end
@@ -375,14 +392,16 @@ end)
 RegisterNetEvent('pop_ems:client:treated', function(kind)
     local ped = PlayerPedId()
     if kind == 'bandage' then
-        Ems.ClearBleeding()
         if not IsEntityDead(ped) then
             SetEntityHealth(ped, math.min(GetEntityHealth(ped) + Config.BandageHealth, GetEntityMaxHealth(ped)))
         end
+        Ems.ClearBleeding()
+        Ems.SyncHealth()
         Bridge.Notify(L('treated_bandage_you'), 'success')
     elseif kind == 'kit' then
         SetEntityHealth(ped, GetEntityMaxHealth(ped))
         Ems.ClearInjuries()
+        Ems.SyncHealth()
         Bridge.Notify(L('treated_kit_you'), 'success')
     end
 end)
@@ -407,6 +426,7 @@ RegisterNetEvent('pop_ems:client:revived', function(health)
     SetEntityHealth(ped, math.min(tonumber(health) or Config.ReviveHealth, GetEntityMaxHealth(ped)))
     ClearPedBloodDamage(ped)
     Ems.ClearInjuries()
+    Ems.SyncHealth()
     Bridge.Notify(L('revived_you'), 'success')
 
     Wait(900)

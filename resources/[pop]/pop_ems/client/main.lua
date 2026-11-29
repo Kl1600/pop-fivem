@@ -27,31 +27,43 @@ function Ems.OnDuty(fn)
     dutyHooks[#dutyHooks + 1] = fn
 end
 
---- Affiche l'erreur renvoyée par le serveur (clé de locale). item = nom d'objet pour missing_item.
-function Ems.NotifyError(key, item)
+--- Affiche l'erreur renvoyée par le serveur (clé de locale). arg = argument de la clé
+--- (secondes pour cooldown, nom de l'objet pour missing_item), 3e retour du serveur.
+function Ems.NotifyError(key, arg)
     if type(key) ~= 'string' then key = 'error' end
-    if key == 'missing_item' then
-        Bridge.Notify(L(key, tostring(item or '')), 'error')
+    if arg ~= nil then
+        Bridge.Notify(L(key, tostring(arg)), 'error')
     else
         Bridge.Notify(L(key), 'error')
     end
 end
 
---- Appelle un callback serveur (dans un thread), une requête à la fois. Renvoie ok, data.
+--- Appelle un callback serveur (dans un thread), une requête à la fois. Renvoie ok, data, extra.
 function Ems.Request(name, ...)
     if Ems.busy then return false, 'busy' end
     Ems.busy = true
-    local ok, data = Callback.Await(name, ...)
+    local ok, data, extra = Callback.Await(name, ...)
     Ems.busy = false
     if ok == nil then return false, 'error' end
-    return ok == true, data
+    return ok == true, data, extra
 end
 
---- Ambulance de service la plus proche de coords (à moins de maxDist m), ou nil.
+--- Joueur local à terre : même test que pop_death (son export s'il est lancé).
+function Ems.IsLocalDead()
+    if GetResourceState('pop_death') == 'started' then
+        local ok, dead = pcall(function() return exports.pop_death:isDead() end)
+        if ok then return dead == true end
+    end
+    local ped = PlayerPedId()
+    return IsEntityDead(ped) or IsPedFatallyInjured(ped)
+end
+
+--- Ambulance de service (statebag popEmsService posé par le serveur) la plus proche de coords
+--- (à moins de maxDist m), ou nil.
 function Ems.NearestAmbulance(coords, maxDist)
     local best, bestDist = nil, maxDist
     for _, veh in ipairs(GetGamePool('CVehicle')) do
-        if VEHICLE_HASHES[GetEntityModel(veh)] then
+        if VEHICLE_HASHES[GetEntityModel(veh)] and Entity(veh).state.popEmsService == true then
             local d = #(coords - GetEntityCoords(veh))
             if d <= bestDist then best, bestDist = veh, d end
         end
@@ -170,10 +182,12 @@ local function setLocalDuty(state, stationIndex)
 end
 
 local function requestDuty(stationIndex, state)
-    local ok, data = Ems.Request('pop_ems:setDuty', stationIndex, state)
-    if not ok then return Ems.NotifyError(data) end
+    local ok, data, list = Ems.Request('pop_ems:setDuty', stationIndex, state)
+    if not ok then return Ems.NotifyError(data, list) end
     local newState = data == true
     setLocalDuty(newState, stationIndex)
+    -- 3e retour : appels en cours (même format que pop_ems:client:calls) -> bipeur.
+    if newState and Ems.SetCalls then Ems.SetCalls(type(list) == 'table' and list or {}) end
     Bridge.Notify(L(newState and 'duty_on' or 'duty_off'), newState and 'success' or 'info')
 end
 
@@ -188,8 +202,8 @@ end)
 ------------------------------------------------------------------------
 
 local function takeVehicle(stationIndex, vehicleIndex)
-    local ok, netId = Ems.Request('pop_ems:spawnVehicle', stationIndex, vehicleIndex)
-    if not ok then return Ems.NotifyError(netId) end
+    local ok, netId, extra = Ems.Request('pop_ems:spawnVehicle', stationIndex, vehicleIndex)
+    if not ok then return Ems.NotifyError(netId, extra) end
     local timeout = GetGameTimer() + 3000
     while not NetworkDoesEntityExistWithNetworkId(netId) and GetGameTimer() < timeout do Wait(50) end
     if NetworkDoesEntityExistWithNetworkId(netId) then
@@ -200,8 +214,8 @@ local function takeVehicle(stationIndex, vehicleIndex)
 end
 
 local function returnVehicle()
-    local ok, data = Ems.Request('pop_ems:returnVehicle')
-    if not ok then return Ems.NotifyError(data) end
+    local ok, data, extra = Ems.Request('pop_ems:returnVehicle')
+    if not ok then return Ems.NotifyError(data, extra) end
     Bridge.Notify(L('vehicle_returned'), 'success')
 end
 

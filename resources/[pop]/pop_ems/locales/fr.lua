@@ -72,6 +72,7 @@ Locales['fr'] = {
     patient_bleeding      = "Arrête d'abord le saignement.",
     patient_busy          = 'Le patient est déjà pris en charge.',
     patient_self          = 'Tu ne peux pas te soigner toi-même ici.',
+    patient_healthy       = "Le patient n'a pas besoin de soins.",
     no_patient            = 'Aucun patient à admettre.',
     patient_loaded        = 'Patient installé.',
     patient_unloaded      = 'Patient sorti.',

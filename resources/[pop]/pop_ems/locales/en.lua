@@ -72,6 +72,7 @@ Locales['en'] = {
     patient_bleeding      = 'Stop the bleeding first.',
     patient_busy          = 'The patient is already being treated.',
     patient_self          = "You can't treat yourself here.",
+    patient_healthy       = 'The patient does not need care.',
     no_patient            = 'No patient to admit.',
     patient_loaded        = 'Patient loaded.',
     patient_unloaded      = 'Patient taken out.',

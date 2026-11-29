@@ -13,12 +13,12 @@
 --             mine = false },        -- true : call_status_mine
 --       },
 --       acceptKey = 'Y',             -- touche affichée avec call_accept_key (s'il y a un appel en attente)
---       ring  = true,                -- un nouvel appel vient d'arriver (la NUI reconnaît aussi les nouveaux id)
---       sound = true,                -- Config.Sounds.enabled : la NUI joue le bip court
+--       sound = true,               -- Config.Sounds.enabled : la NUI joue le bip court
 --       volume = 0.3,                -- Config.Sounds.volume (0..1)
 --   } })
 --   Un seul appel affiché (le plus récent en attente), compteur "+N" (pager_more) pour les autres ;
---   à un nouvel appel : bip + vibration, déplié 8 s puis réduit tant qu'il reste des appels.
+--   à un nouvel appel (id inconnu de la NUI) : bip + vibration, déplié 8 s puis réduit tant qu'un
+--   appel est en attente ; caché s'il n'y a aucun appel 'pending'.
 --   Envoyé à chaque changement de liste, puis toutes les secondes (distance, âge) tant qu'il y a des appels.
 --   Textes : call_title, pager_call, pager_more, call_distance, call_age, call_age_now,
 --            call_status_pending / call_status_taken / call_status_mine, call_accept_key.
@@ -58,7 +58,7 @@ local function addBlip(call)
     blips[call.id] = blip
 end
 
-local function sendPager(ring)
+local function sendPager()
     local sounds = Config.Sounds or {}
     local pos = GetEntityCoords(PlayerPedId())
     local now = GetCloudTimeAsInt()
@@ -77,7 +77,6 @@ local function sendPager(ring)
     SendNUIMessage({ action = 'pager', data = {
         calls = out,
         acceptKey = Config.AcceptCallKey,
-        ring = ring == true,
         sound = sounds.enabled ~= false,
         volume = tonumber(sounds.volume) or 0.3,
     } })
@@ -89,7 +88,7 @@ local function startDisplay()
     CreateThread(function()
         while Ems.onDuty and #calls > 0 do
             Wait(1000)
-            if Ems.onDuty and #calls > 0 then sendPager(false) end
+            if Ems.onDuty and #calls > 0 then sendPager() end
         end
         displayRunning = false
     end)
@@ -98,19 +97,23 @@ end
 local function clearAll()
     for id in pairs(blips) do removeBlip(id) end
     calls, streets = {}, {}
-    sendPager(false)
+    sendPager()
 end
 
-RegisterNetEvent('pop_ems:client:calls', function(list, newId)
+--- Remplace la liste locale (event serveur ou 3e retour de la prise de service) : blips + bipeur.
+function Ems.SetCalls(list)
     if not Ems.onDuty then return end
     if type(list) ~= 'table' then list = {} end
 
-    local present = {}
+    local valid, present = {}, {}
     for _, c in ipairs(list) do
-        c.coords = vec3(c.coords.x, c.coords.y, c.coords.z)
-        present[c.id] = true
-        if not blips[c.id] then addBlip(c) end
-        SetBlipRoute(blips[c.id], c.mine == true)
+        if type(c) == 'table' and c.id and (type(c.coords) == 'vector3' or type(c.coords) == 'table') then
+            c.coords = vec3(c.coords.x, c.coords.y, c.coords.z)
+            valid[#valid + 1] = c
+            present[c.id] = true
+            if not blips[c.id] then addBlip(c) end
+            SetBlipRoute(blips[c.id], c.mine == true)
+        end
     end
     for id in pairs(blips) do
         if not present[id] then
@@ -118,17 +121,15 @@ RegisterNetEvent('pop_ems:client:calls', function(list, newId)
             streets[id] = nil
         end
     end
-    calls = list
+    calls = valid
 
-    local ring = false
-    if newId then
-        for _, c in ipairs(list) do
-            if c.id == newId then ring = true break end
-        end
-    end
-
-    sendPager(ring)
+    sendPager()
     if #calls > 0 then startDisplay() end
+end
+
+-- newId n'est plus utile ici : la NUI reconnaît elle-même les nouveaux appels (bip une seule fois).
+RegisterNetEvent('pop_ems:client:calls', function(list)
+    Ems.SetCalls(list)
 end)
 
 -- Prendre le plus récent appel en attente.
@@ -140,8 +141,8 @@ RegisterCommand('pop_ems_accept', function()
     end
     if not target then return Bridge.Notify(L('call_none'), 'info') end
     CreateThread(function()
-        local ok, data = Ems.Request('pop_ems:acceptCall', target.id)
-        if not ok then return Ems.NotifyError(data) end
+        local ok, data, extra = Ems.Request('pop_ems:acceptCall', target.id)
+        if not ok then return Ems.NotifyError(data, extra) end
         SetNewWaypoint(target.coords.x, target.coords.y)
         Bridge.Notify(L('call_taken_you', target.id), 'success')
     end)

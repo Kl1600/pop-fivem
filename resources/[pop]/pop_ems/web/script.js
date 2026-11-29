@@ -95,24 +95,22 @@
     lastPager = data;
     var calls = (Array.isArray(data.calls) ? data.calls : []).filter(Boolean);
 
-    if (!calls.length) {
-      clearTimeout(pagerTimer);
-      seen = {};
-      if (!isHidden(pagerEl)) fade(pagerEl, false);
-      return;
-    }
-
-    // Un seul appel affiché : le plus récent en attente, sinon le plus récent.
+    // Un seul appel affiché : le plus récent en attente.
     var shown = null, isNew = false, current = {};
     calls.forEach(function (c) {
       if (!shown && c.status === 'pending') shown = c;
       current[c.id] = true;
       if (!seen[c.id]) isNew = true;
     });
-    shown = shown || calls[0];
     seen = current;
 
-    var hasPending = shown.status === 'pending';
+    // Aucun appel en attente : bipeur caché (pas de mode réduit).
+    if (!shown) {
+      clearTimeout(pagerTimer);
+      if (!isHidden(pagerEl)) fade(pagerEl, false);
+      return;
+    }
+
     var more = calls.length - 1;
     var mine = !!(shown.mine || shown.status === 'mine');
 
@@ -125,7 +123,7 @@
     status.textContent = statusText(shown);
     status.classList.toggle('is-mine', mine);
     $('pagerKey').textContent = data.acceptKey || 'Y';
-    $('pagerKeyRow').hidden = !hasPending;
+    $('pagerKeyRow').hidden = false;
 
     var wasHidden = isHidden(pagerEl);
     if (wasHidden) fade(pagerEl, true);
@@ -178,11 +176,6 @@
     clearTimeout(diagTimer);
     diagTimer = setTimeout(hideDiag, Number(d.duration) > 0 ? Number(d.duration) : DIAG_MS);
   }
-
-  // Échap : le kit envoie déjà 'close' au Lua ; on masque la carte.
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') hideDiag();
-  });
 
   /* ---------------- Messages Lua ---------------- */
 
