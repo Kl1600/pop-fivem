@@ -161,27 +161,30 @@ function Doorlock.IsAdmin(src)
     for _, ace in ipairs(Config.AcePermissions or {}) do
         if IsPlayerAceAllowed(src, ace) then return true end
     end
-    -- ESX direct : groupe du joueur (getGroup). À passer par le bridge au moment du multi-framework.
-    local xPlayer = ESX and ESX.GetPlayerFromId(src)
-    if xPlayer and Config.AdminGroups[xPlayer.getGroup()] then
-        return true
-    end
-    return false
+    -- Framework admin group or ACE pop.admin, via the bridge. (Groupe admin du framework ou ACE pop.admin.)
+    return Bridge.IsAdmin(src)
 end
 
 ------------------------------------------------------------------------
 -- Contrôle d'accès (serveur autoritaire)
 ------------------------------------------------------------------------
--- pop_inventory direct : objets avec leur métadonnée `meta` (clé 'cle' + meta.doorgroup).
+-- Key item with metadata doorgroup == keyId. (Objet clé avec la métadonnée doorgroup.)
+-- pop_inventory: its own export keeps the metadata per item (`meta`), the bridge list merges stacks.
+-- Other inventories: Bridge.GetItems (metadata).
 local function hasDoorKey(src, keyId)
-    local ok, items = pcall(function()
-        return exports.pop_inventory:GetPlayerItems(src, Config.KeyItem)
-    end)
-    if not ok or type(items) ~= 'table' then return false end
-    for _, item in ipairs(items) do
-        if item.meta and item.meta.doorgroup == keyId then
-            return true
+    if GetResourceState('pop_inventory') == 'started' then
+        local ok, items = pcall(function()
+            return exports.pop_inventory:GetPlayerItems(src, Config.KeyItem)
+        end)
+        if ok and type(items) == 'table' then
+            for _, item in ipairs(items) do
+                if item.meta and item.meta.doorgroup == keyId then return true end
+            end
+            return false
         end
+    end
+    for _, stack in ipairs(Bridge.GetItems(src, Config.KeyItem)) do
+        if stack.metadata and stack.metadata.doorgroup == keyId then return true end
     end
     return false
 end
@@ -197,8 +200,7 @@ function Doorlock.PlayerHasAccess(src, doorId)
 
     -- 2) Item simple (legacy, via getItemCount)
     if d.item and d.item ~= '' then
-        local ok, count = pcall(function() return exports.pop_inventory:getItemCount(src, d.item) end)
-        return ok and (tonumber(count) or 0) > 0
+        return Bridge.GetItemCount(src, d.item) > 0
     end
 
     -- 3) Jobs

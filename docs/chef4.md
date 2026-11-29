@@ -28,6 +28,7 @@ Les 13 scripts du lot sont au gabarit (luacheck 0/0 sur 141 fichiers, luac5.4 et
 - pop_v3dui : gabarit (config.lua, client/main.lua, README), exports Create/Remove/Update/UpdateCoords/ClearAll inchangés.
 
 ## Chantier 5 langues + tous serveurs
+- pop_doorlock (29/11) : 5 langues (Doorbuilder complet, options de ciblage, notifications), RTL, ox_target facultatif (repli Bridge.Target), admin via Bridge.IsAdmin (l'ancien test ESX ne marchait pas), clés via Bridge (pop_inventory sous pcall), install/ (objet cle + image), README en+fr, version 1.0.0. Options renommées pop_doorlock_lock/unlock. Limite : clés de groupe impossibles sur ESX sans inventaire à métadonnées.
 - pop_emotes (29/11) : 5 langues (menu F5 : titre, recherche, catégories, bouton d'arrêt, messages), RTL, noms des emotes non traduits (données), aucune emote supprimée, repli Config.Languages gardé pour le chargement, bridge à jour, README en+fr, version 1.0.0.
 - pop_bennys (29/11) : 5 langues (tout le menu NUI, RTL : menu à gauche en arabe), pop_inventory et pop_v3dui facultatifs (repli : nom depuis config, aide native), install/ (objets + 9 images), README en+fr, version 1.0.0. Textes français identiques à avant. Sécurité inchangée.
 - pop_enterprisegarage (29/11) : 5 langues (menu NUI, RTL), plus aucun appel ESX (natives FiveM pour spawn/propriétés/suppression), clés via Bridge (Config.KeyItem, removeItemById pop_inventory gardé sous pcall), pop_vehiclepersistence facultatif, install/sql.sql, README en+fr, version 1.0.0. Pour le Chef 1 : ajouter au bridge un retrait d'objet par métadonnée.

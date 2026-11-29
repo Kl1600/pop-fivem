@@ -41,8 +41,13 @@ end
 -- Le joueur a-t-il accès à cette porte ? (affichage local ; le serveur revérifie)
 local function hasAccess(d)
     if d.item and d.item ~= '' and d.item ~= false then
-        local ok, count = pcall(function() return exports.pop_inventory:getItemCount(d.item) end)
-        return ok and (tonumber(count) or 0) > 0, true
+        -- Display only (the server checks again). (Affichage seulement, le serveur revérifie.)
+        local has = Bridge.HasItem(d.item, 1)
+        if has == nil and GetResourceState('pop_inventory') == 'started' then
+            local ok, count = pcall(function() return exports.pop_inventory:getItemCount(d.item) end)
+            has = ok and (tonumber(count) or 0) > 0
+        end
+        return has ~= false, true
     end
     local jobs = d.jobs
     if jobs == false or jobs == nil then return true, false end
@@ -115,8 +120,10 @@ RegisterNetEvent('pop_doorlock:denied', function()
 end)
 
 ------------------------------------------------------------------------
--- ALT CLICK : verrouiller (rouge) / déverrouiller (vert)
--- ox_target direct : les couleurs d'icône (iconColor) ne passent pas par le bridge.
+-- Interaction : verrouiller (rouge) / déverrouiller (vert)
+-- With ox_target: direct call so the icon colours (iconColor) are kept.
+-- Otherwise: Bridge.Target (qb-target or E key prompt).
+-- (Avec ox_target : appel direct pour garder les couleurs ; sinon Bridge.Target.)
 ------------------------------------------------------------------------
 
 -- Porte la plus proche de l'entité visée
@@ -148,7 +155,7 @@ end
 
 local doorTargetOptions = {
     {   -- VERROUILLER (rouge) : visible seulement si la porte est ouverte
-        name        = 'tabdoor_lock',
+        name        = 'pop_doorlock_lock',
         icon        = 'fa-solid fa-lock',
         iconColor   = '#ff4d4d',
         label       = L('target_lock'),
@@ -164,7 +171,7 @@ local doorTargetOptions = {
         end,
     },
     {   -- DÉVERROUILLER (vert) : visible seulement si la porte est verrouillée
-        name        = 'tabdoor_unlock',
+        name        = 'pop_doorlock_unlock',
         icon        = 'fa-solid fa-lock-open',
         iconColor   = '#4dff88',
         label       = L('target_unlock'),
@@ -189,5 +196,19 @@ ensureTargetModel = function(model, distance)
     if distance and distance > 2.5 then
         for _, opt in ipairs(doorTargetOptions) do opt.distance = distance end
     end
-    exports.ox_target:addModel(model, doorTargetOptions)
+    if GetResourceState('ox_target') == 'started' then
+        exports.ox_target:addModel(model, doorTargetOptions)
+        return
+    end
+    local opts = {}
+    for i, o in ipairs(doorTargetOptions) do
+        opts[i] = {
+            label = o.label,
+            icon = o.icon,
+            distance = o.distance,
+            canInteract = o.canInteract,
+            onSelect = function(entity) o.onSelect({ entity = entity }) end,
+        }
+    end
+    Bridge.Target.AddModel(model, opts)
 end

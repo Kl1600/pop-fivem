@@ -8,7 +8,7 @@ local function HasKey(g)
     return g.key ~= false and g.key ~= nil and g.key ~= ''
 end
 
--- Ouverture (admin only) — déclenchée par pop_admin
+-- Ouverture (admin only), déclenchée par pop_admin
 RegisterNetEvent('pop_doorlock:builder:request', function()
     local src = source
     if not Doorlock.IsAdmin(src) then
@@ -219,7 +219,7 @@ RegisterNetEvent('pop_doorlock:builder:regenkey', function(gid)
     TriggerClientEvent('pop_doorlock:keyResult', src, g.label, true)
 end)
 
--- Donner la clé d'un groupe à l'admin (item 'cle' + meta), pop_inventory direct (métadonnée)
+-- Donner la clé d'un groupe à l'admin (item 'cle' + meta)
 RegisterNetEvent('pop_doorlock:builder:givekey', function(gid)
     local src = source
     if not Doorlock.IsAdmin(src) then return end
@@ -235,10 +235,9 @@ RegisterNetEvent('pop_doorlock:builder:givekey', function(gid)
         label       = g.label,
         description = L('key_description', g.label or g.key),
     }
-    local ok, result = pcall(function()
-        return exports.pop_inventory:GiveItem(src, Config.KeyItem, 1, meta)
-    end)
-    TriggerClientEvent('pop_doorlock:keyResult', src, (ok and result == true) and g.label or false)
+    -- Bridge.AddItem (pop_inventory, ox, qb...) keeps the metadata. (Garde la métadonnée.)
+    local given = Bridge.AddItem(src, Config.KeyItem, 1, meta)
+    TriggerClientEvent('pop_doorlock:keyResult', src, given and g.label or false)
 end)
 
 -- Supprimer / désactiver un groupe entier

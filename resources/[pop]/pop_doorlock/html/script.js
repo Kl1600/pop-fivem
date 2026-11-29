@@ -24,6 +24,27 @@ const detailDoorTotal  = document.getElementById('detailDoorTotal');
 const RESOURCE = 'pop_doorlock';
 let currentGid = null;
 
+/* ---------- LANGUE (table envoyée par Lua : GetLocaleTable) ---------- */
+let locale = {};
+function t(key, ...args) {
+    let text = typeof locale[key] === 'string' ? locale[key] : key;
+    args.forEach((a) => { text = text.replace(/%[sd]/, String(a)); });
+    return text;
+}
+function applyLocale(table) {
+    if (table) locale = table;
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+}
+function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+}
+
 function post(name, data) {
     return fetch(`https://${RESOURCE}/${name}`, {
         method: 'POST',
@@ -47,12 +68,12 @@ function renderHub(groups) {
     groupList.innerHTML = '';
 
     if (groups.length === 0) {
-        groupList.innerHTML = '<div class="empty">Aucun groupe.</div>';
+        groupList.appendChild(el('div', 'empty', t('ui_no_group')));
     } else {
         groups.forEach((g) => {
             const li = document.createElement('li');
             li.style.cursor = 'pointer';
-            li.title = 'Cliquer pour configurer ce groupe';
+            li.title = t('ui_click_configure');
             li.onclick = () => post('openDetail', { gid: g.gid });
 
             const id = document.createElement('span');
@@ -62,10 +83,10 @@ function renderHub(groups) {
 
             const meta = document.createElement('div');
             meta.className = 'li-meta';
-            const access = g.hasKey ? '🔑 clé' : (g.source === 'config' ? 'job' : '—');
+            const access = g.hasKey ? t('ui_access_key') : (g.source === 'config' ? t('ui_access_job') : t('ui_access_none'));
             const origin = g.source === 'config' ? 'config.lua' : 'doorbuilder';
-            meta.innerHTML = `<div class="li-name">${g.label || ('Groupe ' + g.gid)}</div>
-                <div class="li-sub">${g.count} porte(s) · ${access} · ${origin}</div>`;
+            meta.appendChild(el('div', 'li-name', g.label || ('#' + g.gid)));
+            meta.appendChild(el('div', 'li-sub', `${t('ui_doors_count', g.count)} · ${access} · ${origin}`));
             li.appendChild(meta);
 
             const actions = document.createElement('div');
@@ -75,7 +96,7 @@ function renderHub(groups) {
                 const giveBtn = document.createElement('button');
                 giveBtn.className = 'mini key';
                 giveBtn.textContent = '🔑';
-                giveBtn.title = 'Recevoir la clé de ce groupe';
+                giveBtn.title = t('ui_receive_key_title');
                 giveBtn.onclick = (e) => { e.stopPropagation(); post('giveKey', { gid: g.gid }); };
                 actions.appendChild(giveBtn);
             }
@@ -83,11 +104,11 @@ function renderHub(groups) {
             const del = document.createElement('button');
             del.className = 'mini danger';
             del.textContent = '🗑';
-            del.title = g.source === 'config' ? 'Désactiver ce groupe (config.lua)' : 'Supprimer ce groupe';
+            del.title = g.source === 'config' ? t('ui_disable_title') : t('ui_delete_title');
             del.onclick = (e) => {
                 e.stopPropagation();
-                const verb = g.source === 'config' ? 'Désactiver' : 'Supprimer';
-                if (confirm(`${verb} le groupe "${g.label}" (${g.count} porte(s)) ?`)) {
+                const question = g.source === 'config' ? 'ui_confirm_disable' : 'ui_confirm_delete';
+                if (confirm(t(question, g.label, g.count))) {
                     post('deleteGroup', { gid: g.gid });
                 }
             };
@@ -134,45 +155,45 @@ function saveForm() {
     hideAll();
 }
 
-/* ---------- DÉTAIL / CONFIG D'UN GROUPE ---------- */
+/* ---------- DETAIL / CONFIG D'UN GROUPE ---------- */
 function renderDetail(detail) {
     if (!detail) { return; }
     currentGid = detail.gid;
 
-    detailTitle.textContent = `#${detail.gid} — ${detail.label}`;
+    detailTitle.textContent = `#${detail.gid} · ${detail.label}`;
     detailLabel.value = detail.label;
     detailDistance.value = detail.distance;
     detailLocked.checked = !!detail.locked;
 
     keyActions.innerHTML = '';
     if (detail.hasKey) {
-        keyStatus.textContent = 'ACTIVE';
+        keyStatus.textContent = t('ui_key_active');
         keyStatus.className = 'li-tag adm';
 
         const give = document.createElement('button');
         give.className = 'key';
-        give.textContent = '🔑 Recevoir la clé';
+        give.textContent = t('ui_receive_key');
         give.onclick = () => post('giveKey', { gid: currentGid });
         keyActions.appendChild(give);
 
         const regen = document.createElement('button');
         regen.className = 'danger';
-        regen.textContent = '♻ Régénérer la clé';
-        regen.title = 'Génère une nouvelle clé : les anciennes ne fonctionneront plus';
+        regen.textContent = t('ui_regen_key');
+        regen.title = t('ui_regen_title');
         regen.onclick = () => {
-            if (confirm('Régénérer la clé ? Toutes les clés déjà distribuées pour ce groupe arrêteront de fonctionner.')) {
+            if (confirm(t('ui_confirm_regen'))) {
                 post('regenKey', { gid: currentGid });
             }
         };
         keyActions.appendChild(regen);
     } else {
-        keyStatus.textContent = detail.source === 'config' ? 'JOB' : 'AUCUNE';
+        keyStatus.textContent = detail.source === 'config' ? t('ui_key_job') : t('ui_key_none');
         keyStatus.className = 'li-tag';
 
         const assign = document.createElement('button');
         assign.className = 'primary';
-        assign.textContent = '+ Attribuer une clé à ce groupe';
-        assign.title = 'Remplace la condition de job par une clé unique';
+        assign.textContent = t('ui_assign_key');
+        assign.title = t('ui_assign_title');
         assign.onclick = () => post('assignKey', { gid: currentGid });
         keyActions.appendChild(assign);
     }
@@ -189,8 +210,8 @@ function renderDetail(detail) {
 
         const meta = document.createElement('div');
         meta.className = 'li-meta';
-        meta.innerHTML = `<div class="li-name">${d.model}</div>
-            <div class="li-sub">${d.state ? 'Verrouillée' : 'Déverrouillée'}</div>`;
+        meta.appendChild(el('div', 'li-name', String(d.model)));
+        meta.appendChild(el('div', 'li-sub', d.state ? t('ui_locked') : t('ui_unlocked')));
         li.appendChild(meta);
 
         const actions = document.createElement('div');
@@ -198,9 +219,9 @@ function renderDetail(detail) {
         const del = document.createElement('button');
         del.className = 'mini danger';
         del.textContent = '🗑';
-        del.title = 'Retirer cette porte du groupe';
+        del.title = t('ui_remove_door_title');
         del.onclick = () => {
-            if (confirm('Retirer cette porte du groupe ?')) {
+            if (confirm(t('ui_confirm_remove_door'))) {
                 post('removeDoor', { gid: currentGid, doorId: d.doorId });
             }
         };
@@ -229,7 +250,9 @@ function saveDetail() {
 /* ---------- MESSAGES NUI ---------- */
 window.addEventListener('message', (e) => {
     const msg = e.data || {};
-    if (msg.action === 'hub') renderHub(msg.groups);
+    if (msg.locale) applyLocale(msg.locale);
+    if (msg.action === 'locale') applyLocale(msg.data);
+    else if (msg.action === 'hub') renderHub(msg.groups);
     else if (msg.action === 'form') showForm(msg.count);
     else if (msg.action === 'detail') renderDetail(msg.detail);
 });
@@ -244,7 +267,7 @@ document.getElementById('backToHub').onclick   = () => post('backToHub');
 document.getElementById('saveDetail').onclick  = saveDetail;
 document.getElementById('deleteFromDetail').onclick = () => {
     if (!currentGid) return;
-    if (confirm('Supprimer (ou désactiver) ce groupe entier et toutes ses portes ?')) {
+    if (confirm(t('ui_confirm_delete_all'))) {
         post('deleteGroup', { gid: currentGid });
     }
 };

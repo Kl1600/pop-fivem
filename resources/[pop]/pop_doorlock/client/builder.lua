@@ -73,7 +73,7 @@ end
 local function openHub()
     Callback.Trigger('pop_doorlock:getGroups', function(groups)
         SetNuiFocus(true, true)
-        SendNUIMessage({ action = 'hub', groups = groups })
+        SendNUIMessage({ action = 'hub', groups = groups, locale = GetLocaleTable() })
     end)
 end
 
@@ -91,7 +91,7 @@ local function openDetail(gid)
         end
         currentDetailGid = gid
         SetNuiFocus(true, true)
-        SendNUIMessage({ action = 'detail', detail = detail })
+        SendNUIMessage({ action = 'detail', detail = detail, locale = GetLocaleTable() })
     end, gid)
 end
 
@@ -110,7 +110,7 @@ local function openForm()
     end
     formOpen = true
     SetNuiFocus(true, true)
-    SendNUIMessage({ action = 'form', count = countSelected() })
+    SendNUIMessage({ action = 'form', count = countSelected(), locale = GetLocaleTable() })
 end
 
 local function stopSelection()

@@ -4,12 +4,7 @@ lua54 'yes'
 
 name 'pop_doorlock'
 author 'KL'
-version '1.1.0'
-description 'POP Doorlock - doorlock + doorbuilder (clé item) pour ESX'
-
-dependencies {
-    'es_extended'
-}
+description 'POP Doorlock: lockable doors + Doorbuilder (metadata key), ESX / QBCore / Qbox / standalone, 5 languages'
 
 ui_page 'html/index.html'
 
@@ -43,3 +38,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

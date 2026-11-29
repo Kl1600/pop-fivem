@@ -1,14 +1,14 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (do not remove). (Réglages communs POP.)
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
+Config.Locale = 'fr'          -- 'fr' | 'en' | 'es' | 'de' | 'ar'
 Config.Debug = false
-Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
-Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
-Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
+Config.Framework = 'auto'     -- 'auto' | 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto'     -- 'auto' | 'pop_inventory' | 'ox_inventory' | 'qb-inventory' | ...
+Config.Target    = 'auto'     -- 'auto' | 'ox_target' | 'qb-target' | 'prompt' (E key)
+Config.Notify    = 'auto'     -- pop_notify if running (s'il est lancé)
 Config.AccentColor = '#ffffff'
 Config.CashItem = 'cash'
 Config.Keys = {
@@ -18,38 +18,36 @@ Config.Keys = {
 Config.CallbackRateLimit = 10
 
 ------------------------------------------------------------------------
--- pop_doorlock (doorlock + Doorbuilder). Textes : locales/fr.lua
+-- pop_doorlock (doors + Doorbuilder). Texts: locales/*.lua
 ------------------------------------------------------------------------
 
--- =====================================================================
---  DOORBUILDER / ADMIN
---  Le menu s'ouvre depuis pop_admin (onglet "Portes") -> aucune commande.
--- =====================================================================
+-- Doorbuilder (admins) is opened from pop_admin ("Doors" tab) or by the event
+-- pop_doorlock:builder:request. No command. (Ouvert depuis pop_admin, onglet « Portes ».)
 
--- UN SEUL item clé pour toutes les portes (le groupe ouvert est dans meta.doorgroup).
--- Doit correspondre à l'item défini dans pop_inventory/config.lua (Config.Items.cle).
+-- ONE key item for every door; the opened group is stored in metadata.doorgroup.
+-- Doorbuilder keys need an inventory with metadata (pop_inventory, ox_inventory, qb-inventory...).
+-- (Un seul objet clé pour toutes les portes ; le groupe est dans la métadonnée doorgroup.)
 Config.KeyItem = 'cle'
 
--- Permissions admin (même logique que pop_admin)
-Config.AdminGroups = {									-- Groupes ESX autorisés
-	['owner']      = true,
-	['superadmin'] = true,
-	['admin']      = true,
-	['mod']        = false,
-}
-Config.AcePermissions = { 'group.admin' }				-- ACE autorisées
-Config.AdminIdentifiers = { }							-- ex: { 'license:xxxxx' } accès forcé
+-- Admin rights (same logic as pop_admin): pop_admin if running, otherwise these lists,
+-- otherwise the framework admin group or ACE pop.admin (bridge).
+-- (Droits admin : pop_admin s'il tourne, sinon ces listes, sinon groupe admin du framework / ACE pop.admin.)
+Config.AcePermissions = { 'group.admin' }               -- allowed ACEs (ACE autorisées)
+Config.AdminIdentifiers = { }                           -- e.g. { 'license:xxxxx' } forced access
 
--- Touches du mode builder (index des controls FiveM)
+-- Builder mode keys (FiveM control indexes). (Touches du mode builder.)
 Config.Builder = {
-	SelectKey  = 38,									-- E    : sélectionner / désélectionner la porte visée
-	ValidateKey = 191,									-- ENTER: valider et ouvrir le menu d'attribution de clé
-	CancelKey  = 73,									-- X    : annuler le mode builder
-	RayDistance = 12.0,									-- portée du raycast (mètres)
-	MarkerColor = { r = 235, g = 235, b = 235 },		-- couleur marqueur porte visée (neutre, comme le thème admin)
-	SelectedColor = { r = 120, g = 200, b = 160 },		-- couleur marqueur porte sélectionnée (vert accent admin)
+	SelectKey  = 38,									-- E    : select / unselect the aimed door
+	ValidateKey = 191,									-- ENTER: confirm and open the key form
+	CancelKey  = 73,									-- X    : cancel builder mode
+	RayDistance = 12.0,									-- raycast range (meters)
+	MarkerColor = { r = 235, g = 235, b = 235 },		-- aimed door marker
+	SelectedColor = { r = 120, g = 200, b = 160 },		-- selected door marker
 }
 
+-- Static doors. Access priority: Key (metadata key, filled by the Doorbuilder) > Item (simple item) > Jobs.
+-- Jobs: false = everyone | true = nobody | 'police' or { 'police', 'ambulance' }
+-- (Portes statiques. Priorité d'accès : Key > Item > Jobs.)
 Config.Doors = {
 	--[[
 	{

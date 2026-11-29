@@ -222,3 +222,8 @@ button.key:hover { background: rgba(210, 180, 80, 0.22); border-color: rgba(210,
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* RTL (arabe) : police de secours lisible et interrupteur inversé. Le reste suit dir="rtl" (flex). */
+html[dir=rtl], html[dir=rtl] body { font-family: 'TT Firs Neue Trl', 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif; }
+html[dir=rtl] .switch input[type=checkbox]::after { left: auto; right: 1px; }
+html[dir=rtl] .switch input[type=checkbox]:checked::after { transform: translateX(-15px); }
