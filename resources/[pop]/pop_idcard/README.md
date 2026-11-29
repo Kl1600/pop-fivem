@@ -1,7 +1,7 @@
 # pop_idcard
 
-**EN** — ID card (US / Mexico) with the holder's photo. Works with ESX, QBCore, Qbox and standalone. 5 languages: fr, en, es, de, ar (RTL).
-**FR** — Carte d'identité (US / Mexique) avec la photo du titulaire. Compatible ESX, QBCore, Qbox et standalone. 5 langues : fr, en, es, de, ar (RTL).
+**EN**: ID card (US / Mexico) with the holder's photo. Works with ESX, QBCore, Qbox and standalone. 5 languages: fr, en, es, de, ar (RTL).
+**FR**: Carte d'identité (US / Mexique) avec la photo du titulaire. Compatible ESX, QBCore, Qbox et standalone. 5 langues : fr, en, es, de, ar (RTL).
 
 ## Installation (3 steps / 3 étapes)
 1. **EN** Drop `pop_idcard` in `resources/` and add `ensure pop_idcard` to `server.cfg` (after your framework and inventory).
@@ -23,7 +23,7 @@ Dependencies / dépendances : none. Optional: `pop_inventory` (wallet container)
 | `Config.GiveCommand` | `'giveidcard'` | Admin command | Commande admin |
 
 ## Command / commande
-`/giveidcard [id]` — admin only (ACE `pop.admin` or framework admin group), also from the server console.
+`/giveidcard [id]`: admin only (ACE `pop.admin` or framework admin group), also from the server console.
 
 ## Events / évènements
 | Event | Side | EN | FR |
@@ -35,4 +35,4 @@ Dependencies / dépendances : none. Optional: `pop_inventory` (wallet container)
 Item metadata: `firstname`, `lastname`, `sex`, `identifier`, `cardType` (`us`/`mx`), `description`.
 
 ## Credits
-Author: KL — POP.
+Author: KL: POP.

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pop_vehicleshop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <section class="panel glass" id="panel" hidden>
+    <header class="head">
+      <h1 class="shop-name" id="shopName"></h1>
+      <button class="close" id="btnClose" type="button" data-i18n-title="close"></button>
+    </header>
+
+    <div class="section balance">
+      <div>
+        <span class="label" data-i18n="ui_cash"></span>
+        <span class="value" id="balCash"></span>
+      </div>
+      <div>
+        <span class="label" data-i18n="ui_card"></span>
+        <span class="value" id="balBank"></span>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+
+    <div class="list-wrap">
+      <span class="label" data-i18n="ui_vehicles"></span>
+      <ul class="list" id="list"></ul>
+      <p class="empty" id="empty" data-i18n="ui_empty" hidden></p>
+    </div>
+
+    <div class="section detail" id="detail">
+      <div class="row">
+        <span class="v-name" id="vName"></span>
+        <span class="label loading" id="loading" data-i18n="ui_loading" hidden></span>
+      </div>
+      <div class="row">
+        <span class="label" data-i18n="ui_price"></span>
+        <span class="value" id="vPrice"></span>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="label" data-i18n="ui_speed"></span>
+          <span id="sSpeed"></span>
+          <span class="bar"><i id="bSpeed"></i></span>
+        </div>
+        <div class="stat">
+          <span class="label" data-i18n="ui_acceleration"></span>
+          <span></span>
+          <span class="bar"><i id="bAccel"></i></span>
+        </div>
+        <div class="stat">
+          <span class="label" data-i18n="ui_braking"></span>
+          <span></span>
+          <span class="bar"><i id="bBrake"></i></span>
+        </div>
+        <div class="row">
+          <span class="label" data-i18n="ui_seats"></span>
+          <span id="sSeats"></span>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="row">
+          <span class="label" data-i18n="ui_color"></span>
+          <span id="colorName"></span>
+        </div>
+        <div class="swatches" id="colors"></div>
+      </div>
+
+      <div class="group">
+        <span class="label" data-i18n="ui_payment"></span>
+        <div class="seg" id="payment">
+          <button type="button" data-pay="cash" data-i18n="ui_cash"></button>
+          <button type="button" data-pay="bank" data-i18n="ui_card"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="btnTest" type="button" data-i18n="ui_test"></button>
+      <button class="btn btn-primary" id="btnBuy" type="button"></button>
+    </div>
+    <p class="warn" id="noMoney" data-i18n="not_enough_money" hidden></p>
+
+    <footer class="foot">
+      <span data-i18n="ui_hint_rotate"></span>
+      <span class="sep" aria-hidden="true"></span>
+      <span data-i18n="ui_hint_close"></span>
+    </footer>
+  </section>
+
+  <div class="testdrive glass" id="testdrive" hidden>
+    <span class="td-time" id="tdTime"></span>
+    <span class="label" data-i18n="ui_test_hint"></span>
+  </div>
+
+  <div class="prompt glass" id="prompt" hidden>
+    <span class="key" id="promptKey"></span>
+    <span class="prompt-label" id="promptLabel"></span>
+  </div>
+
+  <!-- Barre de progression du bridge (pop:progress), style pop_notify -->
+  <div class="progress glass" id="progress" hidden>
+    <div class="row">
+      <span class="pg-label" id="pgLabel"></span>
+      <span class="pg-cancel" id="pgCancel" hidden><span class="key key-sm" id="pgKey"></span><span data-i18n="cancel"></span></span>
+    </div>
+    <span class="bar"><i id="pgFill"></i></span>
+  </div>
+
+  <!-- Notifications du bridge (pop:notify), style pop_notify -->
+  <div class="notifs" id="notifs" aria-live="polite"></div>
+
+  <!-- Facture papier après un achat -->
+  <aside class="receipt" id="receipt" hidden>
+    <header class="rc-head">
+      <span class="rc-shop" id="rcShop"></span>
+      <span class="rc-title" data-i18n="ui_receipt_title"></span>
+    </header>
+    <dl class="rc-lines">
+      <div><dt data-i18n="ui_receipt_vehicle"></dt><dd id="rcVehicle"></dd></div>
+      <div><dt data-i18n="ui_receipt_plate"></dt><dd class="mono" id="rcPlate"></dd></div>
+      <div><dt data-i18n="ui_receipt_payment"></dt><dd id="rcPayment"></dd></div>
+      <div><dt data-i18n="ui_receipt_date"></dt><dd class="mono" id="rcDate"></dd></div>
+      <div class="rc-total"><dt data-i18n="ui_receipt_price"></dt><dd class="mono" id="rcPrice"></dd></div>
+    </dl>
+    <p class="rc-keys" id="rcKeys" data-i18n="ui_receipt_keys"></p>
+  </aside>
+
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
