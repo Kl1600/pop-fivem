@@ -1,11 +1,11 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (do not remove) (réglages communs)
 ------------------------------------------------------------------------
 Config.Locale = 'fr'
 Config.Debug = false
-Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Framework = 'auto' -- 'auto' | 'esx' | 'qbcore' | 'qbox' | 'standalone'
 Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
 Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
 Config.Notify    = 'auto' -- pop_notify s'il est lancé
@@ -21,15 +21,15 @@ Config.CallbackRateLimit = 10
 -- pop_kilometrage
 ------------------------------------------------------------------------
 
--- Intervalle de verification de la distance parcourue (ms)
+-- How often the driven distance is checked, in ms (intervalle de vérification)
 Config.CheckInterval = 1000
 
--- Distance minimale (en km) parcourue avant d'envoyer une mise a jour au serveur,
--- pour eviter de spam la base de donnees.
+-- Minimum distance (km) driven before sending an update to the server,
+-- to avoid flooding the database (distance minimale avant envoi).
 Config.ServerUpdateThreshold = 0.1
 
--- Écriture groupée en base toutes les X ms
+-- Grouped database write every X ms (écriture groupée)
 Config.FlushInterval = 60000
 
--- Saut maximal accepté (km) entre deux mises à jour (anti-triche)
+-- Maximum accepted jump (km) between two updates, anti-cheat (saut maximal)
 Config.MaxStepKm = 10.0

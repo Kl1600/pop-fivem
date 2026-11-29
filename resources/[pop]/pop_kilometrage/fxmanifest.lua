@@ -4,8 +4,7 @@ lua54 'yes'
 
 name 'pop_kilometrage'
 author 'KL'
-version '1.1.0'
-description 'Suivi et sauvegarde du kilometrage des vehicules'
+description 'Vehicle mileage tracking, saved per plate'
 
 dependencies {
     'oxmysql',
@@ -33,3 +32,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

@@ -1,4 +1,4 @@
--- pop_kilometrage — client
+-- pop_kilometrage : client
 -- Calcule la distance parcourue par le vehicule conduit et la sauvegarde par plaque.
 
 local function normalPlate(plate)

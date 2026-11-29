@@ -1,4 +1,4 @@
--- pop_kilometrage — serveur
+-- pop_kilometrage : server
 -- Sauvegarde le kilometrage de chaque vehicule (par plaque) en base de donnees.
 -- Les mises a jour sont mises en tampon et ecrites en une seule requete groupee.
 
