@@ -1,4 +1,4 @@
--- pop_bennys — client : aperçu des modifications (callbacks NUI)
+-- pop_bennys, client : aperçu des modifications (callbacks NUI)
 
 RegisterNUICallback('preview_paint', function(data, cb)
     if DoesEntityExist(Bennys.vehicle) then

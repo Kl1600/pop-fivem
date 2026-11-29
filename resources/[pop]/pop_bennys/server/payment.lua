@@ -1,4 +1,4 @@
--- pop_bennys — serveur : paiement des modifications EN ITEMS.
+-- pop_bennys, serveur : paiement des modifications EN ITEMS.
 -- Le client n'envoie que les catégories modifiées { wheel = 1, body = 3, ... } :
 -- le coût (items et quantités) est recalculé ici à partir de Config.ItemCosts.
 

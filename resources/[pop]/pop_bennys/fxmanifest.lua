@@ -4,12 +4,7 @@ lua54 'yes'
 
 name 'pop_bennys'
 author 'KL'
-version '1.1.0'
-description "Custom Benny's Motor Works UI"
-
-dependencies {
-    'pop_v3dui',
-}
+description "Benny's Motor Works: vehicle customization paid with items (5 languages, any framework)"
 
 ui_page 'html/index.html'
 
@@ -45,3 +40,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '1.0.0'

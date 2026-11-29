@@ -1,4 +1,4 @@
--- pop_bennys — client : état du véhicule (sauvegarde, restauration, données NUI)
+-- pop_bennys, client : état du véhicule (sauvegarde, restauration, données NUI)
 
 Bennys = {
     nuiOpen  = false,

@@ -1,5 +1,21 @@
 'use strict';
 
+// ── Langue (table envoyée par Lua : GetLocaleTable) ─────
+let LOCALE = {};
+function t(key, ...args) {
+  let v = typeof LOCALE[key] === 'string' ? LOCALE[key] : key;
+  for (const a of args) v = v.replace('%s', String(a));
+  return v;
+}
+function applyLocale(table) {
+  LOCALE = table || {};
+  document.documentElement.dir = LOCALE._rtl ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+}
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 // ── State ─────────────────────────────────────────────────────────────────────
 const S = {
   vehicle: null,
@@ -24,63 +40,65 @@ function resetChanges() {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const CATS = [
-  { id: 'wheels',  label: 'JANTES',      icon: 'fa-solid fa-dharmachakra' },
-  { id: 'body',    label: 'CARROSSERIE', icon: 'fa-solid fa-car-side' },
-  { id: 'perf',    label: 'PERFORMANCE', icon: 'fa-solid fa-gauge-high' },
-  { id: 'neons',   label: 'NÉONS',       icon: 'fa-solid fa-lightbulb' },
-  { id: 'windows', label: 'VITRES',      icon: 'fa-solid fa-circle-half-stroke' },
-  { id: 'plate',   label: 'PLAQUE',      icon: 'fa-solid fa-id-card' },
-  { id: 'liveries',label: 'LIVRÉE',      icon: 'fa-solid fa-paint-roller' },
-  { id: 'extras',  label: 'EXTRAS',      icon: 'fa-solid fa-puzzle-piece' },
+  { id: 'wheels',  label: 'cat_wheels',   icon: 'fa-solid fa-dharmachakra' },
+  { id: 'body',    label: 'cat_body',     icon: 'fa-solid fa-car-side' },
+  { id: 'perf',    label: 'cat_perf',     icon: 'fa-solid fa-gauge-high' },
+  { id: 'neons',   label: 'cat_neons',    icon: 'fa-solid fa-lightbulb' },
+  { id: 'windows', label: 'cat_windows',  icon: 'fa-solid fa-circle-half-stroke' },
+  { id: 'plate',   label: 'cat_plate',    icon: 'fa-solid fa-id-card' },
+  { id: 'liveries',label: 'cat_liveries', icon: 'fa-solid fa-paint-roller' },
+  { id: 'extras',  label: 'cat_extras',   icon: 'fa-solid fa-puzzle-piece' },
 ];
 
 const WHEEL_TYPES = [
-  'SPORT','MUSCLE','LOWRIDER','SUV','OFFROAD','TUNER','BIKE','HIGH END',"BENNY'S",'BESPOKE'
+  'wheel_sport','wheel_muscle','wheel_lowrider','wheel_suv','wheel_offroad','wheel_tuner','wheel_bike','wheel_highend','wheel_bennys','wheel_bespoke'
 ];
 
 const TINTS = [
-  { name:'AUCUNE',      bg:'rgba(180,210,255,.08)' },
-  { name:'NOIR PUR',    bg:'rgba(0,0,0,.95)' },
-  { name:'FUMÉ FONCÉ',  bg:'rgba(18,18,18,.82)' },
-  { name:'FUMÉ CLAIR',  bg:'rgba(50,50,50,.55)' },
-  { name:'STOCK',       bg:'rgba(180,210,180,.2)' },
-  { name:'LIMOUSINE',   bg:'rgba(0,0,0,.88)' },
-  { name:'VERT',        bg:'rgba(20,90,30,.65)' },
+  { name:'tint_none',      bg:'rgba(180,210,255,.08)' },
+  { name:'tint_pure_black',    bg:'rgba(0,0,0,.95)' },
+  { name:'tint_dark_smoke',  bg:'rgba(18,18,18,.82)' },
+  { name:'tint_light_smoke',  bg:'rgba(50,50,50,.55)' },
+  { name:'tint_stock',       bg:'rgba(180,210,180,.2)' },
+  { name:'tint_limo',   bg:'rgba(0,0,0,.88)' },
+  { name:'tint_green',        bg:'rgba(20,90,30,.65)' },
 ];
 
 const BODY_MODS = [
-  {t:0, l:'Aileron'},
-  {t:1, l:'Pare-choc avant'},
-  {t:2, l:'Pare-choc arrière'},
-  {t:3, l:'Jupes latérales'},
-  {t:4, l:'Échappement'},
-  {t:6, l:'Grille'},
-  {t:7, l:'Capot'},
-  {t:8, l:'Aile gauche'},
-  {t:9, l:'Aile droite'},
-  {t:10,l:'Toit'},
+  {t:0, l:'body_spoiler'},
+  {t:1, l:'body_front_bumper'},
+  {t:2, l:'body_rear_bumper'},
+  {t:3, l:'body_skirts'},
+  {t:4, l:'body_exhaust'},
+  {t:6, l:'body_grille'},
+  {t:7, l:'body_hood'},
+  {t:8, l:'body_left_fender'},
+  {t:9, l:'body_right_fender'},
+  {t:10,l:'body_roof'},
 ];
 
+// Niveaux : clé de langue, ou [clé, argument] pour les niveaux numérotés.
 const PERF_MODS = [
-  {t:11, l:'Moteur',       lvls:['STOCK','LVL I','LVL II','LVL III','LVL IV'], tog:false},
-  {t:12, l:'Freins',       lvls:['STOCK','RUE','SPORT','COURSE'], tog:false},
-  {t:13, l:'Boîte',        lvls:['STOCK','RUE','SPORT','COURSE'], tog:false},
-  {t:15, l:'Suspension',   lvls:['STOCK','ABAISSÉE','RUE','SPORT','COURSE'], tog:false},
-  {t:16, l:'Blindage',     lvls:['STOCK','LVL I','LVL II','LVL III','LVL IV','LVL V'], tog:false},
-  {t:18, l:'Turbo',        tog:true},
-  {t:22, l:'Phares Xénon', tog:true},
+  {t:11, l:'perf_engine',       lvls:['stock',['lvl_level','I'],['lvl_level','II'],['lvl_level','III'],['lvl_level','IV']], tog:false},
+  {t:12, l:'perf_brakes',       lvls:['stock','lvl_street','lvl_sport','lvl_race'], tog:false},
+  {t:13, l:'perf_transmission', lvls:['stock','lvl_street','lvl_sport','lvl_race'], tog:false},
+  {t:15, l:'perf_suspension',   lvls:['stock','lvl_lowered','lvl_street','lvl_sport','lvl_race'], tog:false},
+  {t:16, l:'perf_armor',        lvls:['stock',['lvl_level','I'],['lvl_level','II'],['lvl_level','III'],['lvl_level','IV'],['lvl_level','V']], tog:false},
+  {t:18, l:'perf_turbo',        tog:true},
+  {t:22, l:'perf_xenon',        tog:true},
 ];
+function lvlLabel(n) { return Array.isArray(n) ? t(n[0], n[1]) : t(n); }
 
 const PLATE_STYLES = [
-  {s:0, prev:'ABC 1234', bg:'#f5e4a0', col:'#1a1a1a', n:'JAUNE / NOIR'},
-  {s:1, prev:'ABC 1234', bg:'#1a1a2e', col:'#c8c8ff', n:'BLEU NUIT'},
-  {s:2, prev:'ABC 1234', bg:'#f5f5f5', col:'#1a1a1a', n:'BLANC / NOIR'},
-  {s:3, prev:'ABC 1234', bg:'#1a1a1a', col:'#f5f5f5', n:'NOIR / BLANC'},
-  {s:4, prev:'ABC 1234', bg:'#2d4a8a', col:'#a8c8e8', n:'BLEU CLAIR'},
-  {s:5, prev:'YANKTON',  bg:'#f5e4a0', col:'#c84a1a', n:'YANKTON'},
+  {s:0, prev:'ABC 1234', bg:'#f5e4a0', col:'#1a1a1a', n:'plate_yellow_black'},
+  {s:1, prev:'ABC 1234', bg:'#1a1a2e', col:'#c8c8ff', n:'plate_night_blue'},
+  {s:2, prev:'ABC 1234', bg:'#f5f5f5', col:'#1a1a1a', n:'plate_white_black'},
+  {s:3, prev:'ABC 1234', bg:'#1a1a1a', col:'#f5f5f5', n:'plate_black_white'},
+  {s:4, prev:'ABC 1234', bg:'#2d4a8a', col:'#a8c8e8', n:'plate_light_blue'},
+  {s:5, prev:'YANKTON',  bg:'#f5e4a0', col:'#c84a1a', n:'plate_yankton'},
 ];
 
-const NEON_SIDES = ['Avant','Arrière','Gauche','Droite'];
+const NEON_SIDES = ['neon_front','neon_back','neon_left','neon_right'];
 
 // 80 presets (4 rows visible at once in 20-col grid)
 const PRESETS = [
@@ -157,7 +175,7 @@ function refreshCost() {
   const items = computeRequiredItems();
 
   if (!items.length) {
-    panel.innerHTML = `<div class="cost-empty">Aucune modification</div>`;
+    panel.innerHTML = `<div class="cost-empty">${esc(t('ui_no_changes'))}</div>`;
     if (applyBtn) applyBtn.classList.remove('disabled');
     return;
   }
@@ -165,17 +183,21 @@ function refreshCost() {
   let affordable = true;
   panel.innerHTML = items.map(it => {
     const def = (S.itemDb && S.itemDb[it.item]) || {};
-    const have = def.owned || 0;
-    const ok = have >= it.qty;
+    // owned absent : l'inventaire ne donne pas la quantité côté client, le serveur vérifiera.
+    const known = typeof def.owned === 'number';
+    const have = known ? def.owned : 0;
+    const ok = !known || have >= it.qty;
     if (!ok) affordable = false;
-    const icon = def.icon || S.unknownIcon;
-    const label = def.label || it.item;
-    const missing = def.exists === false ? ' title="Item introuvable dans l\'inventaire"' : '';
+    const label = esc(def.label || it.item);
+    const missing = def.exists === false ? ` title="${esc(t('ui_item_missing'))}"` : '';
+    const iconHtml = def.icon
+      ? `<img class="cost-icon" src="${esc(def.icon)}" onerror="this.onerror=null;this.src='${esc(S.unknownIcon)}'">`
+      : `<i class="cost-icon fa-solid fa-box"></i>`;
     return `
       <div class="cost-item ${ok ? 'ok' : 'no'}"${missing}>
-        <img class="cost-icon" src="${icon}" onerror="this.onerror=null;this.src='${S.unknownIcon}'">
+        ${iconHtml}
         <span class="cost-name">${label}</span>
-        <span class="cost-qty">${have}/${it.qty}</span>
+        <span class="cost-qty">${known ? `${have}/${it.qty}` : `x${it.qty}`}</span>
       </div>`;
   }).join('');
 
@@ -185,7 +207,7 @@ function refreshCost() {
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 function renderSidebar() {
   document.getElementById('categories').innerHTML = CATS.map(c => `
-    <div class="cat-item ${S.cat === c.id ? 'active' : ''}" onclick="selectCat('${c.id}')" title="${c.label}">
+    <div class="cat-item ${S.cat === c.id ? 'active' : ''}" onclick="selectCat('${c.id}')" title="${esc(t(c.label))}">
       <i class="${c.icon}"></i>
     </div>`).join('');
 }
@@ -246,15 +268,15 @@ function renderWheels() {
   const curMod  = S.changes.wheelMod  ?? v.wheelMod  ?? 0;
   const maxMod  = Math.max(0, (v.modCounts['23'] || 1) - 1);
   return `
-    <div class="sec-title">TYPE</div>
+    <div class="sec-title">${t('sec_type')}</div>
     <div class="wtype-grid">
       ${WHEEL_TYPES.map((n,i) => `
-        <div class="wtype-btn ${curType===i?'active':''}" onclick="selectWheelType(${i})">${n}</div>
+        <div class="wtype-btn ${curType===i?'active':''}" onclick="selectWheelType(${i})">${t(n)}</div>
       `).join('')}
     </div>
-    <div class="sec-title">MODÈLE</div>
+    <div class="sec-title">${t('sec_model')}</div>
     <div class="row-item">
-      <span class="row-label">Style de jante</span>
+      <span class="row-label">${t('wheel_style')}</span>
       <div class="stepper">
         <button class="step-btn" onclick="stepWheel(-1)" ${curMod<=0?'disabled':''}>−</button>
         <span class="step-val">${curMod+1} / ${maxMod+1}</span>
@@ -282,16 +304,16 @@ function stepWheel(d) {
 // ── Body ──────────────────────────────────────────────────────────────────────
 function renderBody() {
   const v = S.vehicle;
-  return `<div class="sec-title">CARROSSERIE</div>` +
+  return `<div class="sec-title">${t('cat_body')}</div>` +
     BODY_MODS.map(m => {
       const max = (v.modCounts[String(m.t)] || 0);
       const cur = S.changes.bodyMods[m.t] ?? (v.bodyMods?.[String(m.t)] ?? -1);
       return `
         <div class="row-item">
-          <span class="row-label">${m.l}</span>
+          <span class="row-label">${t(m.l)}</span>
           <div class="stepper">
             <button class="step-btn" onclick="stepBody(${m.t},-1)" ${cur<=-1?'disabled':''}>−</button>
-            <span class="step-val">${cur===-1?'STOCK':`${cur+1} / ${max}`}</span>
+            <span class="step-val">${cur===-1?t('stock'):`${cur+1} / ${max}`}</span>
             <button class="step-btn" onclick="stepBody(${m.t},1)"  ${cur>=max-1?'disabled':''}>+</button>
           </div>
         </div>`;
@@ -312,22 +334,22 @@ const PERF_KEY = {11:'engine',12:'brakes',13:'trans',15:'susp',16:'armor',18:'tu
 
 function renderPerf() {
   const v = S.vehicle;
-  return `<div class="sec-title">AMÉLIORATIONS</div>` +
+  return `<div class="sec-title">${t('sec_upgrades')}</div>` +
     PERF_MODS.map(m => {
       const key = PERF_KEY[m.t];
       const cur = S.changes[key] ?? v[key] ?? (m.tog ? false : -1);
       if (m.tog) return `
         <div class="row-item" onclick="togglePerf(${m.t},'${key}')" style="cursor:pointer">
-          <span class="row-label">${m.l}</span>
+          <span class="row-label">${t(m.l)}</span>
           <div class="toggle ${cur?'on':''}"></div>
         </div>`;
       return `
         <div class="row-item">
-          <span class="row-label">${m.l}</span>
+          <span class="row-label">${t(m.l)}</span>
           <div class="levels">
             ${m.lvls.map((n,i) => `
               <div class="lvl-btn ${(cur+1)===i?'active':''}"
-                   onclick="selectPerfLvl(${m.t},'${key}',${i-1})">${n}</div>
+                   onclick="selectPerfLvl(${m.t},'${key}',${i-1})">${lvlLabel(n)}</div>
             `).join('')}
           </div>
         </div>`;
@@ -352,15 +374,15 @@ function renderNeons() {
   const nc = S.changes.neonColor || {r: v.nr||255, g: v.ng||0, b: v.nb||200};
   const neons = [0,1,2,3].map(i => S.changes.neons[i] ?? (v.neons?.[i] ?? false));
   return `
-    <div class="sec-title">ACTIVATION</div>
+    <div class="sec-title">${t('sec_activation')}</div>
     <div class="neon-grid">
       ${NEON_SIDES.map((n,i) => `
         <div class="row-item" onclick="toggleNeon(${i})" style="cursor:pointer">
-          <span class="row-label">${n}</span>
+          <span class="row-label">${t(n)}</span>
           <div class="toggle ${neons[i]?'on':''}"></div>
         </div>`).join('')}
     </div>
-    <div class="sec-title">COULEUR</div>
+    <div class="sec-title">${t('sec_color')}</div>
     <div class="color-grid neon-swatches">${swatchHtml(PRESETS.slice(70))}</div>
     ${rgbBoxHtml('nc', nc.r, nc.g, nc.b, 'onNeonRGB()')}`;
 }
@@ -404,12 +426,12 @@ function onNeonRGB() {
 function renderWindows() {
   const cur = S.changes.winTint ?? S.vehicle.winTint ?? 0;
   return `
-    <div class="sec-title">TEINTE DES VITRES</div>
+    <div class="sec-title">${t('sec_tint')}</div>
     <div class="tint-grid">
-      ${TINTS.map((t,i) => `
+      ${TINTS.map((tint,i) => `
         <div class="tint-btn ${cur===i?'active':''}" onclick="selectTint(${i})">
-          <div class="tint-swatch" style="background:${t.bg}"></div>
-          <div class="tint-name">${t.name}</div>
+          <div class="tint-swatch" style="background:${tint.bg}"></div>
+          <div class="tint-name">${t(tint.name)}</div>
         </div>`).join('')}
     </div>`;
 }
@@ -425,16 +447,16 @@ function renderPlate() {
   const curS = S.changes.plateStyle ?? v.plateStyle ?? 0;
   const curT = S.changes.plateText  ?? v.plateText  ?? '';
   return `
-    <div class="sec-title">TEXTE</div>
-    <input class="plate-input" maxlength="8" value="${curT}"
+    <div class="sec-title">${t('sec_text')}</div>
+    <input class="plate-input" maxlength="8" value="${esc(curT)}"
            placeholder="ABC 1234" readonly
-           title="Le texte de la plaque ne se modifie pas ici">
-    <div class="sec-title">STYLE</div>
+           title="${esc(t('plate_readonly'))}">
+    <div class="sec-title">${t('sec_style')}</div>
     <div class="plate-styles">
       ${PLATE_STYLES.map(p => `
         <div class="ps-btn ${curS===p.s?'active':''}" onclick="selectPlateStyle(${p.s})">
           <div class="ps-preview" style="background:${p.bg};color:${p.col}">${p.prev}</div>
-          <div class="ps-name">${p.n}</div>
+          <div class="ps-name">${t(p.n)}</div>
         </div>`).join('')}
     </div>`;
 }
@@ -464,15 +486,15 @@ function liveryInfo() {
 function renderLiveries() {
   const { count, min, orig } = liveryInfo();
   if (count <= 0) {
-    return `<div class="sec-title">LIVRÉE</div>
-      <div class="empty-note">Aucune livrée disponible pour ce véhicule.</div>`;
+    return `<div class="sec-title">${t('cat_liveries')}</div>
+      <div class="empty-note">${t('livery_none')}</div>`;
   }
   const cur = S.changes.livery ?? orig;
-  const label = cur < 0 ? 'STOCK' : `${cur + 1} / ${count}`;
+  const label = cur < 0 ? t('stock') : `${cur + 1} / ${count}`;
   return `
-    <div class="sec-title">LIVRÉE</div>
+    <div class="sec-title">${t('cat_liveries')}</div>
     <div class="row-item">
-      <span class="row-label">Motif</span>
+      <span class="row-label">${t('livery_pattern')}</span>
       <div class="stepper">
         <button class="step-btn" onclick="stepLivery(-1)" ${cur<=min?'disabled':''}>−</button>
         <span class="step-val">${label}</span>
@@ -495,15 +517,15 @@ function stepLivery(d) {
 function renderExtras() {
   const extras = S.vehicle.extras || [];
   if (!extras.length) {
-    return `<div class="sec-title">EXTRAS</div>
-      <div class="empty-note">Aucun extra disponible pour ce véhicule.</div>`;
+    return `<div class="sec-title">${t('cat_extras')}</div>
+      <div class="empty-note">${t('extras_none')}</div>`;
   }
-  return `<div class="sec-title">ACCESSOIRES</div>` +
+  return `<div class="sec-title">${t('sec_accessories')}</div>` +
     extras.map(e => {
       const on = S.changes.extras[e.id] ?? e.on;
       return `
         <div class="row-item" onclick="toggleExtra(${e.id})" style="cursor:pointer">
-          <span class="row-label">Extra ${e.id}</span>
+          <span class="row-label">${t('extra_n', e.id)}</span>
           <div class="toggle ${on?'on':''}"></div>
         </div>`;
     }).join('');
@@ -534,7 +556,12 @@ function applyMods() {
 // ── NUI message listener ──────────────────────────────────────────────────────
 window.addEventListener('message', e => {
   const d = e.data;
+  if (d.action === 'locale') {
+    applyLocale(d.data);
+    return;
+  }
   if (d.action === 'open') {
+    if (d.locale) applyLocale(d.locale);
     S.vehicle     = d.vehicle;
     S.itemCosts   = d.itemCosts || {};
     S.itemDb      = d.itemDb || {};
@@ -542,7 +569,7 @@ window.addEventListener('message', e => {
     S.cat         = 'wheels';
     resetChanges();
     document.getElementById('vehicle-name').textContent =
-      (d.vehicle.model || '—') + '  ·  ' + (d.vehicle.plate || '');
+      (d.vehicle.model || '') + '  ·  ' + (d.vehicle.plate || '');
     document.getElementById('app').style.display = 'flex';
     refreshCost();
     renderSidebar();

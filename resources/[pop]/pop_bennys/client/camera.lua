@@ -1,4 +1,4 @@
--- pop_bennys — client : caméra (une vue par catégorie)
+-- pop_bennys, client : caméra (une vue par catégorie)
 
 local cam = nil
 

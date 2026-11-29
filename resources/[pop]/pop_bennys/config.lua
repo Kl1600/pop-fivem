@@ -1,14 +1,14 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (Réglages communs POP, ne pas supprimer)
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
+Config.Locale = 'fr'          -- 'fr' | 'en' | 'es' | 'de' | 'ar'
 Config.Debug = false
-Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
-Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
-Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
+Config.Framework = 'auto'     -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto'     -- 'pop_inventory' | 'ox_inventory' | 'qb-inventory' | ...
+Config.Target    = 'auto'     -- 'ox_target' | 'qb-target' | 'prompt'
+Config.Notify    = 'auto'     -- pop_notify if running (pop_notify s'il est lancé)
 Config.AccentColor = '#ffffff'
 Config.CashItem = 'cash'
 Config.Keys = {
@@ -20,24 +20,20 @@ Config.CallbackRateLimit = 10
 ------------------------------------------------------------------------
 -- pop_bennys
 ------------------------------------------------------------------------
--- Ressource d'inventaire qui fournit les icônes/labels (export GetItemDef) et le
--- nombre d'objets possédés affichés dans le menu. Le paiement passe par le bridge.
+-- Inventory resource used for item icons, labels and owned counts in the menu
+-- (display only; payment always goes through the bridge and is checked server-side).
+-- Optional: if it is not running, labels below are used and counts are hidden.
+-- (Ressource d'inventaire pour les icônes et quantités affichées ; facultative.)
 Config.ItemsResource = 'pop_inventory'
 
--- Base des assets NUI de l'inventaire (les icônes y sont rangées dans img/).
--- L'icône/label réels sont résolus dynamiquement via l'export GetItemDef de
--- pop_inventory si dispo ; sinon on retombe sur l'icône/label définis ci-dessous,
--- et si rien n'existe -> img/unknown.png ('?').
+-- NUI base path of that inventory's images, and fallback icon.
 Config.ItemIconBase = 'nui://pop_inventory/html/'
 Config.UnknownIcon  = 'img/unknown.png'
 
--- ─────────────────────────────────────────────────────────────────────────────
--- Coût en ITEMS par catégorie de modification.
--- Chaque entrée : { item = defId réel, qty = nombre, label = nom, icon = 'img/x.png' }.
--- 'item' = defId RÉEL d'un item de pop_inventory (cf. pop_inventory Config.Items).
--- 'body' est facturé PAR pièce de carrosserie modifiée (qty x nombre de pièces).
--- Mets une catégorie à {} pour la rendre gratuite.
--- ─────────────────────────────────────────────────────────────────────────────
+-- Item cost per modification category (coût en objets par catégorie).
+-- Each entry: { item = item name, qty = amount, label = display name, icon = 'img/x.png' }.
+-- 'body' and 'extra' are charged per modified part (qty x number of parts).
+-- Set a category to {} to make it free. Item names and labels can be renamed by your server.
 Config.ItemCosts = {
     wheel = {
         { item = 'pneu', qty = 4, label = 'Pneu', icon = 'img/wheel.png' },
@@ -68,23 +64,20 @@ Config.ItemCosts = {
     },
 }
 
--- Commande pour ouvrir (debug / admin)
+-- Admin command to open the menu anywhere (commande admin)
 Config.Command = 'bennys'
 
--- Localisation du point d'interaction Benny's
+-- Benny's interaction point (point d'interaction)
 Config.BennysCoords  = vector3(-211.9412, -1324.5264, 30.4547)
 Config.BennysHeading = 177.6473
 Config.BennysRadius  = 3.0
 
--- Distance max (côté serveur) entre le joueur et le Benny's pour payer (admins exemptés).
+-- Max distance (server-side) between player and Benny's to pay; admins are exempt.
 Config.PayDistance   = 30.0
 
--- ─────────────────────────────────────────────────────────────────────────────
--- Caméra par option (catégorie). Décalages exprimés dans le repère LOCAL du
--- véhicule : { droite(+)/gauche(-), avant(+)/arrière(-), haut(+)/bas(-) }.
---   pos  = position de la caméra
---   look = point que la caméra vise
--- ─────────────────────────────────────────────────────────────────────────────
+-- Camera per category, offsets in the vehicle's LOCAL space:
+-- { right(+)/left(-), front(+)/back(-), up(+)/down(-) }. pos = camera, look = target.
+-- (Caméra par catégorie, décalages dans le repère du véhicule.)
 Config.CameraFov = 50.0
 Config.Cameras = {
     wheels  = { pos = {  3.0,  1.6,  0.2 }, look = {  0.0,  1.6,  0.1 } },  -- roue avant, vue basse

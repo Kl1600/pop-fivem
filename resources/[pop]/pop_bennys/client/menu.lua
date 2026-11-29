@@ -1,4 +1,4 @@
--- pop_bennys — client : ouverture, fermeture, paiement
+-- pop_bennys, client : ouverture, fermeture, paiement
 
 function Bennys.OpenMenu()
     local ped = PlayerPedId()
@@ -20,10 +20,11 @@ function Bennys.OpenMenu()
 
     SendNUIMessage({
         action      = 'open',
+        locale      = GetLocaleTable(),
         vehicle     = Bennys.BuildVehicleData(veh),
         itemCosts   = Config.ItemCosts,
         itemDb      = Bennys.BuildItemDb(),
-        unknownIcon = Config.ItemIconBase .. Config.UnknownIcon,
+        unknownIcon = Bennys.ItemsAvailable() and (Config.ItemIconBase .. Config.UnknownIcon) or '',
     })
 
     -- Vue initiale = première catégorie du menu (jantes).
@@ -34,31 +35,45 @@ function Bennys.OpenMenu()
     DisplayRadar(false)
 end
 
--- Base des items référencés par les recettes : pour chaque defId, on résout son
--- label, sa vraie icône et la quantité possédée par le joueur.
--- L'icône/label viennent de pop_inventory (export GetItemDef) si dispo, sinon des
--- valeurs du config ; si rien n'existe -> icône '?'. Robuste si l'export manque.
+-- Base des items référencés par les recettes : pour chaque item, son label, son icône
+-- et la quantité possédée (affichage seulement : le serveur revérifie au paiement).
+-- Si Config.ItemsResource (pop_inventory) tourne : label, icône et quantité viennent
+-- de ses exports. Sinon : label du config, icône générique, quantité via Bridge.HasItem
+-- quand l'inventaire le permet, sinon non affichée.
 local function safeExport(fn, default)
     local ok, res = pcall(fn)
     if ok then return res end
     return default
 end
 
+function Bennys.ItemsAvailable()
+    return Config.ItemsResource ~= nil and GetResourceState(Config.ItemsResource) == 'started'
+end
+
 function Bennys.BuildItemDb()
-    local inv = exports[Config.ItemsResource]
-    local base, unknown = Config.ItemIconBase, Config.UnknownIcon
     local db = {}
+    local useInv = Bennys.ItemsAvailable()
+    local inv = useInv and exports[Config.ItemsResource] or nil
+    local base, unknown = Config.ItemIconBase, Config.UnknownIcon
     for _, recipe in pairs(Config.ItemCosts) do
         for _, need in ipairs(recipe) do
             if db[need.item] == nil then
-                local def   = safeExport(function() return inv:GetItemDef(need.item) end, nil)
-                local owned = safeExport(function() return inv:getItemCount(need.item) end, 0) or 0
-                local icon  = (def and def.icon) or need.icon or unknown
-                db[need.item] = {
-                    label = (def and def.label) or need.label or need.item,
-                    icon  = base .. icon,
-                    owned = owned,
-                }
+                if useInv then
+                    local def   = safeExport(function() return inv:GetItemDef(need.item) end, nil)
+                    local owned = safeExport(function() return inv:getItemCount(need.item) end, 0) or 0
+                    db[need.item] = {
+                        label = (def and def.label) or need.label or need.item,
+                        icon  = base .. ((def and def.icon) or need.icon or unknown),
+                        owned = owned,
+                    }
+                else
+                    -- Quantité connue seulement si le bridge sait la lire (true/false), sinon masquée
+                    local has = Bridge.HasItem(need.item, need.qty or 1)
+                    db[need.item] = {
+                        label = need.label or need.item,
+                        owned = (has == false) and 0 or nil,
+                    }
+                end
             end
         end
     end

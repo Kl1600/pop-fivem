@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
   <meta charset="UTF-8">
   <title>Benny's</title>
@@ -11,8 +11,8 @@
     <div class="menu-container">
 
       <div class="header">
-        <div class="title">ATELIER</div>
-        <div class="vehicle-label" id="vehicle-name">—</div>
+        <div class="title" data-i18n="ui_title">ATELIER</div>
+        <div class="vehicle-label" id="vehicle-name"></div>
       </div>
 
       <div class="categories" id="categories"></div>
@@ -22,14 +22,14 @@
       </div>
 
       <div class="footer">
-        <div class="cost-label">COÛT EN PIÈCES</div>
+        <div class="cost-label" data-i18n="ui_cost">COÛT EN PIÈCES</div>
         <div class="cost-panel" id="cost-panel"></div>
         <div class="footer-actions">
           <div class="cancel-btn" onclick="closeMenu()">
-            <i class="fa-solid fa-xmark"></i> ANNULER
+            <i class="fa-solid fa-xmark"></i> <span data-i18n="ui_cancel">ANNULER</span>
           </div>
           <div class="apply-btn" id="apply-btn" onclick="applyMods()">
-            <i class="fa-solid fa-check"></i> APPLIQUER
+            <i class="fa-solid fa-check"></i> <span data-i18n="ui_apply">APPLIQUER</span>
           </div>
         </div>
       </div>

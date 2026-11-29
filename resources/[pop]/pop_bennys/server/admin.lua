@@ -1,4 +1,4 @@
--- pop_bennys — serveur : /bennys, ouverture à distance réservée aux admins (Bridge.IsAdmin)
+-- pop_bennys, serveur : /bennys, ouverture à distance réservée aux admins (Bridge.IsAdmin)
 
 RegisterCommand(Config.Command, function(src)
     if src == 0 or not Bridge.IsAdmin(src) then return end
