@@ -1,55 +1,47 @@
 # pop_territories
 
-Guerre de territoires : chaque vente de drogue (pop_dealing) donne des parts de zone au crew du vendeur. Le crew qui dépasse le seuil contrôle la zone et vend plus cher.
+**EN** — Territory war: every drug sale (pop_dealing) gives zone shares to the seller's crew. The crew above the threshold controls the zone and sells for more. Works on ESX, QBCore, Qbox and standalone. 5 languages: fr, en, es, de, ar.
+**FR** — Guerre de territoires : chaque vente de drogue (pop_dealing) donne des parts de zone au crew du vendeur. Le crew qui dépasse le seuil contrôle la zone et vend plus cher. Fonctionne sur ESX, QBCore, Qbox et standalone. 5 langues : fr, en, es, de, ar.
 
-## Fonctionnement
-- Territoires internes (`Config.Zones` : centre + rayon), cercles sur la carte colorés à la couleur du crew qui contrôle.
-- Chaque vente dans une zone de vente donne `Config.SharePerSale` % au crew du vendeur (un gain par joueur toutes les `Config.ShareCooldown` s). Parts stockées dans la table SQL `territory_shares`.
-- À `Config.ControlThreshold` % le crew contrôle la zone : multiplicateur `Config.ControlMultiplier` sur ses ventes. Sinon multiplicateur de la zone (`multiplier` ou `Config.DefaultMultiplier`).
-- Si un rival atteint `Config.WarThreshold` % dans une zone contrôlée : guerre (notifications aux deux crews, évènement `pop_territories:warStarted`).
-- Menu pause : texte « Contrôlé par … / Disputé … » pour le territoire où se trouve le joueur.
-- Guide à gauche (checklist NUI) tant que le joueur porte un `pochonweed` : étapes vente, part, contrôle.
+## Installation (3 steps / 3 étapes)
+1. Drop `pop_territories` in your resources; `oxmysql` must start before it (table created automatically / table créée automatiquement).
+2. Add `ensure pop_territories` to your server.cfg, before `pop_dealing` (avant pop_dealing).
+3. Pick your language in `config.lua`: `Config.Locale = 'en'` (choisis ta langue).
 
-## Dépendances
-oxmysql, pop_crew (crews, couleurs, membres en ligne), pop_inventory (objet `pochonweed`), pop_notify (notifications), es_extended (via le bridge). Appelé par pop_dealing.
+Only `oxmysql` is required. Recommended (conseillé): **pop_crew** (without it nobody has a crew and zones stay neutral / sans lui les zones restent neutres) and **pop_dealing** (the sales that give shares). Optional: pop_notify.
 
-## Fichiers
-| Fichier | Rôle |
-|---|---|
-| `config.lua` | seuils, multiplicateurs, territoires, réglages techniques |
-| `locales/fr.lua` | tous les textes |
-| `shared/zones.lua` | zone d'une position (`Territories.getZoneAt`), partagé client/serveur |
-| `client/main.lua` | cercles de carte, détection de zone, texte du menu pause |
-| `client/checklist.lua` | guide NUI à gauche |
-| `server/common.lua` | parts, contrôle, notifications, synchro (`Territories.*`) |
-| `server/war.lua` | guerre des gangs, exports `endWar` / `isAtWar` / `getShares` / `getController` |
-| `server/sales.lua` | exports `getZoneAt` et `recordDrugSale` (pop_dealing) |
-| `server/main.lua` | chargement SQL, évènements pop_crew, callbacks, commande `/territory` |
-| `html/checklist.html` | NUI du guide |
-| `bridge/`, `shared/locale.lua`, `shared/callback.lua` | fichiers communs POP (ne pas modifier ici : `templates/pop_base`) |
+## Usage / Utilisation
+- Territories are internal circles (`Config.Zones`: center + radius), drawn on the map in the color of the controlling crew.
+- Each sale inside a deal zone gives `Config.SharePerSale` % to the seller's crew (one gain per player every `Config.ShareCooldown` s).
+- At `Config.ControlThreshold` % the crew controls the zone: `Config.ControlMultiplier` on its sales.
+- If a rival reaches `Config.WarThreshold` % in a controlled zone: war (notifications to both crews, event `pop_territories:warStarted`).
+- Pause map: "Controlled by … / Contested …" for the territory you are in. `/territory` shows it in a notification.
+- Guide on the left while you carry a `pochonweed`: sell, share, control.
 
-## Commandes
-| Commande | Rôle |
-|---|---|
-| `/territory` | état du territoire où se trouve le joueur |
-
-## Évènements, callbacks et exports
-| Nom | Sens | Rôle |
+## Configuration
+| Setting | Default | |
 |---|---|---|
-| `pop_territories:requestControl` | client → serveur | demande l'état de toutes les zones |
-| `pop_territories:controlSnapshot` | serveur → client | état de toutes les zones |
-| `pop_territories:control` | serveur → clients | état d'une zone |
-| `pop_territories:myProgress` | serveur → client | part du crew (guide) |
-| `pop_territories:client:drugSold` | serveur → client | une vente vient d'être comptée |
-| `pop_territories:zoneChanged` | client (local) | entrée / sortie de zone |
-| `pop_territories:warStarted` / `warEnded` | serveur (local) | début / fin de guerre |
-| `pop_territories:getMyShare` (Callback) | client → serveur | part du crew dans une zone |
-| `pop_territories:hasWeed` (Callback) | client → serveur | le joueur porte un pochon |
-| `pop_crew:disbanded` / `pop_crew:colorChanged` | écoutés | nettoyage / recoloration |
-| `pop_dealing:notify` | écouté (client) | étape 2 du guide (« Vente activée ») |
-| export `getZoneAt(x, y)` | serveur | `zoneId, label` |
-| export `recordDrugSale(src, baseAmount)` | serveur | `finalAmount, info` |
-| exports `endWar(zoneId, winner)`, `isAtWar(zoneId)`, `getShares(zoneId)`, `getController(zoneId)` | serveur | guerre et parts |
+| `Config.Locale` | `'fr'` | fr, en, es, de, ar |
+| `Config.SharePerSale` / `ShareCooldown` | 2.0 / 60 | share per sale, seconds between gains |
+| `Config.ControlThreshold` / `WarThreshold` | 80 / 60 | % to control / to start a war |
+| `Config.ControlMultiplier` | 2.5 | sale multiplier for the controlling crew |
+| `Config.Zones` | 6 zones | id, label, center, radius, multiplier, dealZone |
+| `Config.Command` | `'territory'` | info command |
 
-## Relancer
-`restart pop_territories`
+## Exports (server)
+| Export | |
+|---|---|
+| `getZoneAt(x, y)` | zone id, zone data |
+| `recordDrugSale(src, baseAmount)` | final amount with multiplier (called by pop_dealing) |
+| `isAtWar(zoneId)` / `getShares(zoneId)` / `getController(zoneId)` | war state, shares, controlling crew |
+| `endWar(zoneId, winnerCrewId)` | ends a war |
+
+## Events
+| Event | Side | Args |
+|---|---|---|
+| `pop_territories:warStarted` | server | zoneId, attacker, defender |
+| `pop_territories:warEnded` | server | zoneId, winnerCrewId |
+| `pop_territories:zoneChanged` | client (local) | zoneId or nil |
+
+## Files / Fichiers
+`config.lua` settings · `locales/` 5 languages · `bridge/` + `shared/callback.lua`, `shared/locale.lua` POP kit (do not edit) · `shared/zones.lua` zone lookup · `client/main.lua` zones, map · `client/checklist.lua` guide · `server/` shares, war, sales, command · `html/checklist.html` guide · `install/` SQL.

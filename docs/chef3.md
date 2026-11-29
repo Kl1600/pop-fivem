@@ -88,6 +88,8 @@ Parcours complet (déclencheur → ce que voit le joueur → ce qui le guide ens
 
 - **pop_weed** (1.0.0, 29/11) : plus aucune dépendance obligatoire. ox_lib retiré (barre `Bridge.Progress` + faucille en main, chargement de modèle maison), ox_target → `Bridge.Target` (touche E seule si aucun ciblage), object_gizmo facultatif (sinon placement simple : la plante suit la visée, molette, E / X), pop_inventory (glisser la bouteille) et pop_v3dui (prompt 3D, sinon aide native) facultatifs. Pot et bouteille déclarés utilisables via le bridge hors pop_inventory ; graine vérifiée par callback serveur. Kit NUI POP ajouté (barre de progression). 5 langues (ar vérifié), `install/` (objets pop/ox/qb/esx + images), README en + fr. Stockage inchangé : `data/plants.json` (pas de SQL).
 
+**pop_territories 1.0.0 (29/11)** : textes du guide (checklist) dans locales/ (ui_title, ui_step1-4, ui_progress) + 5 langues, arabe à droite de l'écran. Objet `pochonweed` vérifié par le serveur (callback, tout inventaire) au lieu de pop_inventory. pop_crew facultatif (appels protégés `Territories.Crew.*` : sans lui, zones neutres). Étape 2 du guide : évènement local `pop_dealing:sellingStarted` (repli sur l'ancien texte français). `Config.Command`, print de guerre derrière Config.Debug, install/sql.sql, README en+fr, `dependency 'oxmysql'`. Test : `restart pop_territories`, prendre un pochon → guide à gauche ; `/territory`.
+
 ### Scripts indispensables (25/11/2026)
 - Lot prévu : pop_police (refonte) + pop_prison. Mis de côté par le client (« le job police on oublie pour le moment ») avant tout code : rien n'a été créé.
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
 <meta charset="UTF-8"/>
 <style>
@@ -31,6 +31,10 @@
   }
 
   #checklist.visible { display: block; }
+  /* Arabe : le guide passe à droite */
+  html[dir="rtl"] #checklist { left: auto; right: 1.44%; }
+  html[dir="rtl"] .checklist-item .checkbox { margin-right: 0; margin-left: 8px; }
+  html[dir="rtl"] .prog-label-row { letter-spacing: 0; }
 
   .checklist-header {
     display: flex;
@@ -122,7 +126,7 @@
 
   .prog-marker {
       position: absolute;
-      left: 80%;
+      inset-inline-start: 80%; /* déplacé au seuil réel par le script */
       top: -2px;
       bottom: -2px;
       width: 1px;
@@ -135,27 +139,27 @@
 
 <div id="checklist">
   <div class="checklist-header">
-    <span class="checklist-title">CONTRÔLE DE TERRITOIRE</span>
+    <span class="checklist-title" data-i18n="ui_title"></span>
     <span class="checklist-close"></span>
   </div>
   <ul class="checklist-items">
     <li class="checklist-item" id="step-1">
-      <span class="checkbox">-</span> Avoir un pochon de weed
+      <span class="checkbox">-</span> <span data-i18n="ui_step1"></span>
     </li>
     <li class="checklist-item" id="step-2">
-      <span class="checkbox">-</span> Clic droit → Vendre
+      <span class="checkbox">-</span> <span data-i18n="ui_step2"></span>
     </li>
     <li class="checklist-item" id="step-3">
-      <span class="checkbox">-</span> Vendre dans une zone
+      <span class="checkbox">-</span> <span data-i18n="ui_step3"></span>
     </li>
     <li class="checklist-item" id="step-4">
-      <span class="checkbox">-</span> Atteindre 80% — contrôler la zone
+      <span class="checkbox">-</span> <span data-i18n="ui_step4" id="step-4-text"></span>
     </li>
   </ul>
 
   <div class="checklist-progress-container" id="prog-container">
       <div class="prog-label-row">
-          <span>Contrôle de zone</span>
+          <span data-i18n="ui_progress"></span>
           <span id="prog-text">0%</span>
       </div>
       <div class="prog-track">
@@ -206,9 +210,29 @@
     }
   }
 
+  // Textes (envoyés par le Lua : GetLocaleTable), %s / %d remplacés dans l'ordre
+  let locale = {};
+  let threshold = 80;
+  function T(key, ...args) {
+    let s = locale[key];
+    if (typeof s !== 'string') return key;
+    let i = 0;
+    return s.replace(/%%|%[sd]/g, m => (m === '%%' ? '%' : (i < args.length ? String(args[i++]) : '')));
+  }
+  function applyLocale() {
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = locale._lang || 'fr';
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n, threshold); });
+  }
+
   window.addEventListener('message', function(event) {
     const data = event.data;
-    if (data.type === 'cl_show') {
+    if (data.type === 'locale') {
+      locale = data.data || {};
+      if (data.threshold) threshold = data.threshold;
+      document.querySelector('.prog-marker').style.insetInlineStart = threshold + '%';
+      applyLocale();
+    } else if (data.type === 'cl_show') {
       const cl = document.getElementById('checklist');
       if (data.visible) {
         cl.classList.add('visible');

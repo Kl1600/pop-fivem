@@ -48,4 +48,12 @@ Locales['fr'] = {
     debug_share_line    = 'Zone %s | Crew %s | Part: %.0f%% | Contrôle: %s',
     debug_control_yes   = 'OUI ✓',
     debug_control_no    = 'non',
+
+    -- Guide (NUI, à gauche de l'écran)
+    ui_title            = 'CONTRÔLE DE TERRITOIRE',
+    ui_step1            = 'Avoir un pochon de weed',
+    ui_step2            = 'Clic droit → Vendre',
+    ui_step3            = 'Vendre dans une zone',
+    ui_step4            = 'Atteindre %d%% — contrôler la zone',
+    ui_progress         = 'Contrôle de zone',
 }

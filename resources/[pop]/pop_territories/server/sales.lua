@@ -44,7 +44,7 @@ exports('recordDrugSale', function(src, baseAmount)
 
     local baseMult = tonumber(zoneData.multiplier) or Config.DefaultMultiplier
 
-    local crew = exports.pop_crew:getCrew(src)
+    local crew = Territories.Crew.getCrew(src)
     if not crew then
         -- Vendeur sans crew : multiplicateur de base, aucune prise de part
         if Config.Debug then Territories.Notify(src, L('debug_title'), L('debug_no_crew', zoneId), ICON_DEBUG, 6000) end

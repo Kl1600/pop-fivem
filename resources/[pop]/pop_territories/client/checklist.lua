@@ -66,27 +66,32 @@ local function updateVisibility()
 end
 
 -- ─────────────────────────────────────────────
--- Détection inventaire via export pop_inventory client
+-- Textes de l'interface (langue de Config.Locale)
 -- ─────────────────────────────────────────────
 
 CreateThread(function()
+    Wait(1000)
+    local data = GetLocaleTable()
+    data._lang = Config.Locale
+    SendNUIMessage({ type = 'locale', data = data, threshold = math.floor(Config.ControlThreshold) })
+end)
+
+-- ─────────────────────────────────────────────
+-- Objet dans l'inventaire ? (vérifié par le serveur, tout inventaire)
+-- ─────────────────────────────────────────────
+
+local function onWeedCount(currentWeed)
+    if currentWeed ~= hasWeed then
+        hasWeed = currentWeed
+        if hasWeed then nuiStep(1, true) end
+    end
+    updateVisibility()
+end
+
+CreateThread(function()
     Wait(4000) -- laisse les scripts se charger
-
     while true do
-        local ok, count = pcall(function()
-            return exports['pop_inventory']:getItemCount(Config.WeedItem)
-        end)
-
-        local currentWeed = (ok and type(count) == 'number' and count > 0)
-
-        if currentWeed ~= hasWeed then
-            hasWeed = currentWeed
-            if hasWeed then
-                nuiStep(1, true)
-            end
-        end
-
-        updateVisibility()
+        Callback.Trigger('pop_territories:hasWeed', function(has) onWeedCount(has == true) end)
         Wait(Config.ChecklistInterval)
     end
 end)
@@ -104,9 +109,14 @@ AddEventHandler('pop_territories:zoneChanged', function(zoneId)
 end)
 
 -- ─────────────────────────────────────────────
--- Étape 2 : activation du mode vente (notif pop_dealing)
+-- Étape 2 : activation du mode vente (évènement local de pop_dealing)
 -- ─────────────────────────────────────────────
 
+AddEventHandler('pop_dealing:sellingStarted', function()
+    if shown then nuiStep(2, true) end
+end)
+
+-- Ancienne version de pop_dealing (sans l'évènement) : repli sur le texte français
 RegisterNetEvent('pop_dealing:notify', function(data)
     if not data or not shown then return end
     local msg = tostring(data.message or '')

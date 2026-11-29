@@ -73,7 +73,7 @@ Callback.Register('pop_territories:getMyShare', function(source, zoneId)
     if type(zoneId) ~= 'string' or not Config.Zones[zoneId] then
         return { share = 0.0, threshold = Config.ControlThreshold, inCrew = false }
     end
-    local crew = exports.pop_crew:getCrew(source)
+    local crew = Territories.Crew.getCrew(source)
     if not crew then
         return { share = 0.0, threshold = Config.ControlThreshold, inCrew = false }
     end
@@ -90,7 +90,7 @@ end)
 -- Commande d'info : état du territoire où se trouve le joueur
 -- ─────────────────────────────────────────────
 
-RegisterCommand('territory', function(src)
+RegisterCommand(Config.Command, function(src)
     if src == 0 then return end
     local zoneId, zoneData = Territories.zoneOfPlayer(src)
 
@@ -105,7 +105,7 @@ RegisterCommand('territory', function(src)
     else
         local mult = tonumber(zoneData.multiplier) or Config.DefaultMultiplier
         local ctrl = Territories.controllerOf(zoneId)
-        local ctrlCrew = ctrl and exports.pop_crew:getCrewById(ctrl)
+        local ctrlCrew = ctrl and Territories.Crew.getCrewById(ctrl)
         local status = warState[zoneId] and L('cmd_war_tag') or ''
         msg = L('cmd_deal_zone',
             Territories.zoneLabel(zoneId, zoneData), mult,

@@ -56,14 +56,33 @@ function Territories.controllerOf(zoneId)
     return nil
 end
 
+-- ─────────────────────────────────────────────
+-- pop_crew (facultatif) : appels protégés. Sans pop_crew, personne n'a de crew
+-- et les territoires restent neutres (aucune erreur).
+-- ─────────────────────────────────────────────
+
+Territories.Crew = {}
+
+local function crewCall(name, ...)
+    if GetResourceState('pop_crew') ~= 'started' then return nil end
+    local args = { ... }
+    local ok, res = pcall(function() return exports.pop_crew[name](exports.pop_crew, table.unpack(args)) end)
+    if ok then return res end
+    return nil
+end
+
+function Territories.Crew.getCrew(src) return crewCall('getCrew', src) end
+function Territories.Crew.getCrewById(crewId) return crewId and crewCall('getCrewById', crewId) or nil end
+function Territories.Crew.getOnlineMemberSources(crewId) return crewCall('getOnlineMemberSources', crewId) end
+
 --- Notification au style d'origine (pop_notify : titre + icône) pour un joueur.
 function Territories.Notify(src, title, message, icon, duration)
     Bridge.Notify(src, { title = title, message = message, icon = icon, duration = duration })
 end
 
 function Territories.notifyCrew(crewId, title, message, ntype)
-    local ok, sources = pcall(function() return exports.pop_crew:getOnlineMemberSources(crewId) end)
-    if not ok or not sources then return end
+    local sources = Territories.Crew.getOnlineMemberSources(crewId)
+    if not sources then return end
     local icon = ICON_INFO
     if ntype == 'success' then icon = ICON_SUCCESS
     elseif ntype == 'error' then icon = ICON_ERROR end
@@ -89,7 +108,7 @@ end
 
 function Territories.controlPayload(zoneId)
     local crewId, share = Territories.leaderOf(zoneId)
-    local crew = crewId and exports.pop_crew:getCrewById(crewId)
+    local crew = Territories.Crew.getCrewById(crewId)
     return {
         crewId     = crewId,
         label      = crew and crew.label or nil,
@@ -108,9 +127,9 @@ end
 
 -- Pousse la part du crew à ses membres en ligne (pour la loadbar)
 function Territories.pushCrewProgress(crewId, zoneId, share)
-    local crew = exports.pop_crew:getCrewById(crewId)
-    local ok, sources = pcall(function() return exports.pop_crew:getOnlineMemberSources(crewId) end)
-    if not ok or not sources then return end
+    local crew = Territories.Crew.getCrewById(crewId)
+    local sources = Territories.Crew.getOnlineMemberSources(crewId)
+    if not sources then return end
     local data = {
         share      = share,
         threshold  = Config.ControlThreshold,

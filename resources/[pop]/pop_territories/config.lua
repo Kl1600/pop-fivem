@@ -1,15 +1,15 @@
 Config = {}
 
 ------------------------------------------------------------------------
--- Réglages communs POP (ne pas supprimer)
+-- Common POP settings (Réglages communs POP) — do not remove
 ------------------------------------------------------------------------
-Config.Locale = 'fr'
-Config.Debug = false  -- prints serveur + notifications de debug
-Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
-Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
-Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
-Config.Notify    = 'auto' -- pop_notify s'il est lancé
-Config.AccentColor = '#ffffff'
+Config.Locale    = 'fr'   -- 'fr' | 'en' | 'es' | 'de' | 'ar' (English is the fallback)
+Config.Debug     = false  -- server prints + debug notifications (messages de debug)
+Config.Framework = 'auto' -- 'auto' | 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto' -- 'auto' | 'pop_inventory' | 'ox_inventory' | 'qb-inventory' | ...
+Config.Target    = 'auto' -- 'auto' | 'ox_target' | 'qb-target' | 'prompt' (E key / touche E)
+Config.Notify    = 'auto' -- 'auto' : pop_notify if running, else framework, else native
+Config.AccentColor = '#5d90ec'
 Config.CashItem = 'cash'
 Config.Keys = {
     Interact = { control = 38, label = 'E' },
@@ -20,6 +20,8 @@ Config.CallbackRateLimit = 10
 ------------------------------------------------------------------------
 -- pop_territories
 ------------------------------------------------------------------------
+
+Config.Command = 'territory' -- shows the territory you are in (affiche le territoire où tu es)
 -- ─────────────────────────────────────────────
 -- Réglages généraux de la guerre de territoires
 -- ─────────────────────────────────────────────
@@ -82,7 +84,7 @@ Config.Zones = {
 -- Réglages techniques (valeurs d'origine)
 -- ─────────────────────────────────────────────
 
-Config.WeedItem          = 'pochonweed' -- objet qui affiche le guide (checklist) à gauche
+Config.WeedItem          = 'pochonweed' -- item that shows the guide on the left (objet qui affiche le guide)
 Config.ChecklistInterval = 1500         -- ms entre deux vérifications de l'objet (checklist)
 Config.ChecklistRaise    = 420          -- décalage des notifications quand le guide est affiché
 Config.ZoneCheckInterval = 1000         -- ms entre deux détections de zone côté client

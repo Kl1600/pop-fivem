@@ -4,8 +4,10 @@ lua54 'yes'
 
 name 'pop_territories'
 author 'KL'
-version '1.1.0'
-description 'Guerre de territoires : parts de zone par crew + multiplicateurs sur la vente de drogue'
+version '1.0.0'
+description 'Territory war: crews earn zone shares from drug sales, control = better prices (any framework)'
+
+dependency 'oxmysql'
 
 shared_scripts {
     'config.lua',
