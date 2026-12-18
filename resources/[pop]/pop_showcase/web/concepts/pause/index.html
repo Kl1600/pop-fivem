@@ -10,90 +10,142 @@
 <body>
 <div id="stage">
   <div class="veil"></div>
-  <div class="glow g1"></div><div class="glow g2"></div>
 
-  <section class="frame">
-    <header class="fh">
-      <div>
-        <h1><span class="grad">POP</span> PAUSE</h1>
-        <p class="fsub">Los Santos · samedi 20:31</p>
-      </div>
-      <button class="resume" type="button">REPRENDRE <span class="k">ÉCHAP</span></button>
-    </header>
-
-    <div class="tiles">
-      <article class="tile t-map" tabindex="0" data-tab="0">
-        <p class="t-eyebrow">CARTE</p>
-        <h2>Vespucci Beach</h2>
-        <p class="t-sub">Point GPS : garage Benny’s · 2,4 km</p>
-        <svg class="map" viewBox="0 0 520 420" aria-hidden="true">
-          <path class="coast" d="M40 380 C70 300 30 250 80 200 C120 160 100 110 160 80 C220 50 260 70 300 40 C350 10 420 30 470 70 C500 100 490 160 500 220 C510 290 470 330 480 390"/>
-          <path class="road" d="M90 330 L200 260 L300 270 L420 180"/>
-          <path class="road" d="M150 120 L210 200 L200 260"/>
-          <path class="road" d="M300 270 L330 350 L440 360"/>
-          <path class="road thin" d="M250 90 L300 150 L420 180 M330 350 L250 380"/>
-          <path class="route" d="M200 260 L300 270 L420 180"/>
-          <circle class="me" cx="200" cy="260" r="8"/>
-          <circle class="me-ring" cx="200" cy="260" r="18"/>
-          <circle class="poi-glow" cx="420" cy="180" r="16"/>
-          <circle class="poi" cx="420" cy="180" r="8"/>
-        </svg>
-        <ul class="legend"><li><span class="dot d-me"></span>Toi</li><li><span class="dot d-route"></span>Itinéraire</li><li><span class="dot d-poi"></span>Garage</li></ul>
-      </article>
-
-      <article class="tile t-char" tabindex="0" data-tab="1">
-        <p class="t-eyebrow">PERSONNAGE</p>
-        <div class="char-row">
-          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="r-bg"/><circle cx="60" cy="60" r="50" class="r-fg" style="stroke-dasharray:314;stroke-dashoffset:113"/></svg>
-          <div class="lvl"><b>12</b><span>niveau</span></div>
-          <div class="stats">
-            <p>Endurance <b>72</b></p><div class="sb"><span style="width:72%"></span></div>
-            <p>Conduite <b>88</b></p><div class="sb"><span style="width:88%"></span></div>
-            <p>Tir <b>41</b></p><div class="sb"><span style="width:41%"></span></div>
-          </div>
-        </div>
-        <ul class="facts"><li><span>Temps de jeu</span><b>46 h</b></li><li><span>Permis</span><b>B · Moto</b></li><li><span>Casier</span><b>Vierge</b></li></ul>
-      </article>
-
-      <article class="tile t-missions" tabindex="0" data-tab="2">
-        <p class="t-eyebrow">MISSIONS</p>
-        <ul class="mlist">
-          <li class="done"><i data-ico="check"></i><span>Livrer la Sultan au garage</span></li>
-          <li><i data-ico="flag"></i><span>Récupérer la facture</span><em>2 / 3</em></li>
-          <li><i data-ico="target"></i><span>Trouver un client à Davis</span><em>0 / 1</em></li>
-        </ul>
-        <div class="chapter"><p><span>Chapitre 2 · L’atelier</span><b>62 %</b></p><div class="sb"><span style="width:62%"></span></div></div>
-      </article>
-
-      <article class="tile t-social" tabindex="0" data-tab="3">
-        <p class="t-eyebrow">MESSAGES</p>
-        <ul class="msgs">
-          <li><span class="av">MJ</span><p><b>Marcus Jones</b>On se retrouve au port à 20 h ?</p><time>2 min</time></li>
-          <li><span class="av av2">FL</span><p><b>Fleeca</b>Virement de 1 200 $ reçu.</p><time>9 min</time></li>
-        </ul>
-      </article>
-
-      <article class="tile t-settings" tabindex="0" data-tab="4">
-        <span class="gear"><i data-ico="settings"></i></span>
-        <div><p class="t-eyebrow">RÉGLAGES</p><h2>Graphismes, son, touches</h2></div>
-        <i class="chev" data-ico="chevron"></i>
-      </article>
-    </div>
-
+  <!-- Barre du haut -->
+  <header class="top">
+    <div class="who-l"><span class="mark">POP</span><span class="place">Los Santos<small>Samedi · 20:31</small></span></div>
     <nav class="tabs" id="tabs">
       <span class="k">Q</span>
-      <button type="button" class="is-active">Carte</button><button type="button">Personnage</button><button type="button">Missions</button><button type="button">Messages</button><button type="button">Réglages</button>
+      <button type="button" data-v="map" class="is-on">Carte</button>
+      <button type="button" data-v="char">Personnage</button>
+      <button type="button" data-v="jobs">Missions</button>
+      <button type="button" data-v="settings">Paramètres</button>
       <span class="k">E</span>
     </nav>
+    <div class="who-r"><b>Camille Lefèvre</b><span>2 450 $ · 48 978 $</span></div>
+  </header>
+
+  <!-- ===== Carte ===== -->
+  <section class="view" data-view="map">
+    <aside class="col-l">
+      <p class="lbl">Légende</p>
+      <ul class="legend" id="legend">
+        <li class="is-on"><i data-ico="wrench"></i><span>Garages</span><b>4</b></li>
+        <li class="is-on"><i data-ico="car"></i><span>Concessions</span><b>2</b></li>
+        <li class="is-on"><i data-ico="medkit"></i><span>Hôpitaux</span><b>3</b></li>
+        <li><i data-ico="shield"></i><span>Police</span><b>5</b></li>
+        <li><i data-ico="lock"></i><span>Fourrière</span><b>1</b></li>
+        <li><i data-ico="fuel"></i><span>Stations</span><b>12</b></li>
+      </ul>
+      <p class="lbl">Récents</p>
+      <ul class="recent">
+        <li><b>Benny’s Original Motor Works</b><span>Strawberry · 2,4 km</span></li>
+        <li><b>Pillbox Hill Medical</b><span>Pillbox Hill · 3,1 km</span></li>
+        <li><b>Fourrière de Davis</b><span>Davis · 4,8 km</span></li>
+      </ul>
+    </aside>
+
+    <div class="map">
+      <svg viewBox="0 0 1000 640" aria-hidden="true">
+        <rect width="1000" height="640" class="land"/>
+        <path class="sea" d="M0 470 C120 450 180 520 300 500 C420 480 470 560 560 640 L0 640 Z"/>
+        <path class="sea" d="M820 0 C800 80 860 140 900 160 C940 180 960 240 1000 250 L1000 0 Z"/>
+        <g class="park"><path d="M610 80 h120 v70 h-120 z"/><path d="M180 140 h90 v90 h-90 z"/></g>
+        <g class="street">
+          <path d="M0 120 H780"/><path d="M0 230 H1000"/><path d="M60 340 H1000"/><path d="M200 430 H900"/>
+          <path d="M140 0 V460"/><path d="M330 0 V500"/><path d="M500 0 V560"/><path d="M680 60 V600"/><path d="M850 170 V600"/>
+        </g>
+        <g class="road"><path d="M0 300 C200 290 300 260 500 230 C700 200 820 260 1000 300"/><path d="M420 640 C430 500 480 380 500 230 C520 120 560 60 600 0"/></g>
+        <path class="route" d="M330 340 H500 V230 H680 V170"/>
+        <g class="poi"><circle cx="680" cy="170" r="13"/><path d="M675 170 l4 4 l7 -8" class="tick"/></g>
+        <g class="poi2"><rect x="186" y="416" width="22" height="22" rx="4"/><rect x="826" y="410" width="22" height="22" rx="4"/><rect x="590" y="300" width="22" height="22" rx="4"/></g>
+        <path class="me" d="M330 326 l11 24 l-11 -6 l-11 6 z"/>
+      </svg>
+      <p class="m-name" style="left:40px;top:28px">LOS SANTOS · CENTRE</p>
+      <p class="m-tag" style="left:604px;top:120px">Benny’s</p>
+      <p class="m-tag dim" style="left:30px;top:520px">Océan Pacifique</p>
+      <div class="zoom"><button type="button">+</button><button type="button">−</button></div>
+    </div>
+
+    <aside class="col-r">
+      <p class="lbl">Destination</p>
+      <h2>Benny’s Original<br>Motor Works</h2>
+      <p class="addr">Strawberry Ave · Strawberry</p>
+      <dl class="facts">
+        <div><dt>Distance</dt><dd>2,4 km</dd></div>
+        <div><dt>Trajet</dt><dd>4 min</dd></div>
+        <div><dt>Ouvert</dt><dd>24 h / 24</dd></div>
+      </dl>
+      <button type="button" class="btn main">Placer le point GPS</button>
+      <button type="button" class="btn">Retirer l’itinéraire</button>
+    </aside>
   </section>
 
-  <aside class="side">
-    <p class="s-eyebrow">CONNECTÉ EN TANT QUE</p>
-    <p class="s-name">Camille<br><b>Lefèvre</b></p>
-    <p class="s-job">Mécano · Benny’s</p>
-    <div class="s-money"><p><span>Espèces</span><b>2 450 $</b></p><p><span>Banque</span><b>48 978 $</b></p></div>
-    <button class="quit" type="button"><i data-ico="exit"></i>Quitter le serveur</button>
-  </aside>
+  <!-- ===== Personnage ===== -->
+  <section class="view" data-view="char" hidden>
+    <aside class="col-l">
+      <p class="lbl">Identité</p>
+      <h2 class="big">Camille<br>Lefèvre</h2>
+      <dl class="facts col">
+        <div><dt>Métier</dt><dd>Mécano · Benny’s</dd></div>
+        <div><dt>Né le</dt><dd>12/04/1996</dd></div>
+        <div><dt>Permis</dt><dd>B · Moto</dd></div>
+        <div><dt>Temps de jeu</dt><dd>46 h</dd></div>
+      </dl>
+    </aside>
+    <div class="panel wide">
+      <p class="lbl">Compétences</p>
+      <table class="stats">
+        <tr><td>Endurance</td><td class="bar"><span style="width:72%"></span></td><td class="v">72</td></tr>
+        <tr><td>Conduite</td><td class="bar"><span style="width:88%"></span></td><td class="v">88</td></tr>
+        <tr><td>Mécanique</td><td class="bar"><span style="width:64%"></span></td><td class="v">64</td></tr>
+        <tr><td>Tir</td><td class="bar"><span style="width:41%"></span></td><td class="v">41</td></tr>
+        <tr><td>Discrétion</td><td class="bar"><span style="width:30%"></span></td><td class="v">30</td></tr>
+      </table>
+      <p class="lbl">Argent</p>
+      <dl class="facts">
+        <div><dt>Espèces</dt><dd>2 450 $</dd></div>
+        <div><dt>Banque</dt><dd>48 978 $</dd></div>
+        <div><dt>Société</dt><dd>12 300 $</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ===== Missions ===== -->
+  <section class="view" data-view="jobs" hidden>
+    <div class="panel wide">
+      <p class="lbl">En cours</p>
+      <ul class="jobs">
+        <li class="done"><span class="st">Fait</span><b>Livrer la Sultan au garage</b><em>Benny’s</em></li>
+        <li class="cur"><span class="st">2 / 3</span><b>Récupérer les factures impayées</b><em>Strawberry</em></li>
+        <li><span class="st">0 / 1</span><b>Trouver un client à Davis</b><em>Davis</em></li>
+        <li><span class="st">0 / 4</span><b>Remorquer les véhicules mal garés</b><em>Vespucci</em></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== Paramètres ===== -->
+  <section class="view" data-view="settings" hidden>
+    <div class="panel wide">
+      <p class="lbl">Affichage</p>
+      <ul class="opts">
+        <li><span>Taille de l’interface</span><div class="sel"><button type="button">‹</button><b>100 %</b><button type="button">›</button></div></li>
+        <li><span>Mini-carte</span><div class="sel"><button type="button">‹</button><b>Toujours</b><button type="button">›</button></div></li>
+        <li><span>Langue</span><div class="sel"><button type="button">‹</button><b>Français</b><button type="button">›</button></div></li>
+        <li><span>Notifications</span><div class="sel"><button type="button">‹</button><b>Activées</b><button type="button">›</button></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Barre du bas -->
+  <footer class="bottom">
+    <span><b class="k">Q</b><b class="k">E</b>Onglets</span>
+    <span><b class="k">Souris</b>Déplacer</span>
+    <span><b class="k">Molette</b>Zoom</span>
+    <span class="sp"></span>
+    <button type="button" class="quit">Quitter le serveur</button>
+    <span><b class="k">Échap</b>Reprendre</span>
+  </footer>
 </div>
 <script src="../_shared/stage.js"></script>
 <script src="../_shared/icons.js"></script>

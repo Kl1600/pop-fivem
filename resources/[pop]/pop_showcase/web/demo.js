@@ -88,8 +88,8 @@ window.SHOWCASE = (function () {
 
       concept('inventory', 'concepts/inventory/index.html', 'POP Inventory', 'Atelier · orange brûlé',
         'Poches, équipement et coffre sur un seul écran, centre ouvert sur le jeu. Glisser-déposer, fiche objet en bas, barre rapide.', ['Glisser-déposer', 'Lato'], true),
-      concept('pause', 'concepts/pause/index.html', 'POP Pause', 'Néon · indigo',
-        'Grille de tuiles éditoriale : carte, personnage, missions, messages, réglages. Lueurs et profondeur pour un écran de prestige.', ['Flèches ou Q / E', 'Space Grotesk'], true),
+      concept('pause', 'concepts/pause/index.html', 'POP Pause', 'Atlas · noir et jaune',
+        'Menu pause sobre : onglets Carte, Personnage, Missions, Paramètres. Noir mat, filets fins, un seul jaune pour l’action, aucune lueur.', ['Q / E', 'Barlow Condensed'], true),
       concept('barber', 'concepts/barber/index.html', 'POP Barber', 'Noir et rouge',
         'Le jeu passe en noir et blanc pour laisser le personnage au centre, un seul rouge pour l’action. Variantes, couleurs, panier.', ['Barlow Condensed', 'Panier'], true),
       concept('hud-notifs', 'concepts/hud/index.html?only=notifs', 'POP Notify', SIGNAL,
@@ -131,9 +131,7 @@ window.SHOWCASE = (function () {
       concept('kit-skill', 'concepts/kit/index.html?only=skillcheck', 'POP Skillcheck', 'Menthe · anthracite',
         'Mini-jeu d’adresse : appuyer quand l’aiguille passe dans la zone orange.', ['Aiguille animée']),
       concept('kit-input', 'concepts/kit/index.html?only=input', 'POP Input', 'Menthe · anthracite',
-        'Formulaire de saisie : champ actif, liste, case à cocher, curseur, validation.', ['États de champ'], true),
-      concept('auction', 'concepts/auction/index.html', 'POP Auction', 'Pétrole · émeraude',
-        'Salle d’enchères en direct : offres qui arrivent en temps réel, lot en cours, compte à rebours, enchère du joueur.', ['Temps réel', 'Barlow Condensed'], true)
+        'Formulaire de saisie : champ actif, liste, case à cocher, curseur, validation.', ['États de champ'], true)
     ]
   };
 })();
