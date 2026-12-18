@@ -52,3 +52,13 @@ h2 { margin: 4px 0 12px; font: 800 46px/1 'Manrope'; letter-spacing: -.01em; }
 .car .dot.out { background: #ffaa3c; }
 
 @keyframes in { from { opacity: 0; transform: translateY(20px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* Vraies images des véhicules (catalogue FiveM) */
+.car .pic { position: relative; width: 150px; height: 70px; margin-bottom: auto; display: grid; place-items: center; }
+.car .pic svg { margin: 0; }
+.car .c-img { position: absolute; inset: -6px -14px; width: calc(100% + 28px); height: calc(100% + 12px); object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.car .pic.has-img svg { display: none; }
+.car { height: 150px; }
+.hero { position: absolute; left: 430px; right: 400px; top: 200px; height: 390px; display: grid; place-items: center; pointer-events: none; }
+.hero .h-img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 30px 40px rgba(0,0,0,.55)); animation: heroIn .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes heroIn { from { opacity: 0; transform: translateX(40px) scale(.96); } to { opacity: 1; transform: none; } }

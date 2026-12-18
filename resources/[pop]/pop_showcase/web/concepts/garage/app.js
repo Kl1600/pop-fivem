@@ -14,14 +14,20 @@
     return '<svg viewBox="0 0 150 54" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + SHAPES[kind] + '"/>' + w + '</svg>';
   }
   var CARS = [
-    { brand: 'Karin', name: 'Sultan RS', plate: '42 GEO 18', kind: 'sedan', out: false, desc: 'Une compacte nerveuse, quatre roues motrices et un turbo qui ne pardonne pas.', s: [206, 74, 5.1, 66, 3.2, 40, 4, 50] },
-    { brand: 'Pegassi', name: 'Infernus', plate: 'POP 001', kind: 'coupe', out: false, desc: 'Le coupé des grands soirs : bas, large et très rapide.', s: [248, 92, 3.4, 90, 2.1, 22, 2, 25] },
-    { brand: 'Gallivanter', name: 'Baller', plate: '7 ZRT 31', kind: 'suv', out: true, desc: 'Un grand SUV confortable pour la famille ou l’équipe.', s: [178, 58, 7.8, 40, 6.5, 72, 4, 90] },
-    { brand: 'Declasse', name: 'Tornado', plate: 'OLD 66', kind: 'sedan', out: false, desc: 'Un classique, doux et bruyant, idéal pour une balade.', s: [152, 48, 10.2, 28, 7.4, 64, 4, 55] },
-    { brand: 'Pegassi', name: 'Bati 801', plate: 'MOTO 12', kind: 'bike', out: false, desc: 'Une sportive qui se faufile partout en ville.', s: [230, 86, 3.0, 94, 1.5, 12, 2, 8] },
-    { brand: 'Benefactor', name: 'Schafter', plate: 'BIZ 404', kind: 'sedan', out: false, desc: 'Berline d’affaires, discrète et bien équipée.', s: [196, 70, 6.1, 58, 4.4, 52, 4, 60] }
+    { model: 'sultanrs', brand: 'Karin', name: 'Sultan RS', plate: '42 GEO 18', kind: 'sedan', out: false, desc: 'Une compacte nerveuse, quatre roues motrices et un turbo qui ne pardonne pas.', s: [206, 74, 5.1, 66, 3.2, 40, 4, 50] },
+    { model: 'infernus', brand: 'Pegassi', name: 'Infernus', plate: 'POP 001', kind: 'coupe', out: false, desc: 'Le coupé des grands soirs : bas, large et très rapide.', s: [248, 92, 3.4, 90, 2.1, 22, 2, 25] },
+    { model: 'baller', brand: 'Gallivanter', name: 'Baller', plate: '7 ZRT 31', kind: 'suv', out: true, desc: 'Un grand SUV confortable pour la famille ou l’équipe.', s: [178, 58, 7.8, 40, 6.5, 72, 4, 90] },
+    { model: 'tornado', brand: 'Declasse', name: 'Tornado', plate: 'OLD 66', kind: 'sedan', out: false, desc: 'Un classique, doux et bruyant, idéal pour une balade.', s: [152, 48, 10.2, 28, 7.4, 64, 4, 55] },
+    { model: 'bati', brand: 'Pegassi', name: 'Bati 801', plate: 'MOTO 12', kind: 'bike', out: false, desc: 'Une sportive qui se faufile partout en ville.', s: [230, 86, 3.0, 94, 1.5, 12, 2, 8] },
+    { model: 'schafter2', brand: 'Benefactor', name: 'Schafter', plate: 'BIZ 404', kind: 'sedan', out: false, desc: 'Berline d’affaires, discrète et bien équipée.', s: [196, 70, 6.1, 58, 4.4, 52, 4, 60] }
   ];
   var sel = 0;
+  // Vraies images des véhicules GTA : catalogue public de FiveM, chargé en jeu (rien n'est livré dans le script).
+  // Si l'image ne charge pas (hors ligne), la silhouette dessinée reste affichée.
+  var IMG = 'https://docs.fivem.net/vehicles/';
+  function photo(model, cls) {
+    return '<img class="' + cls + '" src="' + IMG + model + '.webp" alt="" onload="this.parentNode.classList.add(\'has-img\')" onerror="this.remove()">';
+  }
 
   function specs(c) {
     var rows = [
@@ -50,13 +56,16 @@
     st.className = 'pill ' + (c.out ? 'out' : 'ok');
     document.getElementById('out').disabled = c.out;
     specs(c);
+    var hero = document.getElementById('hero');
+    hero.className = 'hero';
+    hero.innerHTML = photo(c.model, 'h-img');
     var list = document.getElementById('cars');
     list.innerHTML = '';
     CARS.forEach(function (v, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'car' + (i === sel ? ' is-on' : '');
-      b.innerHTML = '<span class="dot' + (v.out ? ' out' : '') + '"></span>' + shape(v.kind) + '<span class="c-row"><b></b><span></span></span>';
+      b.innerHTML = '<span class="dot' + (v.out ? ' out' : '') + '"></span><span class="pic">' + shape(v.kind) + photo(v.model, 'c-img') + '</span>' + '<span class="c-row"><b></b><span></span></span>';
       b.querySelector('b').textContent = v.name;
       b.querySelector('.c-row span').textContent = v.plate;
       b.addEventListener('click', function () { sel = i; render(); });

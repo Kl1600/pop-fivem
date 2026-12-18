@@ -148,5 +148,46 @@
 
   fillIcons();
   renderEquip();
+
+  /* ---------------- Silhouette homme / femme ---------------- */
+  // Moitié gauche du corps (x de 0 à 100), le côté droit est le miroir. Courbes de Catmull-Rom.
+  var BODY = {
+    m: [[100,82],[90,84],[86,98],[70,104],[54,110],[44,124],[40,150],[36,200],[32,250],[30,292],[26,316],[24,334],[30,344],[38,336],[40,312],[44,290],[48,248],[54,202],[58,168],[60,210],[62,250],[60,286],[62,330],[64,380],[66,430],[68,480],[66,506],[62,518],[90,520],[92,500],[92,470],[94,420],[96,370],[98,322],[100,306]],
+    f: [[100,84],[92,86],[88,100],[76,106],[62,112],[54,126],[50,150],[46,198],[42,246],[40,286],[36,310],[34,328],[40,338],[46,330],[48,306],[52,284],[56,244],[60,200],[62,172],[64,200],[70,236],[66,262],[56,296],[56,340],[62,390],[66,438],[68,482],[68,506],[64,518],[90,520],[92,500],[92,470],[94,424],[96,376],[98,330],[100,312]]
+  };
+  var HEAD = {
+    m: 'M100 10 C120 10 132 26 132 48 C132 70 118 86 100 86 C82 86 68 70 68 48 C68 26 80 10 100 10 Z',
+    f: 'M100 10 C124 10 136 30 134 54 C133 74 136 92 128 104 C122 96 118 90 116 86 C111 88 106 89 100 89 C94 89 89 88 84 86 C82 90 78 96 72 104 C64 92 67 74 66 54 C64 30 76 10 100 10 Z'
+  };
+  function curve(pts) {
+    var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2[0] + ' ' + p2[1];
+    }
+    return d;
+  }
+  function bodyPath(g) {
+    var left = BODY[g];
+    var right = left.slice().reverse().map(function (p) { return [200 - p[0], p[1]]; });
+    return curve(left.concat(right.slice(1))) + ' Z ' + HEAD[g];
+  }
+  function setGender(g) {
+    var d = bodyPath(g);
+    document.getElementById('hBody').setAttribute('d', d);
+    document.getElementById('hclipPath').setAttribute('d', d);
+    document.querySelectorAll('#genderSeg button').forEach(function (b) { b.classList.toggle('is-on', b.dataset.g === g); });
+  }
+  document.querySelectorAll('#genderSeg button').forEach(function (b) {
+    b.addEventListener('click', function () { setGender(b.dataset.g); });
+  });
+  // En jeu, la vitrine envoie le sexe du modèle du joueur (mp_f_freemode_01 = femme).
+  window.addEventListener('message', function (e) {
+    if (e.data && e.data.action === 'showcase:gender') setGender(e.data.female ? 'f' : 'm');
+  });
+  var q = new URLSearchParams(window.location.search).get('g');
+  setGender(q === 'f' ? 'f' : 'm');
   render();
 })();

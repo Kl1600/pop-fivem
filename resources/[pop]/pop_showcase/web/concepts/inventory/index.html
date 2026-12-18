@@ -53,6 +53,31 @@
     </div>
     <div class="eq-col eq-l"></div>
     <div class="eq-col eq-r"></div>
+
+    <!-- Silhouette hologramme du personnage (homme ou femme selon le modèle du joueur) -->
+    <div class="holo" id="holo">
+      <svg viewBox="0 0 200 540" aria-hidden="true">
+        <defs>
+          <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".30"/>
+            <stop offset=".55" stop-color="#ffffff" stop-opacity=".12"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity=".03"/>
+          </linearGradient>
+          <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".7"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity=".08"/>
+          </linearGradient>
+          <clipPath id="hclip"><path id="hclipPath"/></clipPath>
+        </defs>
+        <ellipse cx="100" cy="528" rx="62" ry="8" class="h-floor"/>
+        <path id="hBody" class="h-body"/>
+        <g clip-path="url(#hclip)"><rect class="h-scan" x="0" y="-60" width="200" height="60"/></g>
+      </svg>
+      <div class="seg" id="genderSeg">
+        <button type="button" data-g="m" class="is-on">HOMME</button>
+        <button type="button" data-g="f">FEMME</button>
+      </div>
+    </div>
   </section>
 
   <!-- Coffre -->

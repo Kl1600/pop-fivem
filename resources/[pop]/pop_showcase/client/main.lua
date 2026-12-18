@@ -52,7 +52,8 @@ local function open()
     isOpen = true
     SetNuiFocus(true, true)
     if Config.HideRadar then DisplayRadar(false) end
-    SendNUIMessage({ action = 'open', lang = Config.Locale, resources = resourceStates() })
+    local female = GetEntityModel(PlayerPedId()) == `mp_f_freemode_01`
+    SendNUIMessage({ action = 'open', lang = Config.Locale, resources = resourceStates(), female = female })
 end
 
 RegisterCommand(Config.Command, function()

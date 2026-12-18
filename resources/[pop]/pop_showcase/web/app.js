@@ -13,7 +13,8 @@
     lang: 'fr',
     current: null,
     interactive: false,
-    resources: {}
+    resources: {},
+    female: false
   };
 
   /* ---------------- Échanges avec le Lua ---------------- */
@@ -149,6 +150,7 @@
     if (!e) return;
     if (e.group === 'concept') {
       sendToFrame({ action: 'showcase:lang', lang: state.lang });
+      sendToFrame({ action: 'showcase:gender', female: state.female });
       return;
     }
     getLocale(e.resource, state.lang).then(function (locale) {
@@ -220,6 +222,7 @@
   function open(data) {
     state.lang = (data && data.lang) || 'fr';
     state.resources = (data && data.resources) || {};
+    state.female = !!(data && data.female);
     setLang(state.lang);
     $('stage').hidden = true;
     $('hub').hidden = false;
