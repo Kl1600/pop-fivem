@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : HUD et notifications</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <!-- Haut gauche : notifications pleines couleur -->
+  <ol class="notes" id="notes" data-part="notifs"></ol>
+
+  <!-- Haut droite : état -->
+  <div class="status" data-part="status">
+    <span class="st"><i data-ico="mic"></i></span>
+    <span class="st"><i data-ico="signal"></i></span>
+    <span class="st wide"><i data-ico="cash"></i><b>1 250 $</b></span>
+    <span class="st wide"><i data-ico="card"></i><b>51 428 $</b></span>
+    <span class="st wide muted">ID 42 · 20:31</span>
+  </div>
+
+  <!-- Gauche bas : contrôles contextuels -->
+  <section class="controls" data-part="controls">
+    <p class="c-title"><i data-ico="lock"></i>POP · CONTRÔLES DU CASSE</p>
+    <ul>
+      <li class="is-on"><i data-ico="wrench"></i><span>Forcer le boîtier</span><b class="key">E</b></li>
+      <li><i data-ico="door"></i><span>Ouvrir la porte</span><b class="key">G</b></li>
+      <li><i data-ico="eye"></i><span>Faire le guet</span><b class="key">F</b></li>
+      <li class="off"><i data-ico="x"></i><span>Annuler</span><b class="key">ÉCHAP</b></li>
+    </ul>
+  </section>
+
+  <!-- Centre bas : progression -->
+  <div class="progress" data-part="progress">
+    <div class="pg-head"><span>Crochetage en cours</span><b id="pgVal">0 %</b></div>
+    <div class="pg-track"><span id="pgFill"></span></div>
+    <p class="pg-hint"><b class="key">X</b> annuler</p>
+  </div>
+
+  <!-- Droite : menu radial -->
+  <div class="radial" id="radial" data-part="radial">
+    <button class="hex h-center" type="button"><i data-ico="car"></i><span>Véhicule</span></button>
+    <button class="hex h1" type="button"><i data-ico="settings"></i></button>
+    <button class="hex h2" type="button"><i data-ico="user"></i></button>
+    <button class="hex h3" type="button"><i data-ico="map"></i></button>
+    <button class="hex h4" type="button"><i data-ico="bag"></i></button>
+    <button class="hex h5" type="button"><i data-ico="wrench"></i></button>
+    <button class="hex h6" type="button"><i data-ico="phone"></i></button>
+  </div>
+
+  <!-- Droite bas : véhicule et compteur -->
+  <section class="veh" data-part="vehicle">
+    <p class="v-title">VÉHICULE</p>
+    <div class="v-row warn"><i data-ico="engine"></i><div><b>Moteur</b><span>Réparation conseillée</span></div></div>
+    <div class="v-row"><i data-ico="fuel"></i><div><b>Essence</b><span>Un peu plus de la moitié</span></div><em>52 %</em></div>
+    <div class="v-row"><i data-ico="lock"></i><div><b>Portes</b><span>Verrouillées</span></div></div>
+  </section>
+
+  <div class="speedo" data-part="speedo">
+    <p class="sp-name">SULTAN RS <span>42 GEO 18</span></p>
+    <div class="sp-main"><span class="gear" id="gear">3</span><b id="speed">108</b><span class="unit">KM/H<small id="rpmTxt">70 %</small></span></div>
+    <div class="sp-bar"><span id="rpm"></span></div>
+    <div class="sp-icons"><i data-ico="fuel"></i><span class="fuel"><span></span></span><i data-ico="engine"></i><i data-ico="lock"></i></div>
+  </div>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

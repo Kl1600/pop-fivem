@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : inventaire</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div class="vignette"></div>
+
+  <header class="top">
+    <div class="logo">
+      <span class="logo-mark"></span>
+      <div>
+        <p class="logo-name"><b>POP</b> INVENTORY</p>
+        <p class="logo-sub">Clique un objet pour le voir, glisse-le pour le ranger.</p>
+      </div>
+    </div>
+    <div class="wallet">
+      <span class="money"><i data-ico="cash"></i><b>2 450</b> $ espèces</span>
+      <span class="money"><i data-ico="card"></i><b>48 978</b> $ banque</span>
+      <span class="sep"></span>
+      <span class="who"><b>Camille <em>Lefèvre</em></b><small>ID 1042 · Mécano</small></span>
+      <span class="quit">QUITTER <span class="key">ÉCHAP</span></span>
+    </div>
+  </header>
+
+  <!-- Poches -->
+  <section class="panel left">
+    <div class="p-head">
+      <h2>POCHES <span id="pocketCount">11 / 20</span></h2>
+      <button class="mini-btn" type="button"><i data-ico="sort"></i>RANGER</button>
+      <p class="weight"><b id="pocketWeight">18,4</b> / 24 kg</p>
+    </div>
+    <div class="bar"><span id="pocketBar" style="width:76%"></span></div>
+    <nav class="filters" id="filters"></nav>
+    <div class="grid" id="pockets"></div>
+
+    <div class="quick">
+      <p class="label">BARRE RAPIDE <small>touches 1 à 5</small></p>
+      <div class="grid quick-grid" id="quick"></div>
+    </div>
+  </section>
+
+  <!-- Équipement -->
+  <section class="equip">
+    <div class="eq-top">
+      <div class="slot eq wide" data-eq="phone"></div>
+      <div class="slot eq wide" data-eq="outfit"></div>
+    </div>
+    <div class="eq-col eq-l"></div>
+    <div class="eq-col eq-r"></div>
+  </section>
+
+  <!-- Coffre -->
+  <section class="panel right">
+    <div class="p-head">
+      <h2>COFFRE <span>Sultan RS</span></h2>
+      <button class="mini-btn" type="button"><i data-ico="chevron"></i>TOUT PRENDRE</button>
+      <p class="weight"><b id="chestWeight">9,5</b> / 50 kg</p>
+    </div>
+    <div class="bar"><span style="width:19%"></span></div>
+    <nav class="filters muted"><span class="is-active">TOUT 5</span><span>ARMES 1</span><span>MUNITIONS 1</span><span>SOINS 1</span><span>NOURRITURE 1</span></nav>
+    <div class="grid" id="chest"></div>
+
+    <ul class="shortcuts">
+      <li><span class="key">MAJ + CLIC</span>déplace toute la pile</li>
+      <li><span class="key">CTRL + CLIC</span>déplace la moitié</li>
+      <li><span class="key">CLIC DROIT</span>toutes les actions</li>
+      <li><span class="key">DOUBLE-CLIC</span>utilise l’objet</li>
+    </ul>
+  </section>
+
+  <!-- Fiche objet -->
+  <section class="detail" id="detail">
+    <div class="d-actions">
+      <div class="stepper"><button type="button" id="qMinus"><i data-ico="minus"></i></button><b id="qty">1</b><button type="button" id="qPlus"><i data-ico="plus"></i></button></div>
+      <button class="act primary" type="button">UTILISER <span class="key">E</span></button>
+      <button class="act" type="button">DONNER</button>
+    </div>
+    <div class="d-row">
+      <div class="d-icon" id="dIcon"></div>
+      <div class="d-text">
+        <p class="d-cat" id="dCat"></p>
+        <p class="d-name" id="dName"></p>
+        <p class="d-meta" id="dMeta"></p>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : barbier</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <!-- Le jeu passe en noir et blanc derrière : seul le rouge de l'action reste en couleur -->
+  <div class="mono"></div>
+
+  <nav class="rail" id="rail"></nav>
+
+  <section class="panel">
+    <header class="brand">
+      <p class="b-name">POP<span>BARBER</span></p>
+      <p class="b-sub">BARBIER · DEL PERRO</p>
+    </header>
+    <div class="p-title"><h2 id="catName">COUPES</h2><span id="catCount" class="count"></span></div>
+    <div class="variants" id="variants"></div>
+
+    <div class="compare">
+      <p class="o-label">COMPARER</p>
+      <div class="seg"><button type="button">AVANT</button><button type="button" class="is-on">APRÈS</button></div>
+      <button type="button" class="ghost"><i data-ico="star"></i>Mémoriser ce look</button>
+    </div>
+
+    <div class="opts">
+      <div class="opt">
+        <p class="o-label">COULEUR</p>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="opt">
+        <p class="o-label">INTENSITÉ <b id="opVal">80 %</b></p>
+        <input id="opacity" type="range" min="0" max="100" value="80">
+      </div>
+    </div>
+  </section>
+
+  <section class="cart">
+    <div class="c-head"><p class="o-label">PANIER</p><span id="cartCount" class="count"></span></div>
+    <ul id="cartList" class="c-list"></ul>
+    <div class="c-total"><span>TOTAL</span><b id="total">0 $</b></div>
+    <button class="buy" type="button">FINALISER L’ACHAT</button>
+    <p class="c-note">Paiement par carte · facture envoyée sur ton téléphone</p>
+  </section>
+
+  <div class="cam">
+    <button type="button" class="is-on"><i data-ico="user"></i>VISAGE</button>
+    <button type="button"><i data-ico="shirt"></i>BUSTE</button>
+    <button type="button"><i data-ico="eye"></i>CORPS</button>
+    <span class="cam-sep"></span>
+    <span class="cam-hint"><b>A</b><b>D</b> tourner</span>
+    <span class="cam-hint"><b>MOLETTE</b> zoom</span>
+  </div>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

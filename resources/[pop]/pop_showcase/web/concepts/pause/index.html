@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : menu pause</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div class="veil"></div>
+  <div class="glow g1"></div><div class="glow g2"></div>
+
+  <section class="frame">
+    <header class="fh">
+      <div>
+        <h1><span class="grad">POP</span> PAUSE</h1>
+        <p class="fsub">Los Santos · samedi 20:31</p>
+      </div>
+      <button class="resume" type="button">REPRENDRE <span class="k">ÉCHAP</span></button>
+    </header>
+
+    <div class="tiles">
+      <article class="tile t-map" tabindex="0" data-tab="0">
+        <p class="t-eyebrow">CARTE</p>
+        <h2>Vespucci Beach</h2>
+        <p class="t-sub">Point GPS : garage Benny’s · 2,4 km</p>
+        <svg class="map" viewBox="0 0 520 420" aria-hidden="true">
+          <path class="coast" d="M40 380 C70 300 30 250 80 200 C120 160 100 110 160 80 C220 50 260 70 300 40 C350 10 420 30 470 70 C500 100 490 160 500 220 C510 290 470 330 480 390"/>
+          <path class="road" d="M90 330 L200 260 L300 270 L420 180"/>
+          <path class="road" d="M150 120 L210 200 L200 260"/>
+          <path class="road" d="M300 270 L330 350 L440 360"/>
+          <path class="road thin" d="M250 90 L300 150 L420 180 M330 350 L250 380"/>
+          <path class="route" d="M200 260 L300 270 L420 180"/>
+          <circle class="me" cx="200" cy="260" r="8"/>
+          <circle class="me-ring" cx="200" cy="260" r="18"/>
+          <circle class="poi-glow" cx="420" cy="180" r="16"/>
+          <circle class="poi" cx="420" cy="180" r="8"/>
+        </svg>
+        <ul class="legend"><li><span class="dot d-me"></span>Toi</li><li><span class="dot d-route"></span>Itinéraire</li><li><span class="dot d-poi"></span>Garage</li></ul>
+      </article>
+
+      <article class="tile t-char" tabindex="0" data-tab="1">
+        <p class="t-eyebrow">PERSONNAGE</p>
+        <div class="char-row">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="r-bg"/><circle cx="60" cy="60" r="50" class="r-fg" style="stroke-dasharray:314;stroke-dashoffset:113"/></svg>
+          <div class="lvl"><b>12</b><span>niveau</span></div>
+          <div class="stats">
+            <p>Endurance <b>72</b></p><div class="sb"><span style="width:72%"></span></div>
+            <p>Conduite <b>88</b></p><div class="sb"><span style="width:88%"></span></div>
+            <p>Tir <b>41</b></p><div class="sb"><span style="width:41%"></span></div>
+          </div>
+        </div>
+        <ul class="facts"><li><span>Temps de jeu</span><b>46 h</b></li><li><span>Permis</span><b>B · Moto</b></li><li><span>Casier</span><b>Vierge</b></li></ul>
+      </article>
+
+      <article class="tile t-missions" tabindex="0" data-tab="2">
+        <p class="t-eyebrow">MISSIONS</p>
+        <ul class="mlist">
+          <li class="done"><i data-ico="check"></i><span>Livrer la Sultan au garage</span></li>
+          <li><i data-ico="flag"></i><span>Récupérer la facture</span><em>2 / 3</em></li>
+          <li><i data-ico="target"></i><span>Trouver un client à Davis</span><em>0 / 1</em></li>
+        </ul>
+        <div class="chapter"><p><span>Chapitre 2 · L’atelier</span><b>62 %</b></p><div class="sb"><span style="width:62%"></span></div></div>
+      </article>
+
+      <article class="tile t-social" tabindex="0" data-tab="3">
+        <p class="t-eyebrow">MESSAGES</p>
+        <ul class="msgs">
+          <li><span class="av">MJ</span><p><b>Marcus Jones</b>On se retrouve au port à 20 h ?</p><time>2 min</time></li>
+          <li><span class="av av2">FL</span><p><b>Fleeca</b>Virement de 1 200 $ reçu.</p><time>9 min</time></li>
+        </ul>
+      </article>
+
+      <article class="tile t-settings" tabindex="0" data-tab="4">
+        <span class="gear"><i data-ico="settings"></i></span>
+        <div><p class="t-eyebrow">RÉGLAGES</p><h2>Graphismes, son, touches</h2></div>
+        <i class="chev" data-ico="chevron"></i>
+      </article>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <span class="k">Q</span>
+      <button type="button" class="is-active">Carte</button><button type="button">Personnage</button><button type="button">Missions</button><button type="button">Messages</button><button type="button">Réglages</button>
+      <span class="k">E</span>
+    </nav>
+  </section>
+
+  <aside class="side">
+    <p class="s-eyebrow">CONNECTÉ EN TANT QUE</p>
+    <p class="s-name">Camille<br><b>Lefèvre</b></p>
+    <p class="s-job">Mécano · Benny’s</p>
+    <div class="s-money"><p><span>Espèces</span><b>2 450 $</b></p><p><span>Banque</span><b>48 978 $</b></p></div>
+    <button class="quit" type="button"><i data-ico="exit"></i>Quitter le serveur</button>
+  </aside>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

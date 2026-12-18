@@ -1,0 +1,95 @@
+/* Concept « Acide » : noir profond, vert citron, coins biseautés, Chakra Petch. États de formulaire visibles. */
+#stage {
+  --lime: #c8f31d;
+  --lime-d: rgba(200, 243, 29, .14);
+  --bg: rgba(10, 11, 9, .9);
+  --bg2: #161812;
+  --bg3: #20231a;
+  --line: rgba(220, 255, 120, .12);
+  --tx: #f2f5ea;
+  --tx2: rgba(242, 245, 234, .6);
+  --tx3: rgba(242, 245, 234, .36);
+  --err: #ff5d4d;
+  font-family: 'Inter', sans-serif;
+  color: var(--tx);
+}
+.scrim { position: absolute; inset: 0; background:
+  radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.35), rgba(0,0,0,.78)),
+  repeating-linear-gradient(0deg, rgba(200,243,29,.035) 0 1px, transparent 1px 48px),
+  repeating-linear-gradient(90deg, rgba(200,243,29,.035) 0 1px, transparent 1px 48px); }
+.ico { width: 20px; height: 20px; display: block; }
+.cut { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+.cut-lg { clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px); }
+
+/* Récolte */
+.harvest { position: absolute; left: 96px; top: 250px; width: 420px; padding: 18px 20px; background: var(--bg); border-left: 3px solid var(--lime); }
+.h-top { display: flex; align-items: center; gap: 14px; }
+.h-top > .ico { width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: var(--lime); color: #11140a; }
+.h-top div { flex: 1; } .h-top b { display: block; font: 700 18px/1.2 'Chakra Petch'; font-style: italic; }
+.h-top span { font-size: 13px; color: var(--tx3); } .h-top em { font-style: normal; color: var(--lime); font-weight: 700; }
+.h-top strong { font: 700 30px/1 'Chakra Petch'; color: var(--lime); }
+.h-bar { height: 6px; background: var(--bg3); margin: 16px 0 8px; }
+.h-bar span { display: block; height: 100%; width: 60%; background: var(--lime); box-shadow: 0 0 14px rgba(200,243,29,.6); }
+.h-time { display: flex; justify-content: space-between; font: 600 13px/1 'Chakra Petch'; color: var(--tx3); }
+
+.prompts { position: absolute; left: 96px; top: 400px; display: flex; flex-direction: column; gap: 10px; }
+.prompt { display: flex; align-items: center; gap: 12px; padding: 14px 22px 14px 16px; background: var(--bg); border: 1px solid var(--line); font: 600 italic 19px/1 'Chakra Petch'; transition: background .15s; }
+.prompt .ico { color: var(--lime); width: 22px; height: 22px; }
+.prompt:first-child { background: var(--lime-d); box-shadow: inset 0 0 0 1px var(--lime); }
+.prompt.ghosted { color: var(--tx2); }
+
+.qte { position: absolute; left: 140px; bottom: 120px; display: flex; align-items: center; gap: 22px; }
+.qte svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+.q-bg { fill: rgba(10,11,9,.85); stroke: var(--bg3); stroke-width: 8; }
+.q-fg { fill: none; stroke: var(--lime); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 327; stroke-dashoffset: 120; filter: drop-shadow(0 0 6px rgba(200,243,29,.7)); }
+.qte .q-key { color: var(--tx); position: absolute; left: 0; top: 0; width: 130px; height: 130px; display: grid; place-items: center; font: 700 52px/1 'Chakra Petch'; }
+.qte p { margin: 0; } .qte b { display: block; font: 700 26px/1.1 'Chakra Petch'; } .qte span { color: var(--tx3); font-size: 15px; }
+
+/* Formulaire */
+.form { position: absolute; left: 640px; top: 140px; width: 620px; padding: 34px 36px; background: var(--bg); border-top: 3px solid var(--lime); animation: up .45s cubic-bezier(.2,.8,.2,1) both; }
+.form h2 { margin: 0; font: 700 32px/1.1 'Chakra Petch'; }
+.f-sub { margin: 8px 0 22px; color: var(--tx2); font-size: 15px; line-height: 1.45; }
+.field { display: block; margin-bottom: 18px; }
+.field > span { display: flex; align-items: center; gap: 8px; font: 600 15px/1 'Chakra Petch'; margin-bottom: 9px; }
+.field > span .ico { color: var(--lime); width: 16px; height: 16px; }
+.field em { color: var(--lime); font-style: normal; }
+.field > span b { margin-left: auto; color: var(--lime); }
+.field input[type=text] { width: 100%; height: 48px; padding: 0 16px; background: var(--bg2); border: 1px solid var(--line); color: var(--tx); font: 500 16px/1 'Inter'; outline: none; transition: border-color .15s; }
+.field input[type=text]:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var(--lime-d); }
+.field.err input { border-color: var(--err); } .field small { display: block; margin-top: 7px; color: var(--err); font-size: 13px; }
+.hex-in { position: relative; } .hex-in input { padding-left: 50px !important; font-family: 'JetBrains Mono', monospace !important; }
+.chip-c { position: absolute; left: 14px; top: 13px; width: 22px; height: 22px; background: var(--lime); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.toggle { display: flex; align-items: center; gap: 12px; height: 48px; }
+.toggle i { width: 58px; height: 28px; background: var(--bg3); position: relative; transition: background .2s; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.toggle i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: var(--tx2); transition: transform .2s, background .2s; }
+.toggle.is-on i { background: var(--lime-d); box-shadow: inset 0 0 0 1px var(--lime); } .toggle.is-on i::after { transform: translateX(30px); background: var(--lime); }
+.toggle b { font: 600 16px/1 'Chakra Petch'; }
+input[type=range] { width: 100%; height: 48px; -webkit-appearance: none; appearance: none; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--lime) var(--v, 50%), var(--bg3) var(--v, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; background: #fff; border: 4px solid var(--lime); }
+.f-actions { display: flex; gap: 12px; margin-top: 10px; }
+.btn { flex: 1; height: 54px; font: 700 18px/1 'Chakra Petch'; letter-spacing: .04em; transition: filter .15s, background .15s; }
+.btn.primary { background: var(--lime); color: #11140a; } .btn.primary:hover { filter: brightness(1.1); }
+.btn.ghost { background: var(--bg3); color: var(--tx2); } .btn.ghost:hover { background: #2a2e22; color: var(--tx); }
+
+/* Niveaux */
+.skills { position: absolute; right: 96px; top: 140px; width: 470px; display: flex; flex-direction: column; gap: 10px; animation: up .45s .08s cubic-bezier(.2,.8,.2,1) both; }
+.s-title { margin: 0 0 6px; display: flex; align-items: center; gap: 10px; font: 700 26px/1 'Chakra Petch'; font-style: italic; }
+.s-title .ico { width: 34px; height: 34px; padding: 7px; background: var(--lime); color: #11140a; }
+.s-title span { font-size: 13px; color: var(--tx3); font-style: normal; letter-spacing: .14em; align-self: flex-start; }
+.skill { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--bg); border: 1px solid var(--line); }
+.skill > .ico { color: var(--lime); width: 24px; height: 24px; }
+.skill div { flex: 1; } .skill b { display: block; font: 600 17px/1.2 'Chakra Petch'; } .skill div > span { font-size: 13px; color: var(--tx3); }
+.sb { height: 5px; background: var(--bg3); margin-top: 10px; } .sb span { display: block; height: 100%; background: var(--lime); }
+.skill.is-on { background: var(--lime-d); box-shadow: inset 0 0 0 1px var(--lime); }
+.chev { color: var(--tx3); }
+
+/* Confirmation */
+.dialog { position: absolute; right: 96px; bottom: 96px; width: 470px; padding: 30px 32px; background: var(--bg); border-top: 3px solid var(--err); animation: up .45s .16s cubic-bezier(.2,.8,.2,1) both; }
+.d-ico { position: absolute; right: 30px; top: 30px; width: 48px; height: 48px; display: grid; place-items: center; background: rgba(255,93,77,.14); color: var(--err); }
+.dialog h3 { margin: 0; font: 400 26px/1.05 'Chakra Petch'; } .dialog h3 b { font-weight: 700; font-size: 38px; }
+.dialog p { margin: 12px 0 18px; color: var(--tx2); font-size: 15px; line-height: 1.45; max-width: 360px; }
+.dialog .btn.primary { background: var(--err); color: #fff; }
+
+@keyframes up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

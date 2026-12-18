@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : interaction et formulaire</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div class="scrim" data-part="form skills dialog"></div>
+
+  <!-- Gauche : progression et invites d'interaction -->
+  <section class="harvest cut" data-part="harvest">
+    <div class="h-top"><i data-ico="leaf"></i><div><b>Récolte en cours…</b><span>Appuie sur <em>ÉCHAP</em> pour annuler</span></div><strong id="hPct">60 %</strong></div>
+    <div class="h-bar"><span id="hBar"></span></div>
+    <div class="h-time"><span id="hNow">00:10</span><span>00:20</span></div>
+  </section>
+
+  <div class="prompts" data-part="prompts">
+    <button type="button" class="prompt cut"><i data-ico="hand"></i>Ouvrir le coffre</button>
+    <button type="button" class="prompt cut ghosted"><i data-ico="hand"></i>Fouiller le véhicule</button>
+  </div>
+
+  <div class="qte" data-part="qte">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="q-bg"/><circle id="qRing" cx="60" cy="60" r="52" class="q-fg"/></svg>
+    <span class="q-key">A</span>
+    <p><b>Braquage</b><span>Appuie sur la bonne touche</span></p>
+  </div>
+
+  <!-- Centre : formulaire -->
+  <section class="form cut-lg" data-part="form">
+    <h2>Profil du personnage</h2>
+    <p class="f-sub">Ces informations sont visibles par les autres joueurs sur ta carte d’identité.</p>
+
+    <label class="field"><span><i data-ico="user"></i>Nom RP <em>*</em></span><input type="text" value="Camille Lefèvre"></label>
+    <label class="field"><span><i data-ico="brush"></i>Couleur de profil <em>*</em></span><div class="hex-in"><i class="chip-c" id="chipC"></i><input id="hexIn" type="text" value="#C8F31D"></div></label>
+    <label class="field err"><span><i data-ico="flag"></i>Date de naissance <em>*</em></span><input type="text" value="31/02/1998"><small>Cette date n’existe pas.</small></label>
+
+    <div class="row2">
+      <div class="field"><span><i data-ico="bell"></i>Notifications</span>
+        <button type="button" class="toggle is-on" id="tg"><i></i><b>Activées</b></button></div>
+      <div class="field"><span><i data-ico="sound"></i>Volume radio <b id="volV">50</b></span>
+        <input type="range" id="vol" min="0" max="100" value="50"></div>
+    </div>
+
+    <div class="f-actions">
+      <button type="button" class="btn ghost cut">Annuler</button>
+      <button type="button" class="btn primary cut">Confirmer</button>
+    </div>
+  </section>
+
+  <!-- Droite : niveaux et confirmation -->
+  <section class="skills" data-part="skills">
+    <p class="s-title"><i data-ico="hand"></i>POP SKILLS <span>PERSONNEL</span></p>
+    <div class="skill cut"><i data-ico="leaf"></i><div><b>Botaniste · niveau 1/6</b><span>Tu as 33 XP</span><div class="sb"><span style="width:33%"></span></div></div></div>
+    <div class="skill cut is-on"><i data-ico="wrench"></i><div><b>Mécanique · niveau 3/6</b><span>Prochain niveau à 2 500 XP</span><div class="sb"><span style="width:72%"></span></div></div><i class="chev" data-ico="chevron"></i></div>
+    <div class="skill cut"><i data-ico="car"></i><div><b>Pilotage · niveau 2/6</b><span>Tu as 1 120 XP</span><div class="sb"><span style="width:48%"></span></div></div><i class="chev" data-ico="chevron"></i></div>
+  </section>
+
+  <section class="dialog cut-lg" data-part="dialog">
+    <span class="d-ico"><i data-ico="trash"></i></span>
+    <h3>Supprimer<br><b>le personnage</b></h3>
+    <p>Camille Lefèvre et tout son inventaire seront supprimés. Cette action est définitive.</p>
+    <div class="f-actions"><button type="button" class="btn primary cut">Confirmer</button><button type="button" class="btn ghost cut">Annuler</button></div>
+  </section>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
