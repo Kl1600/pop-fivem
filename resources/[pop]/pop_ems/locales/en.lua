@@ -94,4 +94,9 @@ Locales['en'] = {
     pager_more            = '+%d',
     diag_pulse            = 'Pulse: %d bpm',
     diag_pulse_none       = 'No pulse',
+    pager_device          = 'EMS pager',
+    diag_patient          = 'Patient check',
+    legend_ok             = 'Healthy',
+    legend_light          = 'Minor',
+    legend_severe         = 'Severe',
 }

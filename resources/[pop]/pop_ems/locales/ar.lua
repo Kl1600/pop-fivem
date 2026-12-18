@@ -95,4 +95,9 @@ Locales['ar'] = {
     pager_more            = '+%d',
     diag_pulse            = 'النبض: %d ن/د',
     diag_pulse_none       = 'لا يوجد نبض',
+    pager_device          = 'جهاز نداء الإسعاف',
+    diag_patient          = 'فحص المريض',
+    legend_ok             = 'سليم',
+    legend_light          = 'طفيف',
+    legend_severe         = 'خطير',
 }

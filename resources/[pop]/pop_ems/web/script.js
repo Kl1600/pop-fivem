@@ -116,6 +116,8 @@
 
     $('pagerCall').textContent = tr('pager_call', int(shown.id));
     $('pagerMore').textContent = more > 0 ? tr('pager_more', more) : '';
+    pagerEl.classList.toggle('has-more', more > 0);
+    $('pagerLed').classList.toggle('is-on', !mine);
     $('pagerStreet').textContent = shown.street || '';
     $('pagerSep').hidden = !shown.street;
     $('pagerDist').textContent = tr('call_distance', int(shown.distance));
@@ -144,9 +146,33 @@
   }
 
   function setLine(id, text, bad) {
-    var li = $(id);
-    li.textContent = text;
-    li.classList.toggle('is-bad', !!bad);
+    var span = $(id);
+    span.textContent = text;
+    span.parentNode.classList.toggle('is-bad', !!bad);
+  }
+
+  /* Tracé d'ECG : battements réguliers, ou ligne plate sans pouls. Deux périodes pour défiler sans à-coup. */
+  var BEAT = 'H14 L17 9 L20 14 L23 3 L26 22 L29 12 L32 14 H40';
+  function setEcg(pulse) {
+    var li = $('vPulse');
+    var flat = pulse <= 0;
+    $('ecgPath').setAttribute('d', flat ? 'M0 12 H160' : 'M0 14 ' + [0, 40, 80, 120].map(function (dx) { return shift(BEAT, dx); }).join(' '));
+    li.classList.toggle('is-flat', flat);
+    // Un battement = 40 unités ; 80 unités défilent par cycle d'animation.
+    li.style.setProperty('--ecg-speed', flat ? '1s' : (2 * 60 / Math.max(30, pulse)).toFixed(2) + 's');
+  }
+  function shift(seg, dx) {
+    return seg.replace(/([HL])(\d+)/g, function (m, c, n) { return c + (Number(n) + dx); });
+  }
+
+  // Anneau de temps restant avant la fermeture automatique.
+  function startTimer(ms) {
+    var ring = $('diagTimer');
+    ring.style.transition = 'none';
+    ring.style.strokeDashoffset = '0';
+    void ring.getBoundingClientRect();
+    ring.style.transition = 'stroke-dashoffset ' + ms + 'ms linear';
+    ring.style.strokeDashoffset = '50.27';
   }
 
   function renderDiag(d) {
@@ -171,10 +197,13 @@
     setLine('diagConscious', tr(d.unconscious ? 'diag_unconscious' : 'diag_conscious'), !!d.unconscious);
     setLine('diagPulse', pulse > 0 ? tr('diag_pulse', pulse) : tr('diag_pulse_none'), pulse <= 0 || pulse < 45 || pulse > 120);
     setLine('diagBleed', tr(d.bleeding ? 'diag_bleeding' : 'diag_no_bleeding'), !!d.bleeding);
+    setEcg(pulse);
 
+    var ms = Number(d.duration) > 0 ? Number(d.duration) : DIAG_MS;
     fade(diagEl, true);
+    startTimer(ms);
     clearTimeout(diagTimer);
-    diagTimer = setTimeout(hideDiag, Number(d.duration) > 0 ? Number(d.duration) : DIAG_MS);
+    diagTimer = setTimeout(hideDiag, ms);
   }
 
   /* ---------------- Messages Lua ---------------- */
