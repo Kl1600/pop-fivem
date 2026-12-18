@@ -23,6 +23,7 @@ Config.Resources = {
     'pop_mechanic',
     'pop_impound',
     'pop_vehicleshop',
+    'pop_charcreator',
 }
 
 Config.Debug = false

@@ -194,7 +194,7 @@
     state.current = e;
     $('dkTitle').textContent = e.title;
     $('dkDa').textContent = e.job + ' · ' + e.da;
-    $('dkLangs').hidden = e.group === 'concept';
+    $('dkLangs').hidden = e.group === 'concept' || !!e.nolang;
     $('dkInteract').hidden = !e.interactive;
     setInteractive(false);
     setDock(true);

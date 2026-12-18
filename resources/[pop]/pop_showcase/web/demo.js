@@ -50,7 +50,7 @@ window.SHOWCASE = (function () {
   var SIGNAL = 'Signal · couleurs pleines', ACIDE = 'Acide · vert citron';
 
   return {
-    pedcam: { inventory: true },
+    pedcam: { inventory: true, charcreator: true },
     entries: [
       { id: 'ems-pager', group: 'prod', resource: 'pop_ems', path: 'web/index.html',
         title: 'POP EMS · Bipeur', job: 'pop_ems', da: 'POP · verre sombre',
@@ -86,6 +86,12 @@ window.SHOWCASE = (function () {
         desc: 'Seul écran plein focus : panneau à gauche, centre libre pour le véhicule, achat en deux clics, échelle adaptée à la résolution.',
         tags: ['Focus souris', 'Intl.NumberFormat', 'RTL', 'Stats et véhicule 3D : à la vraie concession'], interactive: true, localeMode: 'shop',
         messages: [shopOpen] },
+
+      { id: 'charcreator', group: 'prod', resource: 'pop_charcreator', path: 'html/index.html',
+        title: 'POP Charcreator · Création', job: 'pop_charcreator', da: 'Base serveur',
+        desc: 'Le vrai créateur de personnage du serveur : identité, genre, visage, cheveux, taille. Ton personnage est filmé au centre pendant la démo.',
+        tags: ['Affichage seul en démo', 'Français uniquement'], nolang: true,
+        messages: [ { action: 'openCreator', mode80s: false, enableHeight: true } ] },
 
       concept('inventory', 'concepts/inventory/index.html', 'POP Inventory', 'Atelier · orange brûlé',
         'Poches, équipement et coffre sur un seul écran. Au centre, ton vrai personnage filmé en jeu (silhouette homme ou femme hors jeu). Glisser-déposer, fiche objet, barre rapide.', ['Glisser-déposer', 'Caméra sur le personnage', 'Lato'], true),
