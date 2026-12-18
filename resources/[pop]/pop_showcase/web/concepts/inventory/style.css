@@ -117,10 +117,14 @@
 
 /* Silhouette hologramme */
 .holo { position: absolute; left: 116px; top: 112px; width: 264px; height: 560px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.holo svg { order: 2; width: 190px; height: 512px; overflow: visible; filter: drop-shadow(0 0 18px rgba(255,255,255,.12)) drop-shadow(0 0 2px rgba(255,106,61,.35)); animation: holoIn .6s ease-out both; }
-.h-body { fill: url(#hg); stroke: url(#hs); stroke-width: 1.4; stroke-linejoin: round; transition: d .4s ease; }
+.holo svg { order: 2; width: 190px; height: 512px; overflow: visible; filter: drop-shadow(0 10px 24px rgba(0,0,0,.45)); animation: holoIn .6s ease-out both; }
+.h-body { fill: rgba(226, 184, 168, .86); stroke: rgba(255, 255, 255, .35); stroke-width: 1; stroke-linejoin: round; }
+.h-suit { fill: rgba(236, 239, 243, .9); stroke: rgba(255, 255, 255, .5); stroke-width: .8; }
+.h-head { fill: rgba(238, 240, 244, .88); stroke: rgba(255, 255, 255, .5); stroke-width: .8; }
+.h-lines { fill: none; stroke: rgba(70, 60, 60, .22); stroke-width: 1.1; stroke-linecap: round; }
+.holo.is-live svg, .holo.is-live .seg { display: none; }
 .h-floor { fill: none; stroke: var(--ac); stroke-opacity: .55; stroke-width: 1.5; filter: drop-shadow(0 0 6px var(--ac)); }
-.h-scan { fill: url(#hs); opacity: .35; animation: scan 3.2s linear infinite; }
+.h-scan { fill: url(#hs); opacity: .1; animation: scan 3.2s linear infinite; }
 .holo .seg { order: 1; pointer-events: auto; margin-bottom: 6px; display: flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 4px; background: rgba(16,16,18,.6); }
 .holo .seg button { padding: 7px 12px; font-size: 12px; font-weight: 900; letter-spacing: .1em; color: var(--tx3); border-radius: 2px; }
 .holo .seg button.is-on { background: var(--ac); color: #160a05; }

@@ -40,9 +40,28 @@ local function resourceStates()
     return states
 end
 
+-- Caméra sur le vrai personnage (inventaire) : il apparaît au centre, derrière l'interface.
+local pedCam = nil
+local function setPedCam(on)
+    if on and not pedCam then
+        local ped = PlayerPedId()
+        local pos = GetOffsetFromEntityInWorldCoords(ped, 0.0, 4.3, 0.15)
+        local target = GetOffsetFromEntityInWorldCoords(ped, 0.0, 0.0, -0.05)
+        pedCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, 40.0, false, 0)
+        PointCamAtCoord(pedCam, target.x, target.y, target.z)
+        SetCamActive(pedCam, true)
+        RenderScriptCams(true, true, 400, true, true)
+    elseif not on and pedCam then
+        RenderScriptCams(false, true, 400, true, true)
+        DestroyCam(pedCam, false)
+        pedCam = nil
+    end
+end
+
 local function close()
     if not isOpen then return end
     isOpen = false
+    setPedCam(false)
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
     if Config.HideRadar then DisplayRadar(true) end
@@ -77,6 +96,11 @@ RegisterNUICallback('close', function(_, cb)
     cb('ok')
 end)
 
+RegisterNUICallback('pedcam', function(data, cb)
+    setPedCam(type(data) == 'table' and data.on == true)
+    cb('ok')
+end)
+
 -- Table de langue d'un script POP, pour piloter sa NUI en démo (FR / AR en direct).
 RegisterNUICallback('locale', function(data, cb)
     local resource = type(data) == 'table' and data.resource or nil
@@ -89,6 +113,7 @@ end)
 
 AddEventHandler('onResourceStop', function(name)
     if name == GetCurrentResourceName() and isOpen then
+        setPedCam(false)
         SetNuiFocus(false, false)
         if Config.HideRadar then DisplayRadar(true) end
     end

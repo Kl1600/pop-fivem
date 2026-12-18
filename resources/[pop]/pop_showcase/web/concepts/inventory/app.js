@@ -152,12 +152,23 @@
   /* ---------------- Silhouette homme / femme ---------------- */
   // Moitié gauche du corps (x de 0 à 100), le côté droit est le miroir. Courbes de Catmull-Rom.
   var BODY = {
-    m: [[100,82],[90,84],[86,98],[70,104],[54,110],[44,124],[40,150],[36,200],[32,250],[30,292],[26,316],[24,334],[30,344],[38,336],[40,312],[44,290],[48,248],[54,202],[58,168],[60,210],[62,250],[60,286],[62,330],[64,380],[66,430],[68,480],[66,506],[62,518],[90,520],[92,500],[92,470],[94,420],[96,370],[98,322],[100,306]],
-    f: [[100,84],[92,86],[88,100],[76,106],[62,112],[54,126],[50,150],[46,198],[42,246],[40,286],[36,310],[34,328],[40,338],[46,330],[48,306],[52,284],[56,244],[60,200],[62,172],[64,200],[70,236],[66,262],[56,296],[56,340],[62,390],[66,438],[68,482],[68,506],[64,518],[90,520],[92,500],[92,470],[94,424],[96,376],[98,330],[100,312]]
+    // Contour gauche du corps (sans la tête), du cou jusqu'à l'entrejambe ; le côté droit est le miroir.
+    m: [[92,70],[90,88],[76,96],[60,102],[48,112],[42,128],[40,148],[38,180],[36,205],[34,222],[32,250],[30,275],[29,290],[26,302],[24,318],[27,330],[33,332],[36,320],[37,305],[38,292],[42,262],[46,232],[48,214],[52,180],[56,150],[60,140],[62,170],[66,205],[68,230],[64,258],[60,282],[60,320],[62,360],[66,395],[64,410],[62,440],[64,470],[70,500],[68,512],[60,524],[62,530],[86,530],[88,518],[88,500],[92,470],[92,440],[92,405],[94,380],[96,340],[98,312],[100,304]],
+    f: [[93,72],[92,90],[80,98],[66,104],[56,114],[51,130],[49,150],[47,180],[45,205],[43,222],[41,250],[39,274],[38,288],[35,300],[33,316],[36,328],[42,330],[45,318],[46,304],[47,290],[50,262],[53,232],[55,214],[58,182],[62,152],[64,142],[66,170],[70,200],[73,226],[68,252],[60,278],[58,316],[61,356],[66,392],[64,410],[62,440],[65,470],[71,500],[69,512],[63,523],[65,529],[87,529],[88,517],[88,500],[92,470],[92,440],[92,406],[94,382],[96,344],[98,314],[100,306]]
+  };
+  // Combinaison claire : épaules, torse, bassin échancré (comme une tenue d'essayage).
+  var SUIT = {
+    m: [[100,96],[86,95],[70,102],[57,114],[57,138],[60,140],[62,170],[66,205],[68,230],[64,258],[61,278],[74,288],[88,298],[100,304]],
+    f: [[100,98],[88,97],[74,104],[62,114],[61,138],[64,142],[66,170],[70,200],[73,226],[68,252],[61,276],[74,288],[88,300],[100,306]]
   };
   var HEAD = {
-    m: 'M100 10 C120 10 132 26 132 48 C132 70 118 86 100 86 C82 86 68 70 68 48 C68 26 80 10 100 10 Z',
-    f: 'M100 10 C124 10 136 30 134 54 C133 74 136 92 128 104 C122 96 118 90 116 86 C111 88 106 89 100 89 C94 89 89 88 84 86 C82 90 78 96 72 104 C64 92 67 74 66 54 C64 30 76 10 100 10 Z'
+    m: 'M100 8 C116 8 126 20 126 38 C126 52 122 62 114 68 C110 72 105 74 100 74 C95 74 90 72 86 68 C78 62 74 52 74 38 C74 20 84 8 100 8 Z',
+    f: 'M100 9 C116 9 125 21 125 38 C125 51 121 61 113 67 C109 71 105 73 100 73 C95 73 91 71 87 67 C79 61 75 51 75 38 C75 21 84 9 100 9 Z M76 30 C78 14 88 6 100 6 C114 6 124 14 126 30 C127 44 128 56 124 66 C122 50 118 36 112 28 C106 34 92 34 86 28 C80 36 77 50 76 66 C72 56 74 42 76 30 Z'
+  };
+  // Lignes de modelé : pectoraux, ligne centrale, abdominaux, genoux.
+  var LINES = {
+    m: 'M76 138 C86 150 96 148 100 144 C104 148 114 150 124 138 M100 150 V250 M84 190 C92 194 108 194 116 190 M86 220 C94 224 106 224 114 220 M70 396 C74 402 82 402 86 396 M130 396 C126 402 118 402 114 396',
+    f: 'M76 150 C80 170 96 172 100 158 C104 172 120 170 124 150 M100 176 V246 M70 398 C74 404 82 404 86 398 M130 398 C126 404 118 404 114 398'
   };
   function curve(pts) {
     var d = 'M' + pts[0][0] + ' ' + pts[0][1];
@@ -169,15 +180,17 @@
     }
     return d;
   }
-  function bodyPath(g) {
-    var left = BODY[g];
+  function mirrored(left) {
     var right = left.slice().reverse().map(function (p) { return [200 - p[0], p[1]]; });
-    return curve(left.concat(right.slice(1))) + ' Z ' + HEAD[g];
+    return curve(left.concat(right.slice(1))) + ' Z';
   }
   function setGender(g) {
-    var d = bodyPath(g);
-    document.getElementById('hBody').setAttribute('d', d);
-    document.getElementById('hclipPath').setAttribute('d', d);
+    var body = mirrored(BODY[g]);
+    document.getElementById('hBody').setAttribute('d', body);
+    document.getElementById('hSuit').setAttribute('d', mirrored(SUIT[g]));
+    document.getElementById('hHead').setAttribute('d', HEAD[g]);
+    document.getElementById('hLines').setAttribute('d', LINES[g]);
+    document.getElementById('hclipPath').setAttribute('d', body + ' ' + HEAD[g]);
     document.querySelectorAll('#genderSeg button').forEach(function (b) { b.classList.toggle('is-on', b.dataset.g === g); });
   }
   document.querySelectorAll('#genderSeg button').forEach(function (b) {
@@ -186,6 +199,8 @@
   // En jeu, la vitrine envoie le sexe du modèle du joueur (mp_f_freemode_01 = femme).
   window.addEventListener('message', function (e) {
     if (e.data && e.data.action === 'showcase:gender') setGender(e.data.female ? 'f' : 'm');
+    // En jeu : une caméra filme le vrai personnage au centre, la silhouette dessinée s'efface.
+    if (e.data && e.data.action === 'showcase:pedcam') document.getElementById('holo').classList.toggle('is-live', !!e.data.on);
   });
   var q = new URLSearchParams(window.location.search).get('g');
   setGender(q === 'f' ? 'f' : 'm');

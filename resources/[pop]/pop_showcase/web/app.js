@@ -151,6 +151,7 @@
     if (e.group === 'concept') {
       sendToFrame({ action: 'showcase:lang', lang: state.lang });
       sendToFrame({ action: 'showcase:gender', female: state.female });
+      if (IN_GAME && window.SHOWCASE.pedcam[e.id]) sendToFrame({ action: 'showcase:pedcam', on: true });
       return;
     }
     getLocale(e.resource, state.lang).then(function (locale) {
@@ -199,10 +200,12 @@
     setDock(true);
     $('hub').hidden = true;
     $('stage').hidden = false;
+    if (IN_GAME && window.SHOWCASE.pedcam[e.id]) post('pedcam', { on: true });
     loadFrame();
   }
 
   function back() {
+    if (IN_GAME && state.current && window.SHOWCASE.pedcam[state.current.id]) post('pedcam', { on: false });
     state.current = null;
     $('frame').onload = null;
     $('frame').src = 'about:blank';

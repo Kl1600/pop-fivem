@@ -50,6 +50,7 @@ window.SHOWCASE = (function () {
   var SIGNAL = 'Signal · couleurs pleines', ACIDE = 'Acide · vert citron';
 
   return {
+    pedcam: { inventory: true },
     entries: [
       { id: 'ems-pager', group: 'prod', resource: 'pop_ems', path: 'web/index.html',
         title: 'POP EMS · Bipeur', job: 'pop_ems', da: 'POP · verre sombre',
@@ -87,7 +88,7 @@ window.SHOWCASE = (function () {
         messages: [shopOpen] },
 
       concept('inventory', 'concepts/inventory/index.html', 'POP Inventory', 'Atelier · orange brûlé',
-        'Poches, équipement et coffre sur un seul écran, centre ouvert sur le jeu. Glisser-déposer, fiche objet en bas, barre rapide.', ['Glisser-déposer', 'Lato'], true),
+        'Poches, équipement et coffre sur un seul écran. Au centre, ton vrai personnage filmé en jeu (silhouette homme ou femme hors jeu). Glisser-déposer, fiche objet, barre rapide.', ['Glisser-déposer', 'Caméra sur le personnage', 'Lato'], true),
       concept('pause', 'concepts/pause/index.html', 'POP Pause', 'Atlas · noir et jaune',
         'Menu pause sobre : onglets Carte, Personnage, Missions, Paramètres. Noir mat, filets fins, un seul jaune pour l’action, aucune lueur.', ['Q / E', 'Barlow Condensed'], true),
       concept('barber', 'concepts/barber/index.html', 'POP Barber', 'Noir et rouge',
