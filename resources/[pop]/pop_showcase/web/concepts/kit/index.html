@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : kit menthe</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <!-- Menu radial à libellés -->
+  <div class="radial" data-part="radial">
+    <button class="hx c" type="button" id="hxClose"><i data-ico="x"></i></button>
+    <button class="hx" style="--x:-.5;--y:-1" type="button"><i data-ico="user"></i><span>Citoyen</span></button>
+    <button class="hx" style="--x:.5;--y:-1" type="button"><i data-ico="shield"></i><span>Police</span></button>
+    <button class="hx" style="--x:1;--y:0" type="button"><i data-ico="settings"></i><span>Général</span></button>
+    <button class="hx" style="--x:.5;--y:1" type="button"><i data-ico="shirt"></i><span>Tenues</span></button>
+    <button class="hx is-on" style="--x:-.5;--y:1" type="button"><i data-ico="car"></i><span>Véhicule</span></button>
+    <button class="hx" style="--x:-1;--y:0" type="button"><i data-ico="door"></i><span>Maison</span></button>
+    <button class="hx " style="--x:-2;--y:0" type="button"><i data-ico="hand"></i><span>Emotes</span></button>
+    <button class="hx " style="--x:2;--y:0" type="button"><i data-ico="card"></i><span>Factures</span></button>
+  </div>
+
+  <!-- Dialogue PNJ -->
+  <section class="npc" data-part="dialog">
+    <p class="who"><i data-ico="user"></i>Vendeur · Concession POP</p>
+    <h2>Bienvenue, qu’est-ce que tu cherches ?</h2>
+    <button type="button" class="choice is-on"><span class="n">1</span>Je veux acheter une voiture</button>
+    <button type="button" class="choice"><span class="n">2</span>Je voudrais faire un essai</button>
+    <button type="button" class="choice"><span class="n">3</span>Je veux parler au responsable</button>
+    <button type="button" class="choice dim"><span class="n">4</span>Au revoir</button>
+  </section>
+
+  <!-- Menu liste -->
+  <section class="menu" data-part="menu">
+    <header><i data-ico="user"></i><b>Menu du citoyen</b><button type="button" class="x"><i data-ico="x"></i></button></header>
+    <button type="button" class="m-item"><i data-ico="card"></i><div><b>Mes papiers</b><span>Carte d’identité, permis</span></div><i class="go" data-ico="chevron"></i></button>
+    <button type="button" class="m-item is-on"><i data-ico="bag"></i><div><b>Inventaire</b><span>Ouvre tes poches</span></div><i class="go" data-ico="chevron"></i></button>
+    <button type="button" class="m-item"><i data-ico="check"></i><div><b>Donner les clés</b><span>Au joueur le plus proche</span></div></button>
+    <button type="button" class="m-item"><i data-ico="phone"></i><div><b>Appeler un taxi</b><span>Envoie ta position</span></div></button>
+    <button type="button" class="m-item dim"><i data-ico="exit"></i><div><b>Retour</b></div></button>
+  </section>
+
+  <!-- Skill-check -->
+  <div class="skill" data-part="skillcheck">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="80" class="s-bg"/>
+      <circle cx="100" cy="100" r="80" class="s-zone" id="zone"/>
+      <g id="needle"><line x1="100" y1="100" x2="100" y2="26" class="s-needle"/><circle cx="100" cy="24" r="7" class="s-dot"/></g>
+    </svg>
+    <span class="s-key">E</span>
+    <p class="s-hint">Appuie sur <b>E</b> quand l’aiguille passe dans la zone · <span id="score">2 / 3</span></p>
+  </div>
+
+  <!-- Saisie avancée -->
+  <section class="input" data-part="input">
+    <h2>Nouvelle recrue</h2>
+    <label><span>Nom du joueur</span><input type="text" value="Robby Ruiz"></label>
+    <label><span>Grade</span><div class="select"><b>Agent stagiaire</b><i data-ico="chevron"></i></div></label>
+    <label class="check"><span class="box is-on"><i data-ico="check"></i></span>Accès au vestiaire</label>
+    <label><span>Niveau de départ <b id="lv">5</b></span><input type="range" min="1" max="10" value="5" id="lvl"></label>
+    <div class="acts"><button type="button" class="ghost">Annuler</button><button type="button" class="main">Valider</button></div>
+  </section>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

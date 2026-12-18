@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : écran de chargement</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div class="bg"></div>
+  <div class="bg-word">POP</div>
+  <div class="scan"></div>
+  <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+
+  <!-- Gauche -->
+  <section class="col left">
+    <p class="kicker"><span class="bar"></span>BIENVENUE</p>
+    <h1>POP<br>ROLEPLAY</h1>
+    <p class="intro">Un RP sérieux, des scripts faits maison et une équipe staff présente. Bon jeu.</p>
+
+    <h2 class="sec"><i data-ico="shield"></i>RÈGLES DU SERVEUR</h2>
+    <div class="rule"><b>Reste dans ton personnage</b><span>Le hors-RP en vocal n’est autorisé qu’en cas de signalement.</span></div>
+    <div class="rule"><b>Pas de RDM ni de VDM</b><span>Tuer ou écraser sans raison RP entraîne un ban immédiat.</span></div>
+    <div class="rule"><b>Tiens à ta vie</b><span>Le Fear RP s’applique à tout moment. Agis comme si ta vie comptait.</span></div>
+
+    <h2 class="sec"><i data-ico="sound"></i>MUSIQUE</h2>
+    <div class="player">
+      <div class="cover"><i data-ico="sound"></i></div>
+      <div class="track"><b>Vespucci Nights</b><span>POP Radio · Lo-fi</span>
+        <div class="seek"><span id="seek"></span></div></div>
+      <div class="ctrls"><button type="button"><i data-ico="chevron" class="rev"></i></button><button type="button" class="play" id="play"><span class="pause-ico"></span></button><button type="button"><i data-ico="chevron"></i></button></div>
+    </div>
+  </section>
+
+  <!-- Haut centre : réseaux -->
+  <nav class="socials"><span>DISCORD</span><span>TIKTOK</span><span>YOUTUBE</span></nav>
+  <div class="tools"><span><b class="k">⌨</b>Clavier</span><span><b class="k">H</b>Masquer l’interface</span></div>
+
+  <!-- Droite -->
+  <section class="col right">
+    <h2 class="sec r"><i data-ico="bell"></i>NOUVEAUTÉS</h2>
+    <article class="news">
+      <div class="art a1"><i data-ico="car"></i></div>
+      <div><p class="n-top"><b>Patch note #12</b><time>18 déc. 2026</time></p><p class="n-txt">Nouvelle concession, essais routiers et paiement en deux clics.</p></div>
+    </article>
+    <article class="news">
+      <div class="art a2"><i data-ico="wrench"></i></div>
+      <div><p class="n-top"><b>Patch note #11</b><time>29 nov. 2026</time></p><p class="n-txt">Les mécanos diagnostiquent sur tablette et facturent sur ticket.</p></div>
+    </article>
+
+    <h2 class="sec r"><i data-ico="user"></i>ÉQUIPE</h2>
+    <div class="staff"><span class="av">KL</span><div><b>KL</b><span class="role founder">Fondateur</span></div><i class="tri t1"></i></div>
+    <div class="staff"><span class="av v2">MJ</span><div><b>Marcus</b><span class="role admin">Administrateur</span></div><i class="tri t2"></i></div>
+    <div class="staff"><span class="av v3">AR</span><div><b>Ana</b><span class="role mod">Modératrice</span></div><i class="tri t3"></i></div>
+  </section>
+
+  <!-- Bas gauche : progression -->
+  <div class="load">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="l-bg"/><circle cx="32" cy="32" r="27" class="l-fg" id="ring"/></svg>
+    <b id="pct">0 %</b>
+    <div><p class="l-title">CHARGEMENT EN COURS</p><p class="l-sub" id="step">Connexion au serveur…</p></div>
+  </div>
+  <p class="tip" id="tip">Astuce : appuie sur F6 si tu es admin pour ouvrir la vitrine des interfaces.</p>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

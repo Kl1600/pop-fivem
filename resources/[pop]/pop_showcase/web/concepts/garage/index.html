@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Concept : garage</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <link rel="stylesheet" href="../_shared/stage.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <!-- Grand panneau en verre clair : le véhicule du jeu reste au centre, derrière -->
+  <section class="glass">
+    <header class="g-head">
+      <span class="logo">POP</span>
+      <div><h1>Garage</h1><p>Choisis le véhicule à sortir ou range celui que tu conduis.</p></div>
+      <div class="esc"><span>Appuie sur</span><b>ÉCHAP</b><span>pour quitter</span></div>
+    </header>
+
+    <div class="info">
+      <p class="brand" id="vBrand">Karin</p>
+      <h2 id="vName">Sultan RS</h2>
+      <p class="desc" id="vDesc">Une compacte nerveuse, quatre roues motrices et un turbo qui ne pardonne pas.</p>
+      <div class="state"><span class="pill ok" id="vState">Au garage</span><span class="pill" id="vPlate">42 GEO 18</span></div>
+      <button type="button" class="btn-main" id="out">Sortir le véhicule</button>
+      <button type="button" class="btn-sub">Ranger le véhicule actuel</button>
+    </div>
+
+    <ul class="specs" id="specs"></ul>
+
+    <div class="list">
+      <p class="l-label">Mes véhicules <span id="count"></span></p>
+      <div class="cars" id="cars"></div>
+    </div>
+  </section>
+</div>
+<script src="../_shared/stage.js"></script>
+<script src="../_shared/icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+/* Concept « Menthe » : anthracite, menthe électrique, formes douces, Inter. Chaque bloc est une interface séparée. */
+#stage {
+  --mint: #1df2c0;
+  --mint-d: rgba(29, 242, 192, .14);
+  --c1: rgba(22, 24, 26, .9);
+  --c2: #24272b;
+  --c3: #2f3338;
+  --line: rgba(255, 255, 255, .07);
+  --tx: #f1f5f4;
+  --tx2: rgba(241, 245, 244, .62);
+  --tx3: rgba(241, 245, 244, .38);
+  font-family: 'Inter', sans-serif;
+  color: var(--tx);
+}
+.ico { width: 22px; height: 22px; display: block; }
+
+/* Radial */
+.radial { position: absolute; left: 960px; top: 540px; }
+.hx { --w: 150px; --h: 170px; position: absolute; width: var(--w); height: var(--h); left: calc(var(--x, 0) * 158px - 75px); top: calc(var(--y, 0) * 134px - 85px);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--c1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: var(--tx); transition: background .2s, transform .2s; animation: hxIn .4s cubic-bezier(.2,.9,.3,1.2) both; }
+.hx span { font-size: 16px; font-weight: 600; }
+.hx .ico { width: 30px; height: 30px; }
+.hx:hover { background: var(--c3); transform: scale(1.04); }
+.hx.is-on { background: #17463c; color: var(--mint); }
+.hx.c { left: -75px; top: -85px; background: var(--c2); }
+.hx.c .ico { width: 34px; height: 34px; }
+
+/* Dialogue PNJ */
+.npc { position: absolute; left: 120px; bottom: 120px; width: 620px; isolation: isolate; }
+.npc::before { content: ''; position: absolute; left: -120px; right: -1300px; top: -260px; bottom: -120px; z-index: -1; background: linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,.35) 55%, transparent); }
+.who { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; color: var(--mint); font-weight: 600; font-size: 16px; }
+.npc h2 { margin: 0 0 22px; font-size: 34px; line-height: 1.15; font-weight: 700; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
+.choice { width: 100%; display: flex; align-items: center; gap: 16px; padding: 18px 22px; margin-bottom: 10px; border-radius: 14px; background: var(--c1); border: 1px solid var(--line); font-size: 19px; font-weight: 600; text-align: left; transition: background .15s, border-color .15s, transform .15s; }
+.choice .n { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--c3); font-size: 14px; }
+.choice:hover { transform: translateX(6px); }
+.choice.is-on { border-color: var(--mint); background: var(--mint-d); } .choice.is-on .n { background: var(--mint); color: #04221a; }
+.choice.dim { color: var(--tx3); background: rgba(22,24,26,.55); }
+
+/* Menu liste */
+.menu { position: absolute; right: 120px; top: 160px; width: 470px; padding: 12px; border-radius: 18px; background: var(--c1); border: 1px solid var(--line); box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+.menu header { display: flex; align-items: center; gap: 12px; padding: 12px 12px 16px; font-size: 20px; }
+.menu header .ico { color: var(--mint); } .menu .x { margin-left: auto; width: 38px; height: 38px; border-radius: 10px; background: var(--c2); display: grid; place-items: center; }
+.m-item { width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 12px; text-align: left; transition: background .15s; position: relative; }
+.m-item div { flex: 1; } .m-item b { display: block; font-size: 17px; } .m-item span { font-size: 14px; color: var(--tx3); }
+.m-item > .ico { color: var(--tx2); }
+.m-item:hover { background: var(--c2); }
+.m-item.is-on { background: var(--c2); } .m-item.is-on::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--mint); }
+.m-item.is-on > .ico { color: var(--mint); }
+.m-item .go { color: var(--tx3); }
+.m-item.dim { opacity: .55; }
+
+/* Skill-check */
+.skill { position: absolute; left: 860px; top: 380px; width: 200px; text-align: center; }
+.skill svg { width: 200px; height: 200px; }
+.s-bg { fill: rgba(22,24,26,.88); stroke: var(--c3); stroke-width: 14; }
+.s-zone { fill: none; stroke: #ffb020; stroke-width: 14; stroke-dasharray: 60 443; transform: rotate(40deg); transform-origin: 100px 100px; }
+.s-needle { stroke: var(--mint); stroke-width: 3; stroke-linecap: round; } .s-dot { fill: var(--mint); filter: drop-shadow(0 0 6px var(--mint)); }
+#needle { transform-origin: 100px 100px; animation: spin 1.6s linear infinite; }
+.s-key { position: absolute; left: 70px; top: 70px; width: 60px; height: 60px; border-radius: 12px; background: #f1f5f4; color: #111; display: grid; place-items: center; font: 800 28px/1 'Inter'; }
+.s-hint { margin: 18px -150px 0; display: inline-block; padding: 10px 16px; border-radius: 10px; background: rgba(22,24,26,.88); font-size: 16px; color: var(--tx2); white-space: nowrap; } .s-hint b { color: var(--mint); }
+
+/* Saisie avancée */
+.input { position: absolute; left: 120px; top: 120px; width: 470px; padding: 30px; border-radius: 18px; background: var(--c1); border: 1px solid var(--line); }
+.input h2 { margin: 0 0 22px; font-size: 26px; }
+.input label { display: block; margin-bottom: 18px; } .input label > span { display: flex; justify-content: space-between; font-size: 14px; color: var(--tx2); margin-bottom: 8px; font-weight: 600; }
+.input label > span b { color: var(--mint); }
+.input input[type=text] { width: 100%; height: 50px; border-radius: 12px; border: 1.5px solid var(--mint); background: var(--c2); color: var(--tx); padding: 0 16px; font: 500 16px 'Inter'; outline: none; box-shadow: 0 0 0 4px var(--mint-d); }
+.select { height: 50px; border-radius: 12px; background: var(--c2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.select b { font-weight: 500; } .select .ico { transform: rotate(90deg); color: var(--tx3); }
+.input .check { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.box { width: 26px; height: 26px; border-radius: 7px; background: var(--c3); display: grid; place-items: center; } .box .ico { width: 16px; height: 16px; opacity: 0; }
+.box.is-on { background: var(--mint); color: #04221a; } .box.is-on .ico { opacity: 1; }
+.input input[type=range] { width: 100%; accent-color: var(--mint); }
+.acts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+.acts button { height: 48px; padding: 0 24px; border-radius: 12px; font-weight: 700; font-size: 16px; }
+.acts .ghost { background: var(--c2); color: var(--tx2); } .acts .main { background: var(--mint); color: #04221a; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes hxIn { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }

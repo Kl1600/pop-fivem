@@ -117,7 +117,23 @@ window.SHOWCASE = (function () {
       concept('acid-skills', 'concepts/prism/index.html?only=skills', 'POP Skills', ACIDE,
         'Niveaux de compétence avec barre d’expérience, la ligne active mise en avant.', ['Chakra Petch']),
       concept('acid-dialog', 'concepts/prism/index.html?only=dialog', 'POP Confirm', ACIDE,
-        'Fenêtre de confirmation pour une action définitive, avec le rouge réservé au danger.', ['Action irréversible'], true)
+        'Fenêtre de confirmation pour une action définitive, avec le rouge réservé au danger.', ['Action irréversible'], true),
+      concept('loading', 'concepts/loading/index.html', 'POP Loading', 'Cadre rouge · Oswald',
+        'Écran de chargement du serveur : règles, nouveautés, équipe, lecteur de musique, progression et astuces qui défilent.', ['Plein écran', 'Animation en boucle']),
+      concept('garage', 'concepts/garage/index.html', 'POP Garage', 'Verre fumé · Manrope',
+        'Grand panneau en verre, le véhicule du jeu reste visible au centre. Fiche, caractéristiques et carrousel de véhicules.', ['Flèches gauche / droite', 'Silhouettes SVG'], true),
+      concept('kit-hex', 'concepts/kit/index.html?only=radial', 'POP Hexmenu', 'Menthe · anthracite',
+        'Menu radial en nid d’abeille avec libellés, l’option survolée passe en menthe.', ['Nid d’abeille'], true),
+      concept('kit-dialog', 'concepts/kit/index.html?only=dialog', 'POP Dialog', 'Menthe · anthracite',
+        'Dialogue avec un PNJ : la question, puis les réponses numérotées (touches 1 à 4).', ['Touches 1 à 4'], true),
+      concept('kit-menu', 'concepts/kit/index.html?only=menu', 'POP Menu', 'Menthe · anthracite',
+        'Menu liste du citoyen : icône, titre, sous-titre, flèche pour les sous-menus.', ['Sous-menus'], true),
+      concept('kit-skill', 'concepts/kit/index.html?only=skillcheck', 'POP Skillcheck', 'Menthe · anthracite',
+        'Mini-jeu d’adresse : appuyer quand l’aiguille passe dans la zone orange.', ['Aiguille animée']),
+      concept('kit-input', 'concepts/kit/index.html?only=input', 'POP Input', 'Menthe · anthracite',
+        'Formulaire de saisie : champ actif, liste, case à cocher, curseur, validation.', ['États de champ'], true),
+      concept('auction', 'concepts/auction/index.html', 'POP Auction', 'Pétrole · émeraude',
+        'Salle d’enchères en direct : offres qui arrivent en temps réel, lot en cours, compte à rebours, enchère du joueur.', ['Temps réel', 'Barlow Condensed'], true)
     ]
   };
 })();
