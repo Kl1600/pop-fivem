@@ -26,6 +26,7 @@ server_scripts {
   '@oxmysql/lib/MySQL.lua',
   'server.lua',
   'actions/server.lua',
+  'actions/tablet.lua',
 }
 
 ui_page 'html/index.html'
@@ -37,6 +38,8 @@ files {
   'html/script.js',
   'html/actions.css',
   'html/actions.js',
+  'html/mdt/index.html',
+  'html/mdt/mdt.js',
 }
 
 -- Exports pour les autres scripts
