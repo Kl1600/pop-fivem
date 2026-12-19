@@ -1,4 +1,4 @@
-# pop_showcase : vitrine des interfaces POP (F6)
+# pop_showcase : vitrine des interfaces POP (F1)
 
 Menu réservé aux admins qui présente toutes les interfaces POP en jeu, pour une démo, une vidéo ou des captures.
 
@@ -12,7 +12,7 @@ Menu réservé aux admins qui présente toutes les interfaces POP en jeu, pour u
    ensure pop_showcase
    add_ace group.admin pop.showcase allow
    ```
-3. En jeu : **F6** (modifiable dans Paramètres > Raccourcis > FiveM), ou la commande `/pop_showcase`.
+3. En jeu : **F1** (modifiable dans Paramètres > Raccourcis > FiveM), ou la commande `/pop_showcase`.
 
 Serveur de test sans droits configurés : `Config.AdminOnly = false` dans `config.lua`.
 

@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'pop_showcase'
 author 'KL'
-description 'Vitrine des interfaces POP : menu F6 (admins) qui affiche chaque NUI avec des données de démo'
+description 'Vitrine des interfaces POP : menu F1 (admins) qui affiche chaque NUI avec des données de démo'
 
 shared_script 'config.lua'
 client_script 'client/main.lua'

@@ -4,7 +4,7 @@
   fillIcons();
   var STEPS = ['Connexion au serveur…', 'Chargement des ressources…', 'Chargement de la carte…', 'Préparation du personnage…', 'Presque prêt…'];
   var TIPS = [
-    'Astuce : appuie sur F6 si tu es admin pour ouvrir la vitrine des interfaces.',
+    'Astuce : appuie sur F1 si tu es admin pour ouvrir la vitrine des interfaces.',
     'Astuce : les mécanos diagnostiquent ton véhicule sur tablette avant de réparer.',
     'Astuce : à la fourrière, ton véhicule t’attend au guichet avec un reçu.',
     'Astuce : l’interface existe en arabe, de droite à gauche.'

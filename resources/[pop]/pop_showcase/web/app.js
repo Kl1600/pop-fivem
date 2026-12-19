@@ -1,4 +1,4 @@
-/* pop_showcase : hub F6 et pilotage des écrans présentés. Vanilla JS, aucune dépendance. */
+/* pop_showcase : hub F1 et pilotage des écrans présentés. Vanilla JS, aucune dépendance. */
 (function () {
   'use strict';
 

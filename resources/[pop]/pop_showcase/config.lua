@@ -1,8 +1,9 @@
 Config = {}
 
 -- Touche par défaut (chaque joueur peut la changer dans Paramètres > Raccourcis > FiveM).
-Config.Key = 'F6'
-Config.Command = 'pop_showcase'
+Config.Key = 'F1'
+Config.Command = 'pop_showcase'          -- commande tapée dans le chat : /pop_showcase
+Config.KeyCommand = 'pop_showcase_f1'   -- liée à la touche ; nouveau nom pour que F1 remplace l'ancien F6 enregistré
 
 -- Qui peut ouvrir la vitrine. Ajouter dans server.cfg :
 --   add_ace group.admin pop.showcase allow

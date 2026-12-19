@@ -14,7 +14,7 @@
   fit();
 })();
 
-/* ?only=<partie> : n'affiche qu'une interface de la page (un bouton du menu F6 = une interface). */
+/* ?only=<partie> : n'affiche qu'une interface de la page (un bouton du menu F1 = une interface). */
 (function () {
   'use strict';
   var only = new URLSearchParams(window.location.search).get('only');

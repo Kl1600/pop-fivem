@@ -1,4 +1,4 @@
--- pop_showcase : menu F6 qui présente les interfaces POP.
+-- pop_showcase : menu F1 qui présente les interfaces POP.
 -- Aucun thread permanent : tout passe par la commande, la touche et les callbacks NUI (0,00 ms au repos).
 
 local isOpen = false
@@ -75,11 +75,13 @@ local function open()
     SendNUIMessage({ action = 'open', lang = Config.Locale, resources = resourceStates(), female = female })
 end
 
-RegisterCommand(Config.Command, function()
+local function toggle()
     if isOpen then return close() end
     TriggerServerEvent('pop_showcase:server:request')
-end, false)
-RegisterKeyMapping(Config.Command, 'Vitrine des interfaces POP', 'keyboard', Config.Key)
+end
+RegisterCommand(Config.Command, toggle, false)
+RegisterCommand(Config.KeyCommand, toggle, false)
+RegisterKeyMapping(Config.KeyCommand, 'Vitrine des interfaces POP', 'keyboard', Config.Key)
 
 RegisterNetEvent('pop_showcase:client:open', function(allowed)
     if not allowed then
