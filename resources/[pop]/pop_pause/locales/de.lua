@@ -74,4 +74,10 @@ Locales['de'] = {
     report_empty = 'Beschreibe den Fehler in ein paar Worten (mindestens 10 Zeichen).',
     report_wait = 'Bitte warte vor der nächsten Meldung.',
     quit_reason = 'Du hast den Server verlassen. Bis bald!',
+    ui_map_places = 'Ziele',
+    ui_map_center = 'Auf mich zentrieren',
+    ui_map_clear = 'Wegpunkt entfernen',
+    ui_map_zoom = 'Zoom',
+    ui_map_drag = 'Verschieben',
+    ui_map_gps = 'Wegpunkt gesetzt',
 }

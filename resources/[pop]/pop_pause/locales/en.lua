@@ -74,4 +74,10 @@ Locales['en'] = {
     report_empty = 'Describe the bug in a few words (10 characters minimum).',
     report_wait = 'Please wait before sending another report.',
     quit_reason = 'You left the server. See you soon!',
+    ui_map_places = 'Destinations',
+    ui_map_center = 'Center on me',
+    ui_map_clear = 'Remove waypoint',
+    ui_map_zoom = 'Zoom',
+    ui_map_drag = 'Move',
+    ui_map_gps = 'Waypoint set',
 }

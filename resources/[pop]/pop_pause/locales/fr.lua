@@ -74,4 +74,10 @@ Locales['fr'] = {
     report_empty = 'Décrivez le bug en quelques mots (10 caractères minimum).',
     report_wait = 'Patientez avant un nouveau signalement.',
     quit_reason = 'Vous avez quitté le serveur. À bientôt !',
+    ui_map_places = 'Destinations',
+    ui_map_center = 'Centrer sur moi',
+    ui_map_clear = 'Retirer le point GPS',
+    ui_map_zoom = 'Zoom',
+    ui_map_drag = 'Déplacer',
+    ui_map_gps = 'Point GPS placé',
 }

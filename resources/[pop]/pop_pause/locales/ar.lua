@@ -75,4 +75,10 @@ Locales['ar'] = {
     report_empty = 'صف الخطأ ببضع كلمات (10 أحرف على الأقل).',
     report_wait = 'انتظر قبل إرسال بلاغ آخر.',
     quit_reason = 'لقد غادرت الخادم. إلى اللقاء!',
+    ui_map_places = 'الوجهات',
+    ui_map_center = 'توسيط على موقعي',
+    ui_map_clear = 'إزالة نقطة GPS',
+    ui_map_zoom = 'تكبير',
+    ui_map_drag = 'تحريك',
+    ui_map_gps = 'تم تحديد نقطة GPS',
 }

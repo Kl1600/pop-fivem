@@ -22,6 +22,9 @@ local function InitMinimap()
     SetRadarBigmapEnabled(false, false)
 end
 
+-- Une autre ressource (carte du menu pause POP) a déplacé la mini-carte : on la remet en place.
+AddEventHandler('pop_hud:client:resetMinimap', function() CreateThread(InitMinimap) end)
+
 -- Masque et fond de la mini-carte, sans flou
 local uiHidden = false
 CreateThread(function()

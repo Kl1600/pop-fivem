@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit/glass.css">
 <link rel="stylesheet" href="style.css">
-<style>#pause, .modal { display: none; } #pause.on { display: flex; } .modal.on { display: grid; }</style>
+<style>#pause, .modal, #mapv { display: none; } #mapv.on { display: block; } #pause.on { display: flex; } .modal.on { display: grid; }</style>
 </head>
 <body>
 <div class="cine" id="cine" aria-hidden="true"><span></span><span></span></div>
@@ -111,6 +111,23 @@
       <span><kbd>Échap</kbd><em data-locale="ui_resume"></em></span>
     </footer>
   </section>
+</div>
+
+<div id="mapv" aria-label="map">
+  <div class="mframe" id="mframe"><div class="mdrag" id="mdrag"></div></div>
+  <div class="mhead"><button type="button" class="pill" id="mBack">‹ <span data-locale="ui_back"></span></button><h1 data-locale="ui_map"></h1></div>
+  <aside class="mside" id="mside">
+    <span class="lbl" data-locale="ui_map_places"></span>
+    <div class="places" id="places"></div>
+    <button type="button" class="pill" id="mCenter" data-locale="ui_map_center"></button>
+    <button type="button" class="pill" id="mClear" data-locale="ui_map_clear"></button>
+    <div class="zoom"><button type="button" class="pill" id="zIn">+</button><button type="button" class="pill" id="zOut">−</button></div>
+  </aside>
+  <footer class="keys mkeys">
+    <span><kbd>⇕</kbd><em data-locale="ui_map_zoom"></em></span>
+    <span><kbd>⇔</kbd><em data-locale="ui_map_drag"></em></span>
+    <span><kbd>Échap</kbd><em data-locale="ui_back"></em></span>
+  </footer>
 </div>
 
 <div class="modal" id="quitBox" role="dialog" aria-modal="true">

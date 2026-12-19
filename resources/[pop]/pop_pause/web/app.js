@@ -53,7 +53,7 @@
     $('#session').textContent = Pop.t('ui_minutes', p.session || 0);
     $('#players').textContent = p.players + ' / ' + p.slots;
   });
-  Pop.on('close', function () { root.classList.remove('on'); $('#quitBox').classList.remove('on'); });
+  Pop.on('close', function () { mapOn = false; $('#mapv').classList.remove('on'); root.classList.remove('on'); $('#quitBox').classList.remove('on'); });
   Pop.on('cinema', function (m) { $('#cine').classList.toggle('on', m.data === true); });
 
   $$('[data-view]').forEach(function (b) { b.addEventListener('click', function () { view(b.dataset.view); }); });
@@ -61,6 +61,7 @@
     b.addEventListener('click', function () {
       var a = b.dataset.act;
       if (a === 'quit') return $('#quitBox').classList.add('on');
+      if (a === 'map') return openMap();
       if (a === 'store') {
         return Pop.post('link', { kind: 'store' }).then(function (r) { if (r && r.url && window.invokeNative) window.invokeNative('openUrl', r.url); });
       }
@@ -91,6 +92,62 @@
       if (r && r.ok) $('#rtext').value = '';
     });
   });
+
+  // ---- Carte POP
+  var mapOn = false, pend = { dx: 0, dy: 0 }, sendT = 0, drag = null;
+  function openMap() {
+    Pop.post('mapOpen').then(function (r) {
+      if (!r) return;
+      var b = r.box || { x: .3, y: .15, w: .4, h: .71 }, f = $('#mframe');
+      f.style.left = (b.x * 100) + 'vw'; f.style.top = (b.y * 100) + 'vh';
+      f.style.width = (b.w * 100) + 'vw'; f.style.height = (b.h * 100) + 'vh';
+      var side = $('#mside');
+      side.style.left = 'calc(' + ((b.x + b.w) * 100) + 'vw + 28px)'; side.style.top = (b.y * 100) + 'vh';
+      var list = $('#places'); list.textContent = '';
+      (r.places || []).forEach(function (p) {
+        var n = document.createElement('button'); n.type = 'button'; n.className = 'place'; n.textContent = p.label;
+        n.addEventListener('click', function () {
+          Pop.post('mapGps', { id: p.id }).then(function () {
+            $$('.place').forEach(function (x) { x.classList.toggle('on', x === n); });
+          });
+        });
+        list.appendChild(n);
+      });
+      mapOn = true;
+      root.classList.remove('on');
+      $('#mapv').classList.add('on');
+    });
+  }
+  function closeMap() {
+    if (!mapOn) return;
+    mapOn = false;
+    $('#mapv').classList.remove('on');
+    root.classList.add('on');
+    Pop.post('mapClose');
+  }
+  function flush() {
+    sendT = 0;
+    if (!pend.dx && !pend.dy) return;
+    Pop.post('mapPan', pend); pend = { dx: 0, dy: 0 };
+  }
+  $('#mdrag').addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener('mouseup', function () { drag = null; });
+  window.addEventListener('mousemove', function (e) {
+    if (!drag || !mapOn) return;
+    pend.dx += e.clientX - drag.x; pend.dy += e.clientY - drag.y;
+    drag = { x: e.clientX, y: e.clientY };
+    if (!sendT) sendT = setTimeout(flush, 50);
+  });
+  $('#mdrag').addEventListener('wheel', function (e) { Pop.post('mapZoom', { dir: e.deltaY > 0 ? 1 : -1 }); });
+  $('#zIn').addEventListener('click', function () { Pop.post('mapZoom', { dir: -1 }); });
+  $('#zOut').addEventListener('click', function () { Pop.post('mapZoom', { dir: 1 }); });
+  $('#mCenter').addEventListener('click', function () { Pop.post('mapCenter'); });
+  $('#mClear').addEventListener('click', function () { Pop.post('mapClearGps'); $$('.place').forEach(function (x) { x.classList.remove('on'); }); });
+  $('#mBack').addEventListener('click', closeMap);
+  // Échap sur la carte : retour au menu, pas de fermeture (écouteur en capture, avant celui du kit).
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mapOn) { e.stopImmediatePropagation(); closeMap(); }
+  }, true);
   $('#qNo').addEventListener('click', function () { $('#quitBox').classList.remove('on'); });
   $('#qYes').addEventListener('click', function () { Pop.post('quit'); });
   // Tab : passe d'un onglet à l'autre (Accueil, Paramètres, Signaler).

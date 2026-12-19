@@ -1,10 +1,12 @@
 -- POP Pause : remplace le menu pause de GTA (Échap / P) par une interface POP.
--- La carte et les réglages graphiques / touches de GTA restent ceux du jeu : on les ouvre, puis on revient ici.
+-- La carte est celle du jeu (radar agrandi au centre de notre cadre) : le menu pause de GTA ne s'affiche jamais.
+-- Seuls les réglages graphiques / touches de GTA s'ouvrent dans l'écran du jeu, puis on revient ici.
 
 local open = false
 local native = false      -- un écran natif (carte, réglages GTA) est ouvert à notre demande
 local sessionStart = GetGameTimer()
 local KVP = 'pop_pause_settings'
+local mapOff -- défini avec la carte, plus bas
 
 local settings = {}
 for k, v in pairs(Config.Defaults) do settings[k] = v end
@@ -31,6 +33,7 @@ end
 local function close()
     if not open then return end
     open = false
+    mapOff()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
     if settings.blur then TriggerScreenblurFadeOut(250) end
@@ -62,13 +65,12 @@ local function show()
 end
 
 -- Écran natif : on ferme le nôtre, on laisse GTA l'afficher, puis on revient au menu POP à sa fermeture.
-local function openNative(menu, deeper)
+local function openNative(menu)
     close()
     native = true
     ActivateFrontendMenu(joaat(menu), false, -1)
     CreateThread(function()
         Wait(150)
-        if deeper then PauseMenuceptionGoDeeper(0) end
         while not IsPauseMenuActive() do Wait(50) end
         while IsPauseMenuActive() do Wait(100) end
         native = false
@@ -76,6 +78,75 @@ local function openNative(menu, deeper)
         show()
     end)
 end
+
+
+-- ===== Carte POP : le radar du jeu agrandi dans le cadre de la NUI =====
+local map = { on = false, zoom = Config.Map.zoom, x = 0.0, y = 0.0, locked = false }
+local MAP_PARTS = { 'minimap', 'minimap_mask', 'minimap_blur' }
+
+local function mapLayout()
+    local m = Config.Map
+    for _, part in ipairs(MAP_PARTS) do
+        SetMinimapComponentPosition(part, 'L', 'T', m.x, m.y, m.w, m.h)
+    end
+    SetMinimapClipType(0)
+    DisplayRadar(true)
+end
+
+local function mapOn()
+    if map.on then return end
+    map.on = true
+    map.zoom = Config.Map.zoom
+    map.locked = false
+    LocalPlayer.state:set('popMapOverride', true, false)
+    if settings.blur then TriggerScreenblurFadeOut(150) end
+    mapLayout()
+end
+
+mapOff = function()
+    if not map.on then return end
+    map.on = false
+    UnlockMinimapPosition()
+    DisplayRadar(false)
+    LocalPlayer.state:set('popMapOverride', false, false)
+    TriggerEvent('pop_hud:client:resetMinimap')
+    if open and settings.blur then TriggerScreenblurFadeIn(150) end
+end
+
+RegisterNUICallback('mapOpen', function(_, cb)
+    mapOn()
+    local places = {}
+    for i, p in ipairs(Config.Places) do places[i] = { id = i, label = p.label } end
+    cb({ places = places, waypoint = IsWaypointActive(), box = Config.Map })
+end)
+RegisterNUICallback('mapClose', function(_, cb) mapOff() cb('ok') end)
+RegisterNUICallback('mapZoom', function(data, cb)
+    local d = tonumber(data and data.dir) or 0
+    map.zoom = math.max(Config.Map.minZoom, math.min(Config.Map.maxZoom, map.zoom + (d > 0 and 100 or -100)))
+    cb('ok')
+end)
+-- Déplacement : en pixels d'écran ; l'échelle suit le zoom (approximation, l'outil sert à se repérer).
+RegisterNUICallback('mapPan', function(data, cb)
+    local dx, dy = tonumber(data and data.dx) or 0, tonumber(data and data.dy) or 0
+    if not map.locked then
+        local c = GetEntityCoords(PlayerPedId())
+        map.x, map.y, map.locked = c.x, c.y, true
+    end
+    local k = 0.35 + map.zoom / 900
+    map.x = map.x - dx * k
+    map.y = map.y + dy * k
+    cb('ok')
+end)
+RegisterNUICallback('mapCenter', function(_, cb) map.locked = false UnlockMinimapPosition() cb('ok') end)
+RegisterNUICallback('mapGps', function(data, cb)
+    local p = Config.Places[math.floor(tonumber(data and data.id) or 0)]
+    if p then
+        SetNewWaypoint(p.coords.x, p.coords.y)
+        map.locked, map.x, map.y = true, p.coords.x + 0.0, p.coords.y + 0.0
+    end
+    cb({ waypoint = IsWaypointActive() })
+end)
+RegisterNUICallback('mapClearGps', function(_, cb) SetWaypointOff() cb({ waypoint = false }) end)
 
 -- Échap et P : le menu de GTA ne s'ouvre plus, le nôtre le remplace.
 CreateThread(function()
@@ -87,12 +158,15 @@ CreateThread(function()
             if IsPauseMenuActive() then SetFrontendActive(false) end
             if not open and (IsDisabledControlJustReleased(0, 200) or IsDisabledControlJustReleased(0, 199)) then show() end
         end
+        if map.on then
+            SetRadarZoom(map.zoom)
+            if map.locked then LockMinimapPosition(map.x, map.y) end
+        end
     end
 end)
 
 RegisterNUICallback('close', function(_, cb) close() cb('ok') end)
-RegisterNUICallback('map', function(_, cb) cb('ok') openNative('FE_MENU_VERSION_MP_PAUSE', true) end)
-RegisterNUICallback('gtaSettings', function(_, cb) cb('ok') openNative('FE_MENU_VERSION_LANDING_MENU', false) end)
+RegisterNUICallback('gtaSettings', function(_, cb) cb('ok') openNative('FE_MENU_VERSION_LANDING_MENU') end)
 
 RegisterNUICallback('setting', function(data, cb)
     local key, value = data and data.key, data and data.value

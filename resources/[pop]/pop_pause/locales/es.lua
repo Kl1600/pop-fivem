@@ -74,4 +74,10 @@ Locales['es'] = {
     report_empty = 'Describe el error en pocas palabras (10 caracteres mínimo).',
     report_wait = 'Espera antes de enviar otro informe.',
     quit_reason = 'Has salido del servidor. ¡Hasta pronto!',
+    ui_map_places = 'Destinos',
+    ui_map_center = 'Centrar en mí',
+    ui_map_clear = 'Quitar el punto GPS',
+    ui_map_zoom = 'Zoom',
+    ui_map_drag = 'Mover',
+    ui_map_gps = 'Punto GPS marcado',
 }

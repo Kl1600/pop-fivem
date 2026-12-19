@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>POP Skillcheck</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sc" class="sc" role="dialog" aria-live="polite">
+  <div class="dial">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="track" cx="100" cy="100" r="80"/>
+      <path class="zone" id="zone"/>
+      <g id="needle"><line x1="100" y1="100" x2="100" y2="14"/><circle cx="100" cy="14" r="5"/></g>
+      <circle class="hub" cx="100" cy="100" r="7"/>
+    </svg>
+  </div>
+  <div class="txt">
+    <div class="tl"><span class="key" id="key">E</span><b id="title"></b></div>
+    <span id="hint"></span>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+<script src="kit/pop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

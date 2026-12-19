@@ -38,3 +38,16 @@ Config.DiscordUrl = ''
 Config.Report = { MaxLength = 600, Cooldown = 120 }
 -- Réglages par défaut d'un nouveau joueur (gardés ensuite sur son PC, KVP).
 Config.Defaults = { hud = true, minimap = true, cinema = false, blur = true }
+
+-- Carte POP (dans le menu, sans le menu de GTA) : zone d'affichage à l'écran (0..1), zoom de départ et limites.
+Config.Map = { x = 0.30, y = 0.15, w = 0.40, h = 0.71, zoom = 1100, minZoom = 200, maxZoom = 1400 }
+-- Destinations GPS proposées sur la carte (label, coordonnées). À adapter au serveur.
+Config.Places = {
+    { label = 'Hôpital Pillbox',          coords = vec2(298.6, -584.5) },
+    { label = 'Commissariat Mission Row', coords = vec2(428.0, -981.0) },
+    { label = 'Parking Legion Square',    coords = vec2(215.8, -810.1) },
+    { label = 'Banque Fleeca',            coords = vec2(149.9, -1040.2) },
+    { label = 'Concession',               coords = vec2(-56.7, -1098.8) },
+    { label = 'Mécanicien',               coords = vec2(-205.6, -1306.0) },
+    { label = 'Aéroport',                 coords = vec2(-1037.0, -2737.0) },
+}

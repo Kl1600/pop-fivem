@@ -125,3 +125,20 @@ kbd { padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(86,149,200
 .cine span { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .4s ease; }
 .cine span:first-child { top: 0; } .cine span:last-child { bottom: 0; }
 .cine.on span { height: 10.5vh; }
+
+/* Carte POP : le radar du jeu s'affiche dans le trou du cadre (la NUI reste transparente à cet endroit). */
+#mapv { position: fixed; inset: 0; animation: fade .2s ease-out; }
+.mframe { position: absolute; border-radius: 22px; border: 1px solid rgba(255,255,255,.22);
+  box-shadow: 0 0 0 100vmax rgba(8,10,14,.78), inset 0 0 0 1px rgba(86,149,200,.35), 0 0 40px rgba(0,0,0,.5); }
+.mdrag { position: absolute; inset: 0; cursor: grab; border-radius: 22px; }
+.mdrag:active { cursor: grabbing; }
+.mhead { position: absolute; left: 56px; top: 30px; display: flex; align-items: center; gap: 18px; }
+.mhead h1 { font-size: 15px; font-weight: 500; text-transform: uppercase; letter-spacing: 2px; }
+.mside { position: absolute; top: 15%; width: 300px; display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,.16);
+  background: linear-gradient(150deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.03) 45%, rgba(255,255,255,.06) 100%), rgba(18,20,24,.55); }
+.places { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; margin-bottom: 6px; }
+.place { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; text-align: start; font-size: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); }
+.place::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #5695C8; box-shadow: 0 0 8px rgba(86,149,200,.9); flex-shrink: 0; }
+.place:hover, .place.on { border-color: rgba(86,149,200,.6); background: rgba(86,149,200,.16); }
+.zoom { display: flex; gap: 8px; } .zoom .pill { flex: 1; font-size: 20px; }
+.mkeys { position: absolute; right: 56px; bottom: 26px; }
