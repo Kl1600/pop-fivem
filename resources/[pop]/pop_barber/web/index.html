@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>POP Barber</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div class="mono"></div>
+  <nav class="rail" id="rail"></nav>
+
+  <section class="panel">
+    <header class="brand">
+      <p class="b-name">POP<span data-locale="ui_brand"></span></p>
+      <p class="b-sub" id="shop"></p>
+    </header>
+    <div class="p-title"><h2 id="catName"></h2><span id="catCount" class="count"></span></div>
+    <div class="variants" id="variants"></div>
+
+    <div class="compare">
+      <p class="o-label" data-locale="ui_compare"></p>
+      <div class="seg"><button type="button" id="before" data-locale="ui_before"></button><button type="button" class="is-on" id="after" data-locale="ui_after"></button></div>
+      <button type="button" class="ghost" id="reset"><i data-ico="x"></i><span data-locale="ui_reset"></span></button>
+    </div>
+
+    <div class="opts">
+      <div class="opt" id="colorOpt">
+        <p class="o-label" data-locale="ui_color"></p>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="opt" id="opOpt">
+        <p class="o-label"><span data-locale="ui_intensity"></span> <b id="opVal">100 %</b></p>
+        <input id="opacity" type="range" min="0" max="100" value="100">
+      </div>
+    </div>
+  </section>
+
+  <section class="cart">
+    <div class="c-head"><p class="o-label" data-locale="ui_cart"></p><span id="cartCount" class="count"></span></div>
+    <ul id="cartList" class="c-list"></ul>
+    <div class="c-total"><span data-locale="ui_total"></span><b id="total">0 $</b></div>
+    <button class="buy" type="button" id="buy" data-locale="ui_buy"></button>
+    <p class="c-note" data-locale="ui_note"></p>
+  </section>
+
+  <div class="cam">
+    <button type="button" class="is-on" data-cam="face"><i data-ico="user"></i><span data-locale="ui_face"></span></button>
+    <button type="button" data-cam="bust"><i data-ico="shirt"></i><span data-locale="ui_bust"></span></button>
+    <button type="button" data-cam="body"><i data-ico="eye"></i><span data-locale="ui_body"></span></button>
+    <span class="cam-sep"></span>
+    <span class="cam-hint"><b>A</b><b>D</b> <span data-locale="ui_turn"></span></span>
+    <span class="cam-hint"><b data-locale="ui_wheel"></b> <span data-locale="ui_zoom"></span></span>
+  </div>
+</div>
+<script src="stage.js"></script>
+<script src="icons.js"></script>
+<script src="kit/pop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

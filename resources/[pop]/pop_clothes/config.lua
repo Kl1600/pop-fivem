@@ -62,14 +62,14 @@ Config.Shops = {
     { coords = vector3(-3171.49, 1043.85, 19.86),      name = "Suburban",       type = "clothing" },
     { coords = vector3(-1100.95, 2710.21, 18.10),      name = "Discount Store", type = "clothing" }, -- Route 68 (Z corrigé)
 
-    -- Barbiers
-    { coords = vector3(-814.308, -183.823, 37.568),    name = "Barbier", type = "barber" },
-    { coords = vector3(136.811, -1708.392, 29.291),    name = "Barbier", type = "barber" },
-    { coords = vector3(-1282.604, -1116.757, 6.990),   name = "Barbier", type = "barber" },
-    { coords = vector3(1931.513, 3729.671, 32.844),    name = "Barbier", type = "barber" },
-    { coords = vector3(1212.840, -472.921, 66.208),    name = "Barbier", type = "barber" },
-    { coords = vector3(-32.885, -152.319, 57.076),     name = "Barbier", type = "barber" },
-    { coords = vector3(-278.077, 6228.463, 31.695),    name = "Barbier", type = "barber" },
+    -- Barbiers : gérés par pop_barber (nouvelle interface). Pour les remettre ici, décommenter.
+    -- { coords = vector3(-814.308, -183.823, 37.568),    name = "Barbier", type = "barber" },
+    -- { coords = vector3(136.811, -1708.392, 29.291),    name = "Barbier", type = "barber" },
+    -- { coords = vector3(-1282.604, -1116.757, 6.990),   name = "Barbier", type = "barber" },
+    -- { coords = vector3(1931.513, 3729.671, 32.844),    name = "Barbier", type = "barber" },
+    -- { coords = vector3(1212.840, -472.921, 66.208),    name = "Barbier", type = "barber" },
+    -- { coords = vector3(-32.885, -152.319, 57.076),     name = "Barbier", type = "barber" },
+    -- { coords = vector3(-278.077, 6228.463, 31.695),    name = "Barbier", type = "barber" },
 
     -- Tatoueurs
     { coords = vector3(1322.642, -1651.976, 51.275),   name = "Tatoueur", type = "tattoo" },
