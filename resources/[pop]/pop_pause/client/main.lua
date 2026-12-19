@@ -32,9 +32,18 @@ end
 local map = { on = false, zoom = 900, x = 0.0, y = 0.0, locked = false }
 local MAP_PARTS = { 'minimap', 'minimap_mask', 'minimap_blur' }
 
+-- Valeurs à demander à GTA pour que le radar couvre exactement `box` (fractions de l'écran).
+local function corrected(box)
+    local f = Config.MapFix
+    local kx = f.kx * (16 / 9) / math.max(1.0, GetAspectRatio(false))
+    local w, h = box.w / kx, box.h / f.ky
+    return box.x - f.ox, box.y + box.h - f.oy - h, w, h
+end
+
 local function mapShow(box, zoom)
+    local x, y, w, h = corrected(box)
     for _, part in ipairs(MAP_PARTS) do
-        SetMinimapComponentPosition(part, 'L', 'T', box.x, box.y, box.w, box.h)
+        SetMinimapComponentPosition(part, 'L', 'T', x, y, w, h)
     end
     SetMinimapClipType(0)
     DisplayRadar(true)

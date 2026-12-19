@@ -28,7 +28,7 @@
     $('#pid').textContent = '(ID: ' + d.id + ')';
     $('#pjob').textContent = [d.job, d.grade].filter(Boolean).join(' · ');
     $('#storeTile').style.display = d.store ? '' : 'none';
-    $('#online').textContent = '';
+    $('#online').textContent = ''; $('#bonline').textContent = '';
     var help = $('#help'); help.textContent = '';
     (d.help || []).forEach(function (h) {
       var row = document.createElement('div');
@@ -54,6 +54,7 @@
     $('#session').textContent = Pop.t('ui_minutes', p.session || 0);
     $('#players').textContent = p.players + ' / ' + p.slots;
     $('#online').textContent = Pop.t('ui_online', p.players);
+    $('#bonline').textContent = Pop.t('ui_online', p.players);
   });
   // Photo du personnage : texture du jeu servie par nui-img.
   Pop.on('photo', function (m) {
@@ -156,7 +157,7 @@
     if (current !== 'home') { e.stopImmediatePropagation(); return view('home'); }
   }, true);
   // Flèches : passer d'une tuile à l'autre ; Entrée : ouvrir.
-  var order = ['.t-map', '.t-store', '.t-set', '.t-comm'], sel = -1;
+  var order = ['.t-map', '.t-set', '.t-comm'], sel = -1;
   window.addEventListener('keydown', function (e) {
     if (!root.classList.contains('on') || current !== 'home') return;
     var tiles = order.map(function (s) { return $(s); }).filter(function (t) { return t && t.style.display !== 'none'; });

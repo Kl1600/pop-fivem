@@ -10,9 +10,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* En-tête */
-.brand { position: absolute; left: 1.6vw; top: 2vh; display: flex; align-items: center; gap: 10px; }
-.logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: linear-gradient(180deg, #78b2e1, #5695C8); box-shadow: 0 6px 20px rgba(86,149,200,.45); }
-.bt b { display: block; font-size: 26px; font-weight: 700; line-height: 1; } .bt small { font-size: 10px; letter-spacing: 3px; color: var(--tx2); }
 .topbar { position: absolute; right: 1.6vw; top: 2vh; display: flex; gap: 8px; }
 .tb { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; background: var(--tile); border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
 .tb svg { width: 16px; height: 16px; } .tb:hover { border-color: var(--acc-b); }
@@ -36,11 +33,17 @@ button.tile:hover, .tile.sel { border-color: var(--acc-b); }
 /* La tuile carte est un trou : le radar du jeu est dessous. */
 .t-map { left: 23.4vw; top: 17.8vh; width: 37.5vw; height: 41.5vh; background: transparent; border: 1px solid rgba(255,255,255,.28); animation: none; }
 .t-map .th { background: linear-gradient(180deg, rgba(10,12,16,.8), rgba(10,12,16,0)); padding-bottom: 40px; }
-.t-store { left: 61.7vw; top: 17.8vh; width: 14.8vw; height: 20.35vh; animation-delay: .04s; }
+.t-brand { left: 61.7vw; top: 17.8vh; width: 14.8vw; height: 20.35vh; animation-delay: .04s; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(86,149,200,.35), rgba(18,20,24,.78) 60%); }
+.t-brand .logo { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font-weight: 700; font-size: 17px; background: linear-gradient(180deg, #78b2e1, #5695C8); box-shadow: 0 8px 26px rgba(86,149,200,.5); margin-bottom: 4px; }
+.t-brand b { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.bonline { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--tx2); }
+.bonline:not(:empty)::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+.bstore { display: flex; align-items: center; gap: 7px; margin-top: 6px; height: 32px; padding: 0 14px; border-radius: 8px; background: var(--acc); font-size: 13px; font-weight: 600; text-align: center; }
+.bstore svg { width: 15px; height: 15px; } .bstore:hover { background: #64a3d6; }
 .t-set { left: 61.7vw; top: 38.95vh; width: 14.8vw; height: 20.35vh; animation-delay: .08s; }
 .art { position: absolute; right: -12%; bottom: -22%; width: 70%; color: rgba(86,149,200,.16); }
-.art svg { width: 100%; height: auto; stroke-width: 1.2; }
-.t-store { background: linear-gradient(160deg, rgba(86,149,200,.22), rgba(18,20,24,.74) 55%); }
+.art svg { width: 100%; height: auto; stroke-width: 1; }
 .t-stats, .t-help, .t-comm { top: 60.5vh; height: 24vh; width: 17.17vw; animation-delay: .12s; }
 .t-stats { left: 23.4vw; } .t-help { left: 41.37vw; } .t-comm { left: 59.33vw; }
 .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 4px 16px; }
