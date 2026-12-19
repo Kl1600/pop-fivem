@@ -59,6 +59,8 @@
     return IN_GAME ? 'https://cfx-nui-' + entry.resource + '/' + entry.path : '../../' + entry.resource + '/' + entry.path;
   }
 
+  var GAME_CALLS = { map: true, mapZoom: true, waypoint: true, spawnVehicle: true, storeVehicle: true };
+
   /* ---------------- Liste ---------------- */
 
   // Une seule liste : les vrais scripts d'abord, puis les concepts.
@@ -110,6 +112,7 @@
     var e = state.current;
     if (!e) return;
     if (e.group === 'concept') {
+      sendToFrame({ action: 'showcase:env', inGame: IN_GAME });
       sendToFrame({ action: 'showcase:lang', lang: state.lang });
       sendToFrame({ action: 'showcase:gender', female: state.female });
       if (IN_GAME && window.SHOWCASE.pedcam[e.id]) sendToFrame({ action: 'showcase:pedcam', on: true });
@@ -161,6 +164,7 @@
   }
 
   function back() {
+    if (IN_GAME && state.current && state.current.id === 'pause') post('map', { on: false });
     if (IN_GAME && state.current && window.SHOWCASE.pedcam[state.current.id]) post('pedcam', { on: false });
     state.current = null;
     $('frame').onload = null;
@@ -194,6 +198,8 @@
     // Les concepts renvoient Échap ici (le clavier reste dans leur page quand on clique dedans).
     if (ev.source === $('frame').contentWindow) {
       if (d.action === 'showcase:back' && state.current) back();
+      // Actions réelles demandées par un concept : liste fermée, vérifiée aussi côté Lua.
+      else if (d.action === 'showcase:call' && IN_GAME && GAME_CALLS[d.name]) post(d.name, d.data || {});
       return;
     }
     if (d.action === 'open') open(d);

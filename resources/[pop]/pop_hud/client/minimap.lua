@@ -31,36 +31,44 @@ CreateThread(function()
         -- Ces réglages radar sont des propriétés persistantes : les réappliquer
         -- ~5x/s suffit (au lieu de chaque frame) → gros gain resmon sans changement visuel.
         Wait(Config.RadarRefresh)
-        -- Radar caché en menu pause, HUD désactivé, perso non chargé ou créateur de personnage
-        local pauseActive = IsPauseMenuActive()
-        if pauseActive or not Hud.show or not Hud.ready or LocalPlayer.state.charcreatorOpen then
-            DisplayRadar(false)
-        else
-            DisplayRadar(true)
-        end
-        -- Zoom fixe : évite que les tuiles disparaissent à faible vitesse / à pied
-        SetRadarZoom(Config.RadarZoom)
-
-        if not HasStreamedTextureDictLoaded("circlemap") then
-            RequestStreamedTextureDict("circlemap", false)
-            AddReplaceTexture("platform:/textures/graphics", "radarmasksm", "circlemap", "radarmasksm")
-        end
-
-        BeginScaleformMovieMethod(minimapScaleform, "SETUP_HEALTH_ARMOUR")
-        ScaleformMovieMethodAddParamInt(3)
-        EndScaleformMovieMethod()
-
-        -- HUD caché sur la grande carte, radar masqué ou menu pause
-        if IsBigmapActive() or IsRadarHidden() or pauseActive then
-            if not uiHidden then
-                SendNUIMessage({ action = "hideUI" })
-                uiHidden = true
+        -- Une autre ressource (pop_showcase, carte du menu pause) a pris la mini-carte : on n'y touche pas.
+        if not LocalPlayer.state.popMapOverride then
+            -- Radar caché en menu pause, HUD désactivé, perso non chargé ou créateur de personnage
+            local pauseActive = IsPauseMenuActive()
+            if pauseActive or not Hud.show or not Hud.ready or LocalPlayer.state.charcreatorOpen then
+                DisplayRadar(false)
+            else
+                DisplayRadar(true)
             end
-        elseif uiHidden then
-            SendNUIMessage({ action = "displayUI" })
-            uiHidden = false
+            -- Zoom fixe : évite que les tuiles disparaissent à faible vitesse / à pied
+            SetRadarZoom(Config.RadarZoom)
+
+            if not HasStreamedTextureDictLoaded("circlemap") then
+                RequestStreamedTextureDict("circlemap", false)
+                AddReplaceTexture("platform:/textures/graphics", "radarmasksm", "circlemap", "radarmasksm")
+            end
+
+            BeginScaleformMovieMethod(minimapScaleform, "SETUP_HEALTH_ARMOUR")
+            ScaleformMovieMethodAddParamInt(3)
+            EndScaleformMovieMethod()
+
+            -- HUD caché sur la grande carte, radar masqué ou menu pause
+            if IsBigmapActive() or IsRadarHidden() or pauseActive then
+                if not uiHidden then
+                    SendNUIMessage({ action = "hideUI" })
+                    uiHidden = true
+                end
+            elseif uiHidden then
+                SendNUIMessage({ action = "displayUI" })
+                uiHidden = false
+            end
         end
     end
+end)
+
+-- Remet la mini-carte ronde après qu'une autre ressource l'a déplacée (pop_showcase).
+AddEventHandler('pop_hud:client:resetMinimap', function()
+    CreateThread(InitMinimap)
 end)
 
 -- Personnage chargé : HUD autorisé, mini-carte réinitialisée (évite la carte rectangulaire par défaut).

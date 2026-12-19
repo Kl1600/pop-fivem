@@ -13,7 +13,7 @@
 
   <!-- Barre du haut -->
   <header class="top">
-    <div class="who-l"><span class="mark">POP</span><span class="place">Los Santos<small>Samedi · 20:31</small></span></div>
+    <div class="who-l"><span class="place">Los Santos<small>Samedi · 20:31</small></span></div>
     <nav class="tabs" id="tabs">
       <span class="k">Q</span>
       <button type="button" data-v="map" class="is-on">Carte</button>
@@ -38,46 +38,31 @@
         <li><i data-ico="fuel"></i><span>Stations</span><b>12</b></li>
       </ul>
       <p class="lbl">Récents</p>
-      <ul class="recent">
-        <li><b>Benny’s Original Motor Works</b><span>Strawberry · 2,4 km</span></li>
-        <li><b>Pillbox Hill Medical</b><span>Pillbox Hill · 3,1 km</span></li>
-        <li><b>Fourrière de Davis</b><span>Davis · 4,8 km</span></li>
+      <ul class="recent" id="recent">
+        <li data-place="bennys" class="is-on"><b>Benny’s Original Motor Works</b><span>Strawberry · 2,4 km</span></li>
+        <li data-place="pillbox"><b>Pillbox Hill Medical</b><span>Pillbox Hill · 3,1 km</span></li>
+        <li data-place="impound"><b>Fourrière de Davis</b><span>Davis · 4,8 km</span></li>
       </ul>
     </aside>
 
-    <div class="map">
-      <svg viewBox="0 0 1000 640" aria-hidden="true">
-        <rect width="1000" height="640" class="land"/>
-        <path class="sea" d="M0 470 C120 450 180 520 300 500 C420 480 470 560 560 640 L0 640 Z"/>
-        <path class="sea" d="M820 0 C800 80 860 140 900 160 C940 180 960 240 1000 250 L1000 0 Z"/>
-        <g class="park"><path d="M610 80 h120 v70 h-120 z"/><path d="M180 140 h90 v90 h-90 z"/></g>
-        <g class="street">
-          <path d="M0 120 H780"/><path d="M0 230 H1000"/><path d="M60 340 H1000"/><path d="M200 430 H900"/>
-          <path d="M140 0 V460"/><path d="M330 0 V500"/><path d="M500 0 V560"/><path d="M680 60 V600"/><path d="M850 170 V600"/>
-        </g>
-        <g class="road"><path d="M0 300 C200 290 300 260 500 230 C700 200 820 260 1000 300"/><path d="M420 640 C430 500 480 380 500 230 C520 120 560 60 600 0"/></g>
-        <path class="route" d="M330 340 H500 V230 H680 V170"/>
-        <g class="poi"><circle cx="680" cy="170" r="13"/><path d="M675 170 l4 4 l7 -8" class="tick"/></g>
-        <g class="poi2"><rect x="186" y="416" width="22" height="22" rx="4"/><rect x="826" y="410" width="22" height="22" rx="4"/><rect x="590" y="300" width="22" height="22" rx="4"/></g>
-        <path class="me" d="M330 326 l11 24 l-11 -6 l-11 6 z"/>
-      </svg>
-      <p class="m-name" style="left:40px;top:28px">LOS SANTOS · CENTRE</p>
-      <p class="m-tag" style="left:604px;top:120px">Benny’s</p>
-      <p class="m-tag dim" style="left:30px;top:520px">Océan Pacifique</p>
-      <div class="zoom"><button type="button">+</button><button type="button">−</button></div>
+    <!-- Cadre de la carte : en jeu, la vraie carte de GTA s'affiche ici (mini-carte déplacée par le Lua) -->
+    <div class="map" id="map">
+      <p class="m-name">CARTE</p>
+      <p class="m-ph">La carte du jeu s’affiche ici en jeu.</p>
+      <div class="zoom"><button type="button" id="zIn" aria-label="Zoomer">+</button><button type="button" id="zOut" aria-label="Dézoomer">−</button></div>
     </div>
 
     <aside class="col-r">
       <p class="lbl">Destination</p>
-      <h2>Benny’s Original<br>Motor Works</h2>
-      <p class="addr">Strawberry Ave · Strawberry</p>
+      <h2 id="dName">Benny’s Original<br>Motor Works</h2>
+      <p class="addr" id="dAddr">Strawberry Ave · Strawberry</p>
       <dl class="facts">
-        <div><dt>Distance</dt><dd>2,4 km</dd></div>
-        <div><dt>Trajet</dt><dd>4 min</dd></div>
-        <div><dt>Ouvert</dt><dd>24 h / 24</dd></div>
+        <div><dt>Distance</dt><dd id="dDist">2,4 km</dd></div>
+        <div><dt>Trajet</dt><dd id="dTime">4 min</dd></div>
+        <div><dt>Ouvert</dt><dd id="dOpen">24 h / 24</dd></div>
       </dl>
-      <button type="button" class="btn main">Placer le point GPS</button>
-      <button type="button" class="btn">Retirer l’itinéraire</button>
+      <button type="button" class="btn main" id="gpsOn">Placer le point GPS</button>
+      <button type="button" class="btn" id="gpsOff">Retirer l’itinéraire</button>
     </aside>
   </section>
 
@@ -140,10 +125,9 @@
   <!-- Barre du bas -->
   <footer class="bottom">
     <span><b class="k">Q</b><b class="k">E</b>Onglets</span>
-    <span><b class="k">Souris</b>Déplacer</span>
     <span><b class="k">Molette</b>Zoom</span>
     <span class="sp"></span>
-    <button type="button" class="quit">Quitter le serveur</button>
+    <button type="button" class="quit" id="quit">Quitter le serveur</button>
     <span><b class="k">Échap</b>Reprendre</span>
   </footer>
 </div>

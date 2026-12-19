@@ -41,24 +41,20 @@
 .recent li { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .recent b { display: block; font-size: 16px; font-weight: 600; } .recent span { font-size: 14px; color: var(--tx3); }
 
-/* Carte */
-.map { position: relative; flex: 1; border: 1px solid var(--line); overflow: hidden; background: #191917; }
-.map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.land { fill: #1d1d1b; }
-.sea { fill: #141a1f; }
-.park path { fill: #1f241d; }
-.street path { fill: none; stroke: #2c2c29; stroke-width: 9; }
-.road path { fill: none; stroke: #3a3934; stroke-width: 16; stroke-linecap: round; }
-.route { fill: none; stroke: var(--ac); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
-.poi circle { fill: var(--ac); } .poi .tick { fill: none; stroke: #17140a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.poi2 rect { fill: #3f3e38; stroke: #5a5850; }
-.me { fill: #fff; stroke: #17140a; stroke-width: 2; }
-.m-name, .m-tag { position: absolute; margin: 0; white-space: nowrap; }
-.m-name { font: 600 16px/1 'Barlow Condensed'; letter-spacing: .24em; color: var(--tx3); }
-.m-tag { font: 600 15px/1 'Inter'; color: var(--tx); background: rgba(14,14,13,.85); padding: 5px 8px; }
-.m-tag.dim { background: none; font-style: italic; color: var(--tx3); }
+/* Carte : cadre vide, la vraie carte du jeu passe dessous en jeu */
+.map { position: relative; flex: 1; border: 1px solid rgba(236,232,225,.28); }
+.m-name { position: absolute; left: 20px; top: 16px; margin: 0; font: 600 16px/1 'Barlow Condensed'; letter-spacing: .24em; color: var(--tx2); text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.m-ph { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--tx3); font-size: 16px; background: rgba(20,20,18,.6); }
+.in-game .m-ph { display: none; }
 .zoom { position: absolute; right: 18px; bottom: 18px; display: flex; flex-direction: column; border: 1px solid var(--line); background: rgba(14,14,13,.85); }
 .zoom button { width: 40px; height: 40px; font-size: 20px; color: var(--tx2); } .zoom button + button { border-top: 1px solid var(--line); }
+.zoom button:hover { color: var(--tx); }
+/* Onglet Carte : le voile s'arrête au cadre, pour laisser voir la carte du jeu */
+#stage.map-mode .veil { display: none; }
+#stage.map-mode .map { box-shadow: 0 0 0 4000px rgba(14, 14, 13, .9); }
+.recent li { cursor: pointer; }
+.recent li.is-on b { color: var(--ac); }
+.sel button:hover { color: var(--tx); border-color: var(--tx3); }
 
 .col-r h2 { margin: 0 0 8px; font: 700 40px/1 'Barlow Condensed'; letter-spacing: .02em; text-transform: uppercase; }
 .addr { margin: 0 0 26px; color: var(--tx2); font-size: 15px; }
@@ -96,3 +92,6 @@
 .quit { font: 600 16px/1 'Barlow Condensed'; letter-spacing: .14em; text-transform: uppercase; color: #e8857a; }
 
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+/* Le voile du cadre de carte passe sous les colonnes et les barres */
+.col-l, .col-r { position: relative; z-index: 1; }
+.top, .bottom { z-index: 2; }

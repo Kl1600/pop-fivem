@@ -58,10 +58,117 @@ local function setPedCam(on)
     end
 end
 
+-- ---------------- Actions réelles des démos ----------------
+
+-- Vraie carte du jeu dans le cadre du menu pause : on déplace la mini-carte à l'emplacement
+-- indiqué par la NUI (fractions de l'écran), en rectangle. pop_hud la remet en rond à la sortie.
+local mapOn = false
+local mapZoom = 900
+local function setMap(on, r)
+    if on then
+        mapOn = true
+        LocalPlayer.state:set('popMapOverride', true, false)
+        RemoveReplaceTexture('platform:/textures/graphics', 'radarmasksm')
+        SetMinimapClipType(0)
+        for _, comp in ipairs({ 'minimap', 'minimap_mask', 'minimap_blur' }) do
+            SetMinimapComponentPosition(comp, 'L', 'T', r.x, r.y, r.w, r.h)
+        end
+        DisplayRadar(true)
+        SetRadarBigmapEnabled(true, false)
+        Wait(50)
+        SetRadarBigmapEnabled(false, false)
+        SetRadarZoom(mapZoom)
+    elseif mapOn then
+        mapOn = false
+        LocalPlayer.state:set('popMapOverride', false, false)
+        if GetResourceState('pop_hud') == 'started' then
+            TriggerEvent('pop_hud:client:resetMinimap')
+        else
+            -- Positions d'origine de GTA
+            SetMinimapClipType(0)
+            SetMinimapComponentPosition('minimap', 'L', 'B', -0.0045, 0.002, 0.150, 0.188888)
+            SetMinimapComponentPosition('minimap_mask', 'L', 'B', 0.020, 0.032, 0.111, 0.159)
+            SetMinimapComponentPosition('minimap_blur', 'L', 'B', -0.03, 0.022, 0.266, 0.237)
+            SetRadarBigmapEnabled(true, false)
+            Wait(50)
+            SetRadarBigmapEnabled(false, false)
+        end
+    end
+end
+
+local function num(v, lo, hi)
+    v = tonumber(v)
+    if not v or v ~= v then return nil end
+    if v < lo then v = lo elseif v > hi then v = hi end
+    return v
+end
+
+RegisterNUICallback('map', function(data, cb)
+    if type(data) == 'table' and data.on then
+        local r = { x = num(data.x, 0, 1), y = num(data.y, 0, 1), w = num(data.w, 0.05, 1), h = num(data.h, 0.05, 1) }
+        if r.x and r.y and r.w and r.h then CreateThread(function() setMap(true, r) end) end
+    else
+        CreateThread(function() setMap(false) end)
+    end
+    cb('ok')
+end)
+
+RegisterNUICallback('mapZoom', function(data, cb)
+    local d = type(data) == 'table' and tonumber(data.delta) or 0
+    mapZoom = math.max(0, math.min(1400, mapZoom + (d > 0 and -150 or 150)))
+    if mapOn then SetRadarZoom(mapZoom) end
+    cb('ok')
+end)
+
+-- Point GPS réel (lieux fixes du concept, pas de coordonnées libres)
+local PLACES = {
+    bennys  = vector2(-205.6, -1308.6),
+    pillbox = vector2(298.6, -584.5),
+    impound = vector2(409.1, -1623.2),
+}
+RegisterNUICallback('waypoint', function(data, cb)
+    local p = type(data) == 'table' and PLACES[data.place]
+    if p then SetNewWaypoint(p.x, p.y) elseif type(data) == 'table' and data.off then SetWaypointOff() end
+    cb('ok')
+end)
+
+-- Garage : sort un vrai véhicule devant le joueur (local, visible par toi seul), et le range.
+local ALLOWED_CARS = { sultanrs = true, infernus = true, baller = true, tornado = true, bati = true, schafter2 = true }
+local spawned = nil
+local function storeVehicle()
+    if spawned and DoesEntityExist(spawned) then DeleteEntity(spawned) end
+    spawned = nil
+end
+RegisterNUICallback('spawnVehicle', function(data, cb)
+    local model = type(data) == 'table' and data.model
+    if not ALLOWED_CARS[model] then return cb({ ok = false }) end
+    CreateThread(function()
+        storeVehicle()
+        local hash = joaat(model)
+        RequestModel(hash)
+        local t = GetGameTimer() + 5000
+        while not HasModelLoaded(hash) and GetGameTimer() < t do Wait(50) end
+        if not HasModelLoaded(hash) then return end
+        local ped = PlayerPedId()
+        local pos = GetOffsetFromEntityInWorldCoords(ped, 0.0, 5.0, 0.0)
+        spawned = CreateVehicle(hash, pos.x, pos.y, pos.z, GetEntityHeading(ped) + 90.0, false, false)
+        SetVehicleOnGroundProperly(spawned)
+        SetVehicleNumberPlateText(spawned, tostring(data.plate or 'POP'):sub(1, 8))
+        SetModelAsNoLongerNeeded(hash)
+    end)
+    cb({ ok = true })
+end)
+RegisterNUICallback('storeVehicle', function(_, cb)
+    storeVehicle()
+    cb('ok')
+end)
+
 local function close()
     if not isOpen then return end
     isOpen = false
     setPedCam(false)
+    CreateThread(function() setMap(false) end)
+    storeVehicle()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
     if Config.HideRadar then DisplayRadar(true) end
@@ -114,6 +221,11 @@ RegisterNUICallback('locale', function(data, cb)
 end)
 
 AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then
+        LocalPlayer.state:set('popMapOverride', false, false)
+        if mapOn and GetResourceState('pop_hud') == 'started' then TriggerEvent('pop_hud:client:resetMinimap') end
+        if spawned and DoesEntityExist(spawned) then DeleteEntity(spawned) end
+    end
     if name == GetCurrentResourceName() and isOpen then
         setPedCam(false)
         SetNuiFocus(false, false)

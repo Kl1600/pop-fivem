@@ -101,4 +101,17 @@
   addToCart();
   renderSwatches();
   render();
+
+  // Actions : achat, mémoriser, caméra
+  document.querySelector('.buy').addEventListener('click', function () {
+    if (!cart.length) return toast('Le panier est vide');
+    var total = cart.reduce(function (s, it) { return s + it.price; }, 0);
+    cart = [];
+    renderCart();
+    toast('Paiement de ' + money(total) + ' accepté · facture envoyée');
+  });
+  document.querySelector('.ghost').addEventListener('click', function () { toast('Look mémorisé dans tes favoris'); });
+  document.querySelectorAll('.cam button').forEach(function (b) {
+    b.addEventListener('click', function () { toast('Caméra : ' + b.textContent.trim().toLowerCase()); });
+  });
 })();

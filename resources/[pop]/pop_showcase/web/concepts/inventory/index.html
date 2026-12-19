@@ -13,7 +13,6 @@
 
   <header class="top">
     <div class="logo">
-      <span class="logo-mark"></span>
       <div>
         <p class="logo-name"><b>POP</b> INVENTORY</p>
         <p class="logo-sub">Clique un objet pour le voir, glisse-le pour le ranger.</p>
@@ -32,7 +31,7 @@
   <section class="panel left">
     <div class="p-head">
       <h2>POCHES <span id="pocketCount">11 / 20</span></h2>
-      <button class="mini-btn" type="button"><i data-ico="sort"></i>RANGER</button>
+      <button class="mini-btn" type="button" id="btnSort"><i data-ico="sort"></i>RANGER</button>
       <p class="weight"><b id="pocketWeight">18,4</b> / 24 kg</p>
     </div>
     <div class="bar"><span id="pocketBar" style="width:76%"></span></div>
@@ -87,7 +86,7 @@
   <section class="panel right">
     <div class="p-head">
       <h2>COFFRE <span>Sultan RS</span></h2>
-      <button class="mini-btn" type="button"><i data-ico="chevron"></i>TOUT PRENDRE</button>
+      <button class="mini-btn" type="button" id="btnTake"><i data-ico="chevron"></i>TOUT PRENDRE</button>
       <p class="weight"><b id="chestWeight">9,5</b> / 50 kg</p>
     </div>
     <div class="bar"><span style="width:19%"></span></div>
@@ -106,8 +105,8 @@
   <section class="detail" id="detail">
     <div class="d-actions">
       <div class="stepper"><button type="button" id="qMinus"><i data-ico="minus"></i></button><b id="qty">1</b><button type="button" id="qPlus"><i data-ico="plus"></i></button></div>
-      <button class="act primary" type="button">UTILISER <span class="key">E</span></button>
-      <button class="act" type="button">DONNER</button>
+      <button class="act primary" type="button" id="btnUse">UTILISER <span class="key">E</span></button>
+      <button class="act" type="button" id="btnGive">DONNER</button>
     </div>
     <div class="d-row">
       <div class="d-icon" id="dIcon"></div>

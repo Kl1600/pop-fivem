@@ -51,4 +51,24 @@
     document.getElementById('rpm').style.width = rpm + '%';
     document.getElementById('rpmTxt').textContent = rpm + ' %';
   }, 120);
+
+  var RADIAL = { 'h-center': 'Véhicule', h1: 'Réglages', h2: 'Personnage', h3: 'Carte', h4: 'Inventaire', h5: 'Mécanique', h6: 'Téléphone' };
+  document.querySelectorAll('.hex').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = Array.prototype.find.call(b.classList, function (c) { return RADIAL[c]; });
+      toast('Ouvre : ' + RADIAL[k]);
+    });
+  });
+  var rows = document.querySelectorAll('.controls li');
+  var KEYS = { e: 0, g: 1, f: 2, escape: 3 };
+  document.addEventListener('keydown', function (e) {
+    var k = KEYS[e.key.toLowerCase()];
+    if (k === undefined) return;
+    rows.forEach(function (r, i) { r.classList.toggle('is-on', i === k && k !== 3); });
+    toast(k === 3 ? 'Action annulée' : rows[k].querySelector('span').textContent);
+  });
+  rows.forEach(function (r, i) {
+    r.style.cursor = 'pointer';
+    r.addEventListener('click', function () { rows.forEach(function (x, j) { x.classList.toggle('is-on', j === i && i !== 3); }); toast(r.querySelector('span').textContent); });
+  });
 })();

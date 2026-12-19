@@ -73,6 +73,23 @@
     });
     document.getElementById('count').textContent = '· ' + CARS.length;
   }
+  document.getElementById('out').addEventListener('click', function () {
+    var c = CARS[sel];
+    if (c.out) return;
+    CARS.forEach(function (v) { if (v.out === 'me') v.out = false; });
+    c.out = 'me';
+    game('spawnVehicle', { model: c.model, plate: c.plate });
+    toast(c.name + ' sorti du garage');
+    render();
+  });
+  document.getElementById('store').addEventListener('click', function () {
+    var c = CARS.find(function (v) { return v.out === 'me'; });
+    if (!c) return toast('Aucun véhicule sorti');
+    c.out = false;
+    game('storeVehicle');
+    toast(c.name + ' rangé au garage');
+    render();
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowRight') { sel = (sel + 1) % CARS.length; render(); }
     if (e.key === 'ArrowLeft') { sel = (sel + CARS.length - 1) % CARS.length; render(); }

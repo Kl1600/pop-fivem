@@ -146,6 +146,71 @@
   document.getElementById('qPlus').addEventListener('click', function () { var it = lists[sel.list][sel.i]; if (it && qty < it.n) { qty++; renderDetail(); } });
   document.getElementById('qMinus').addEventListener('click', function () { if (qty > 1) { qty--; renderDetail(); } });
 
+
+  /* ---------------- Actions ---------------- */
+  var EAT = { food: true, care: true };
+  function current() { return lists[sel.list][sel.i]; }
+  function take(n) {
+    var it = current();
+    if (!it) return;
+    it.n -= n;
+    if (it.n <= 0) lists[sel.list][sel.i] = null;
+    qty = 1;
+    render();
+  }
+  function use() {
+    var it = current();
+    if (!it) return toast('Choisis un objet');
+    if (EAT[it.cat]) { var n = qty; toast((it.cat === 'food' ? 'Consommé : ' : 'Utilisé : ') + n + ' × ' + it.name); take(n); }
+    else if (it.cat === 'weapon') toast(it.name + ' en main');
+    else toast(it.name + ' : utilisé');
+  }
+  function give() {
+    var it = current();
+    if (!it) return toast('Choisis un objet');
+    var n = qty, name = it.name;
+    take(n);
+    toast('Donné à Marcus Jones : ' + n + ' × ' + name);
+  }
+  document.getElementById('btnUse').addEventListener('click', use);
+  document.getElementById('btnGive').addEventListener('click', give);
+  document.getElementById('btnSort').addEventListener('click', function () {
+    var order = { weapon: 0, ammo: 1, care: 2, food: 3, misc: 4 };
+    var items = pockets.filter(Boolean).sort(function (x, y) { return order[x.cat] - order[y.cat] || x.name.localeCompare(y.name); });
+    for (var i = 0; i < pockets.length; i++) pockets[i] = items[i] || null;
+    sel = { list: 'pockets', i: 0 };
+    render();
+    toast('Poches rangées');
+  });
+  document.getElementById('btnTake').addEventListener('click', function () {
+    var moved = 0;
+    chest.forEach(function (it, ci) {
+      if (!it) return;
+      var same = pockets.find(function (p) { return p && p.name === it.name; });
+      if (same) { same.n += it.n; chest[ci] = null; moved++; return; }
+      var free = pockets.indexOf(null);
+      if (free >= 0) { pockets[free] = it; chest[ci] = null; moved++; }
+    });
+    render();
+    toast(moved ? moved + ' objet' + (moved > 1 ? 's' : '') + ' pris dans le coffre' : 'Le coffre est vide');
+  });
+  document.addEventListener('dblclick', function (e) { if (e.target.closest('.slot.filled')) use(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'e' || e.key === 'E') use();
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 5) {
+      var it = quick[n - 1];
+      if (it) { sel = { list: 'quick', i: n - 1 }; render(); toast(it.name + ' en main'); } else toast('Emplacement ' + n + ' vide');
+    }
+  });
+  document.querySelector('.equip').addEventListener('click', function (e) {
+    var s = e.target.closest('.slot.eq');
+    if (!s) return;
+    s.classList.toggle('on');
+    var nm = s.querySelector('.nm').textContent.toLowerCase();
+    toast((s.classList.contains('on') ? 'Équipé : ' : 'Retiré : ') + nm);
+  });
+
   fillIcons();
   renderEquip();
 

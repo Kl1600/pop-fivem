@@ -23,4 +23,25 @@
     el.style.opacity = 0;
     setTimeout(function () { tip = (tip + 1) % TIPS.length; el.textContent = TIPS[tip]; el.style.opacity = 1; }, 400);
   }, 4000);
+
+  var TRACKS = [['Vespucci Nights', 'POP Radio · Lo-fi'], ['Del Perro Drive', 'POP Radio · Synthwave'], ['Paleto Morning', 'POP Radio · Chill']];
+  var track = 0, playing = true;
+  var ctrls = document.querySelectorAll('.ctrls button');
+  function setTrack(d) {
+    track = (track + d + TRACKS.length) % TRACKS.length;
+    document.querySelector('.track b').textContent = TRACKS[track][0];
+    document.querySelector('.track > span').textContent = TRACKS[track][1];
+  }
+  ctrls[0].addEventListener('click', function () { setTrack(-1); });
+  ctrls[2].addEventListener('click', function () { setTrack(1); });
+  ctrls[1].addEventListener('click', function () {
+    playing = !playing;
+    ctrls[1].querySelector('.pause-ico').style.borderRightWidth = playing ? '3px' : '0';
+    ctrls[1].querySelector('.pause-ico').style.borderLeftWidth = playing ? '3px' : '10px';
+    toast(playing ? 'Lecture' : 'Pause');
+  });
+  document.querySelectorAll('.socials span').forEach(function (s) {
+    s.style.cursor = 'pointer';
+    s.addEventListener('click', function () { toast('Lien ' + s.textContent.toLowerCase() + ' copié'); });
+  });
 })();
