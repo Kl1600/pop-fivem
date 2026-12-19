@@ -5,8 +5,8 @@ Config.Key = 'F1'
 Config.Command = 'pop_showcase'          -- commande tapée dans le chat : /pop_showcase
 Config.KeyCommand = 'pop_showcase_f1'   -- liée à la touche ; nouveau nom pour que F1 remplace l'ancien F6 enregistré
 
--- Qui peut ouvrir la vitrine. Ajouter dans server.cfg :
---   add_ace group.admin pop.showcase allow
+-- Qui peut ouvrir la vitrine : les admins reconnus par pop_admin (groupes ESX owner, superadmin, admin),
+-- ou l'ACE ci-dessous :  add_ace group.admin pop.showcase allow
 -- Mettre AdminOnly à false pour l'ouvrir sans droit (serveur de test uniquement).
 Config.AdminOnly = true
 Config.Ace = 'pop.showcase'
