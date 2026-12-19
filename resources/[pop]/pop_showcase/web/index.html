@@ -7,65 +7,25 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Menu principal -->
+  <!-- Liste des interfaces -->
   <main id="hub" class="hub" hidden>
     <div class="scrim"></div>
-
     <section class="side">
-      <header class="brand">
-        <div class="mark">POP</div>
-        <div>
-          <h1>Studio UI</h1>
-          <p class="sub">Vitrine des interfaces · <span class="kbd">F1</span></p>
-        </div>
-      </header>
-
-      <nav class="tabs" role="tablist">
-        <button class="tab is-active" data-group="prod" type="button">En production <span id="countProd"></span></button>
-        <button class="tab" data-group="concept" type="button">Concepts DA <span id="countConcept"></span></button>
-      </nav>
-
+      <h1>LISTE UI POP</h1>
+      <p class="sub"><span id="count"></span> interfaces · une interface par ligne</p>
       <ol id="list" class="list"></ol>
-
       <footer class="hints">
-        <span><b class="kbd">↑</b><b class="kbd">↓</b> Naviguer</span>
-        <span><b class="kbd">Entrée</b> Afficher</span>
-        <span><b class="kbd">Tab</b> Onglet</span>
+        <span><b class="kbd">↑</b><b class="kbd">↓</b> Choisir</span>
+        <span><b class="kbd">Entrée</b> Ouvrir</span>
         <span><b class="kbd">Échap</b> Fermer</span>
       </footer>
     </section>
-
-    <section class="preview">
-      <div class="preview-card">
-        <div class="thumb"><img id="pvThumb" alt=""></div>
-        <div class="pv-body">
-          <div class="pv-meta"><span id="pvJob" class="chip"></span><span id="pvDa" class="chip chip-ghost"></span></div>
-          <h2 id="pvTitle"></h2>
-          <p id="pvDesc" class="pv-desc"></p>
-          <ul id="pvTags" class="pv-tags"></ul>
-          <button id="pvOpen" class="cta" type="button">Afficher en jeu <span class="kbd">Entrée</span></button>
-          <p id="pvMissing" class="pv-missing" hidden>Ressource non démarrée sur ce serveur.</p>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <!-- Écran affiché : la NUI présentée remplit l'écran, le dock flotte au-dessus -->
+  <!-- Interface ouverte : rien par-dessus, comme en jeu -->
   <div id="stage" class="stage" hidden>
-    <iframe id="frame" title="Écran présenté" allowtransparency="true"></iframe>
-    <div id="dock" class="dock">
-      <button id="dkBack" type="button" class="dk-btn" title="Retour (Retour arrière)">← Retour</button>
-      <div class="dk-title"><b id="dkTitle"></b><span id="dkDa"></span></div>
-      <div class="dk-group" id="dkLangs">
-        <button type="button" class="dk-btn dk-lang is-active" data-lang="fr">FR</button>
-        <button type="button" class="dk-btn dk-lang" data-lang="en">EN</button>
-        <button type="button" class="dk-btn dk-lang" data-lang="ar">AR</button>
-      </div>
-      <button id="dkReplay" type="button" class="dk-btn" title="Rejouer (R)">Rejouer</button>
-      <button id="dkInteract" type="button" class="dk-btn" title="Interagir avec l’écran (I)">Interagir</button>
-      <button id="dkHide" type="button" class="dk-btn" title="Masquer le dock (H)">Masquer</button>
-    </div>
-    <div id="dkHint" class="dk-hint" hidden><span class="kbd">H</span> afficher le dock</div>
+    <iframe id="frame" title="Interface ouverte" allowtransparency="true"></iframe>
+    <p id="hint" class="hint"><b class="kbd">Échap</b> retour à la liste<span id="hintLang"> · <b class="kbd">L</b> langue</span></p>
   </div>
 
   <script src="demo.js"></script>

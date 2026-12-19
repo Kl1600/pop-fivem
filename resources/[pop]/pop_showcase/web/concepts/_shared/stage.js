@@ -23,3 +23,8 @@
     if (el.getAttribute('data-part').split(' ').indexOf(only) < 0) el.hidden = true;
   });
 })();
+
+/* Échap ramène à la liste du menu F1, même quand le clavier est dans cette page. */
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && window.parent !== window) window.parent.postMessage({ action: 'showcase:back' }, '*');
+});

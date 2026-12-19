@@ -11,7 +11,7 @@ window.SHOWCASE = (function () {
     { id: 13, status: 'pending', street: 'Alta St', distance: 900 },
     { id: 12, status: 'pending', street: 'Strawberry Ave', distance: 1300 }
   ] } };
-  var emsDiag = { action: 'diagnosis', data: { health: 35, unconscious: true, bleeding: true, duration: 600000,
+  var emsDiag = { action: 'diagnosis', data: { health: 35, unconscious: true, pulse: 48, bleeding: true, duration: 600000,
     zones: { head: 100, torso: 40, larm: 100, rarm: 70, lleg: 60, rleg: 100 } } };
 
   var mechQuote = { quoteId: 12, plate: 'AB123CD', model: 'Sultan', electric: false, inWorkshop: true,
@@ -90,7 +90,7 @@ window.SHOWCASE = (function () {
       { id: 'charcreator', group: 'prod', resource: 'pop_charcreator', path: 'html/index.html',
         title: 'POP Charcreator · Création', job: 'pop_charcreator', da: 'Base serveur',
         desc: 'Le vrai créateur de personnage du serveur : identité, genre, visage, cheveux, taille. Ton personnage est filmé au centre pendant la démo.',
-        tags: ['Affichage seul en démo', 'Français uniquement'], nolang: true,
+        tags: ['Affichage seul en démo', 'Français uniquement'], nolang: true, locked: true,
         messages: [ { action: 'openCreator', mode80s: false, enableHeight: true } ] },
 
       concept('inventory', 'concepts/inventory/index.html', 'POP Inventory', 'Atelier · orange brûlé',
