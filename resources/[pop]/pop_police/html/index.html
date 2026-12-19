@@ -13,6 +13,8 @@
     @keyframes fadeOutRight { from { transform: translateX(0); opacity: 0.85; } to { transform: translateX(120%); opacity: 0; } }
   </style>  <link rel="stylesheet" href="glass.css">
   <link rel="stylesheet" href="actions.css">
+  <!-- Filet : les écrans d'action restent cachés même si actions.css ne charge pas -->
+  <style>.pa { display: none; } .pa.on { display: block; }</style>
 </head>
 <body>
   <div id="toast" class="toast-right">
