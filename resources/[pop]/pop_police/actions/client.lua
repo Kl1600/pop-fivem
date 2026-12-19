@@ -149,9 +149,9 @@ RegisterNetEvent('pop_police:jail:start', function(d)
             local wait = 1000
             if not jail.busy then
                 for i, t in ipairs(Config.Jail.tasks) do
-                    local d = #(pos - t.coords)
-                    if d < 15.0 then wait = 0 end
-                    if d < 1.6 then
+                    local dist = #(pos - t.coords)
+                    if dist < 15.0 then wait = 0 end
+                    if dist < 1.6 then
                         BeginTextCommandDisplayHelp('STRING')
                         AddTextComponentSubstringPlayerName(('~INPUT_CONTEXT~ %s'):format(t.label))
                         EndTextCommandDisplayHelp(0, false, false, -1)
