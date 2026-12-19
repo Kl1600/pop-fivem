@@ -1,3 +1,8 @@
+// Affichée dans une autre interface (liste UI POP), la page n'a pas GetParentResourceName : on le fournit.
+if (typeof window.GetParentResourceName !== 'function') {
+    window.GetParentResourceName = function () { return 'pop_charcreator'; };
+}
+
 const GTA_HAIR_COLORS = [
     '#0a0a0a','#161005','#271408','#3d2010','#5c3318','#73411f','#8a5028','#9e6b35',
     '#b8893e','#cca855','#ddc477','#ede8a8','#f5f5e0','#c8a060','#a07040','#6b2a1a',
