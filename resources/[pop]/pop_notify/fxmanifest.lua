@@ -11,6 +11,7 @@ description 'POP notifications (export ShowNotify) and mission checklist'
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/style.css',
     'html/script.js',
