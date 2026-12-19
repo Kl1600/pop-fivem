@@ -41,6 +41,17 @@ Config.Defaults = { hud = true, minimap = true, cinema = false, blur = true }
 
 -- Carte POP (dans le menu, sans le menu de GTA) : zone d'affichage à l'écran (0..1), zoom de départ et limites.
 Config.Map = { x = 0.30, y = 0.15, w = 0.40, h = 0.71, zoom = 1100, minZoom = 200, maxZoom = 1400 }
+-- Tuile « Carte » de l'accueil : le vrai radar s'y affiche en direct (mêmes valeurs que web/style.css, .t-map).
+Config.MapTile = { x = 0.234, y = 0.178, w = 0.375, h = 0.415, zoom = 900 }
+-- Limites de déplacement de la carte (coordonnées du monde) : au-delà, GTA affiche « HIDDEN ».
+Config.MapBounds = { minX = -3800.0, maxX = 4300.0, minY = -4000.0, maxY = 7800.0 }
+-- Tuile « Aide » : touches utiles du serveur (libellé, touche).
+Config.Help = {
+    { label = 'Inventaire', key = 'TAB' },
+    { label = 'Tablette', key = 'F2' },
+    { label = 'Emotes', key = 'F5' },
+    { label = 'Interagir', key = 'ALT' },
+}
 -- Destinations GPS proposées sur la carte (label, coordonnées). À adapter au serveur.
 Config.Places = {
     { label = 'Hôpital Pillbox',          coords = vec2(298.6, -584.5) },

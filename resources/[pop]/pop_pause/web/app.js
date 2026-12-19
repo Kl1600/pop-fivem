@@ -1,28 +1,20 @@
-/* POP Pause : vues Accueil, Paramètres, Signalement. Tout texte du serveur passe par textContent. */
+/* POP Pause : accueil en tuiles, paramètres, signalement, carte en grand. Textes du serveur en textContent. */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
-  var root = $('#pause'), settings = {}, days = [];
+  var root = $('#pause'), settings = {}, current = 'home';
 
   function money(n) { return '$ ' + String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function initials(n) { return String(n || '?').split(' ').map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase(); }
 
   function view(name) {
+    current = name;
     $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + name); });
-    $$('.tab[data-view]').forEach(function (t) { t.classList.toggle('on', t.dataset.view === name); });
-    $('#title').textContent = Pop.t(name === 'home' ? 'ui_menu' : name === 'settings' ? 'ui_settings' : 'ui_report');
+    Pop.post('view', { name: name });
     if (name === 'report') $('#rtext').focus();
   }
-  function paintSettings() {
-    $$('.opt').forEach(function (o) { o.classList.toggle('on', settings[o.dataset.key] === true); });
-  }
-  function setRec(on) {
-    $('#rec').classList.toggle('on', !!on);
-    $('[data-clip="start"]').disabled = !!on;
-    $('[data-clip="save"]').disabled = !on;
-    $('[data-clip="cancel"]').disabled = !on;
-  }
+  function paintSettings() { $$('.opt').forEach(function (o) { o.classList.toggle('on', settings[o.dataset.key] === true); }); }
 
   Pop.on('open', function (m) {
     var d = m.data || {};
@@ -30,41 +22,59 @@
     document.documentElement.dir = d.rtl ? 'rtl' : 'ltr';
     Pop.translate();
     $('#rtext').placeholder = Pop.t('ui_report_ph');
-    days = Pop.t('ui_days').split('|');
     $('#srv').textContent = d.server || '';
-    $('#day').textContent = days[d.day] || '';
+    $('#day').textContent = Pop.t('ui_days').split('|')[d.day] || '';
     $('#time').textContent = d.time || '';
-    $('#pid').textContent = 'ID ' + d.id;
+    $('#pid').textContent = '(ID: ' + d.id + ')';
     $('#pjob').textContent = [d.job, d.grade].filter(Boolean).join(' · ');
-    $('#storeCard').style.display = d.store ? '' : 'none';
+    $('#storeTile').style.display = d.store ? '' : 'none';
+    $('#online').textContent = '';
+    var help = $('#help'); help.textContent = '';
+    (d.help || []).forEach(function (h) {
+      var row = document.createElement('div');
+      var l = document.createElement('span'); l.textContent = h.label;
+      var k = document.createElement('kbd'); k.textContent = h.key;
+      row.appendChild(l); row.appendChild(k); help.appendChild(row);
+    });
+    var photo = $('#photo'); photo.style.backgroundImage = ''; photo.classList.remove('has');
     settings = d.settings || {};
-    paintSettings(); setRec(d.recording);
+    paintSettings();
     $('#rmsg').textContent = ''; $('#rmsg').className = 'msg';
-    view('home');
+    current = 'home';
+    $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-home'); });
     root.classList.add('on');
   });
   Pop.on('profile', function (m) {
     var p = m.data || {};
     $('#pname').textContent = p.name || '';
-    $('#av').textContent = initials(p.name);
+    $('#ini').textContent = initials(p.name);
     if (p.job) $('#pjob').textContent = [p.job, p.grade].filter(Boolean).join(' · ');
     $('#cash').textContent = money(p.cash);
     $('#bank').textContent = money(p.bank);
     $('#session').textContent = Pop.t('ui_minutes', p.session || 0);
     $('#players').textContent = p.players + ' / ' + p.slots;
+    $('#online').textContent = Pop.t('ui_online', p.players);
+  });
+  // Photo du personnage : texture du jeu servie par nui-img.
+  Pop.on('photo', function (m) {
+    if (typeof m.data !== 'string' || !/^[\w-]+$/.test(m.data)) return;
+    var photo = $('#photo');
+    photo.style.backgroundImage = 'url("https://nui-img/' + m.data + '/' + m.data + '")';
+    photo.classList.add('has');
   });
   Pop.on('close', function () { mapOn = false; $('#mapv').classList.remove('on'); root.classList.remove('on'); $('#quitBox').classList.remove('on'); });
   Pop.on('cinema', function (m) { $('#cine').classList.toggle('on', m.data === true); });
 
   $$('[data-view]').forEach(function (b) { b.addEventListener('click', function () { view(b.dataset.view); }); });
+  function openLink(kind) {
+    Pop.post('link', { kind: kind }).then(function (r) { if (r && r.url && window.invokeNative) window.invokeNative('openUrl', r.url); });
+  }
   $$('[data-act]').forEach(function (b) {
     b.addEventListener('click', function () {
       var a = b.dataset.act;
       if (a === 'quit') return $('#quitBox').classList.add('on');
       if (a === 'map') return openMap();
-      if (a === 'store') {
-        return Pop.post('link', { kind: 'store' }).then(function (r) { if (r && r.url && window.invokeNative) window.invokeNative('openUrl', r.url); });
-      }
+      if (a === 'store' || a === 'discord') return openLink(a);
       Pop.post(a);
     });
   });
@@ -79,9 +89,6 @@
       Pop.post('setting', { key: o.dataset.key, value: settings[o.dataset.key] !== true }).then(function (s) { if (s) { settings = s; paintSettings(); } });
     });
   });
-  $$('[data-clip]').forEach(function (b) {
-    b.addEventListener('click', function () { Pop.post('clip', { action: b.dataset.clip }).then(function (r) { if (r) setRec(r.recording); }); });
-  });
   $('#rsend').addEventListener('click', function () {
     var btn = $('#rsend'), msg = $('#rmsg');
     btn.disabled = true;
@@ -92,8 +99,10 @@
       if (r && r.ok) $('#rtext').value = '';
     });
   });
+  $('#qNo').addEventListener('click', function () { $('#quitBox').classList.remove('on'); });
+  $('#qYes').addEventListener('click', function () { Pop.post('quit'); });
 
-  // ---- Carte POP
+  // ---- Carte en grand
   var mapOn = false, pend = { dx: 0, dy: 0 }, sendT = 0, drag = null;
   function openMap() {
     Pop.post('mapOpen').then(function (r) {
@@ -102,14 +111,12 @@
       f.style.left = (b.x * 100) + 'vw'; f.style.top = (b.y * 100) + 'vh';
       f.style.width = (b.w * 100) + 'vw'; f.style.height = (b.h * 100) + 'vh';
       var side = $('#mside');
-      side.style.left = 'calc(' + ((b.x + b.w) * 100) + 'vw + 28px)'; side.style.top = (b.y * 100) + 'vh';
+      side.style.left = 'calc(' + ((b.x + b.w) * 100) + 'vw + 24px)'; side.style.top = (b.y * 100) + 'vh';
       var list = $('#places'); list.textContent = '';
       (r.places || []).forEach(function (p) {
         var n = document.createElement('button'); n.type = 'button'; n.className = 'place'; n.textContent = p.label;
         n.addEventListener('click', function () {
-          Pop.post('mapGps', { id: p.id }).then(function () {
-            $$('.place').forEach(function (x) { x.classList.toggle('on', x === n); });
-          });
+          Pop.post('mapGps', { id: p.id }).then(function () { $$('.place').forEach(function (x) { x.classList.toggle('on', x === n); }); });
         });
         list.appendChild(n);
       });
@@ -125,11 +132,7 @@
     root.classList.add('on');
     Pop.post('mapClose');
   }
-  function flush() {
-    sendT = 0;
-    if (!pend.dx && !pend.dy) return;
-    Pop.post('mapPan', pend); pend = { dx: 0, dy: 0 };
-  }
+  function flush() { sendT = 0; if (!pend.dx && !pend.dy) return; Pop.post('mapPan', pend); pend = { dx: 0, dy: 0 }; }
   $('#mdrag').addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
   window.addEventListener('mouseup', function () { drag = null; });
   window.addEventListener('mousemove', function (e) {
@@ -144,18 +147,23 @@
   $('#mCenter').addEventListener('click', function () { Pop.post('mapCenter'); });
   $('#mClear').addEventListener('click', function () { Pop.post('mapClearGps'); $$('.place').forEach(function (x) { x.classList.remove('on'); }); });
   $('#mBack').addEventListener('click', closeMap);
-  // Échap sur la carte : retour au menu, pas de fermeture (écouteur en capture, avant celui du kit).
+
+  // Échap : carte -> accueil, panneau -> accueil, accueil -> fermer (écouteur en capture, avant celui du kit).
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && mapOn) { e.stopImmediatePropagation(); closeMap(); }
+    if (e.key !== 'Escape' || !root.classList.contains('on') && !mapOn) return;
+    if ($('#quitBox').classList.contains('on')) { e.stopImmediatePropagation(); return $('#quitBox').classList.remove('on'); }
+    if (mapOn) { e.stopImmediatePropagation(); return closeMap(); }
+    if (current !== 'home') { e.stopImmediatePropagation(); return view('home'); }
   }, true);
-  $('#qNo').addEventListener('click', function () { $('#quitBox').classList.remove('on'); });
-  $('#qYes').addEventListener('click', function () { Pop.post('quit'); });
-  // Tab : passe d'un onglet à l'autre (Accueil, Paramètres, Signaler).
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Tab' || !root.classList.contains('on') || document.activeElement === $('#rtext')) return;
-    e.preventDefault();
-    var order = ['home', 'settings', 'report'];
-    var cur = order.findIndex(function (n) { return $('#v-' + n).classList.contains('on'); });
-    view(order[(cur + (e.shiftKey ? order.length - 1 : 1)) % order.length]);
+  // Flèches : passer d'une tuile à l'autre ; Entrée : ouvrir.
+  var order = ['.t-map', '.t-store', '.t-set', '.t-comm'], sel = -1;
+  window.addEventListener('keydown', function (e) {
+    if (!root.classList.contains('on') || current !== 'home') return;
+    var tiles = order.map(function (s) { return $(s); }).filter(function (t) { return t && t.style.display !== 'none'; });
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') sel = (sel + 1) % tiles.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') sel = (sel + tiles.length - 1) % tiles.length;
+    else if (e.key === 'Enter' && tiles[sel]) return tiles[sel].click();
+    else return;
+    tiles.forEach(function (t, i) { t.classList.toggle('sel', i === sel); });
   });
 })();

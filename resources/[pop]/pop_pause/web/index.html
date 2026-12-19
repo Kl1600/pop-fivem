@@ -3,138 +3,122 @@
 <head>
 <meta charset="UTF-8">
 <title>POP Pause</title>
-<link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kit/glass.css">
 <link rel="stylesheet" href="style.css">
-<style>#pause, .modal, #mapv { display: none; } #mapv.on { display: block; } #pause.on { display: flex; } .modal.on { display: grid; }</style>
+<style>#pause, .modal, #mapv { display: none; } #pause.on, #mapv.on { display: block; } .modal.on { display: grid; }</style>
 </head>
 <body>
 <div class="cine" id="cine" aria-hidden="true"><span></span><span></span></div>
 
 <div id="pause">
-  <aside class="rail">
-    <div class="brand"><span class="logo">POP</span><small id="srv"></small></div>
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab on" data-view="home" role="tab"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span data-locale="ui_home"></span></button>
-      <button type="button" class="tab" data-act="map" role="tab"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-locale="ui_map"></span></button>
-      <button type="button" class="tab" data-view="settings" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span data-locale="ui_settings"></span></button>
-      <button type="button" class="tab" data-view="report" role="tab"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16v.5"/></svg><span data-locale="ui_report"></span></button>
-    </nav>
-    <button type="button" class="tab quit" data-act="quit"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span data-locale="ui_quit"></span></button>
-  </aside>
+  <!-- En-tête : logo à gauche, actions et profil à droite -->
+  <div class="brand"><span class="logo">POP</span><span class="bt"><b id="srv"></b><small>ROLEPLAY</small></span></div>
+  <div class="topbar">
+    <button type="button" class="tb" data-view="report"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg><span data-locale="ui_report"></span></button>
+    <button type="button" class="tb quit" data-act="quit"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span data-locale="ui_quit"></span></button>
+  </div>
+  <div class="profile">
+    <span class="photo" id="photo"><span id="ini"></span></span>
+    <span class="pt"><b><span id="pname">…</span> <small id="pid"></small></b><small id="pjob"></small></span>
+  </div>
 
-  <section class="stage">
-    <header class="head">
-      <h1 id="title" data-locale="ui_menu"></h1>
-      <div class="clock"><span id="day"></span><b id="time"></b></div>
-    </header>
+  <!-- Accueil : grille de tuiles -->
+  <div class="view on" id="v-home">
+    <div class="when"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b id="day"></b></span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="time"></b></span></div>
+    <button type="button" class="tile t-map" data-act="map">
+      <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span><span><b data-locale="ui_map"></b><small data-locale="ui_map_click"></small></span></span>
+    </button>
+    <button type="button" class="tile t-store" data-act="store" id="storeTile">
+      <span class="art" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+      <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><span><b data-locale="ui_store"></b><small data-locale="ui_store_sub"></small></span></span>
+    </button>
+    <button type="button" class="tile t-set" data-view="settings">
+      <span class="art" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+      <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span><span><b data-locale="ui_settings"></b><small data-locale="ui_settings_sub"></small></span></span>
+    </button>
+    <div class="tile t-stats">
+      <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v9l6 6"/><circle cx="12" cy="12" r="9"/></svg></span><span><b data-locale="ui_stats"></b><small data-locale="ui_stats_sub"></small></span></span>
+      <div class="kv">
+        <span><small data-locale="ui_cash"></small><b id="cash">–</b></span>
+        <span><small data-locale="ui_bank"></small><b id="bank">–</b></span>
+        <span><small data-locale="ui_session"></small><b id="session">–</b></span>
+        <span><small data-locale="ui_players"></small><b id="players">–</b></span>
+      </div>
+    </div>
+    <div class="tile t-help">
+      <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span><span><b data-locale="ui_help"></b><small data-locale="ui_help_sub"></small></span></span>
+      <div class="keys2" id="help"></div>
+    </div>
+    <button type="button" class="tile t-comm" data-act="discord" id="commTile">
+      <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 17c-2 0-4-1-4-4V9c0-2 1-4 4-5l1 2h8l1-2c3 1 4 3 4 5v4c0 3-2 4-4 4l-1-2H8z"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg></span><span><b data-locale="ui_community"></b><small data-locale="ui_community_sub"></small></span></span>
+      <span class="online" id="online"></span>
+    </button>
+  </div>
 
-    <!-- Accueil -->
-    <div class="view on" id="v-home">
-      <div class="grid">
-        <button type="button" class="card map" data-act="map">
-          <span class="mapart" aria-hidden="true"></span>
-          <span class="ch"><span class="lbl" data-locale="ui_map"></span><span class="sub" data-locale="ui_map_sub"></span></span>
-          <span class="go" data-locale="ui_open"></span>
-        </button>
-        <div class="card profile">
-          <span class="lbl" data-locale="ui_profile"></span>
-          <div class="who"><span class="av" id="av">–</span><span><b id="pname">…</b><small id="pjob"></small></span><span class="pid" id="pid"></span></div>
-          <div class="kv">
-            <span><small data-locale="ui_cash"></small><b id="cash">–</b></span>
-            <span><small data-locale="ui_bank"></small><b id="bank">–</b></span>
-            <span><small data-locale="ui_session"></small><b id="session">–</b></span>
-            <span><small data-locale="ui_players"></small><b id="players">–</b></span>
-          </div>
+  <!-- Paramètres -->
+  <div class="view panel" id="v-settings">
+    <div class="ph"><button type="button" class="back" data-view="home">‹ <span data-locale="ui_back"></span></button><b data-locale="ui_settings"></b></div>
+    <div class="set">
+      <div class="cats">
+        <button type="button" class="cat on" data-cat="interface" data-locale="ui_cat_interface"></button>
+        <button type="button" class="cat" data-cat="display" data-locale="ui_cat_display"></button>
+        <button type="button" class="cat" data-cat="game" data-locale="ui_cat_game"></button>
+      </div>
+      <div class="panes">
+        <div class="pane on" data-pane="interface">
+          <div class="opt" data-key="hud"><span><b data-locale="ui_hud"></b><small data-locale="ui_hud_sub"></small></span><i class="sw"></i></div>
+          <div class="opt" data-key="minimap"><span><b data-locale="ui_minimap"></b><small data-locale="ui_minimap_sub"></small></span><i class="sw"></i></div>
         </div>
-        <button type="button" class="card small" data-view="settings">
-          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
-          <span class="ch"><span class="lbl" data-locale="ui_settings"></span><span class="sub" data-locale="ui_settings_sub"></span></span>
-        </button>
-        <button type="button" class="card small" data-act="store" id="storeCard">
-          <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
-          <span class="ch"><span class="lbl" data-locale="ui_store"></span><span class="sub" data-locale="ui_store_sub"></span></span>
-        </button>
-        <div class="card clips">
-          <span class="lbl" data-locale="ui_clips"></span>
-          <span class="rec" id="rec"><i></i><span data-locale="ui_recording"></span></span>
-          <div class="acts">
-            <button type="button" class="pill" data-clip="start" data-locale="ui_clip_start"></button>
-            <button type="button" class="pill" data-clip="save" data-locale="ui_clip_save"></button>
-            <button type="button" class="pill" data-clip="cancel" data-locale="ui_clip_cancel"></button>
-            <button type="button" class="pill acc" data-clip="editor" data-locale="ui_clip_editor"></button>
-          </div>
+        <div class="pane" data-pane="display">
+          <div class="opt" data-key="cinema"><span><b data-locale="ui_cinema"></b><small data-locale="ui_cinema_sub"></small></span><i class="sw"></i></div>
+          <div class="opt" data-key="blur"><span><b data-locale="ui_blur"></b><small data-locale="ui_blur_sub"></small></span><i class="sw"></i></div>
+        </div>
+        <div class="pane" data-pane="game">
+          <p class="note" data-locale="ui_gta_text"></p>
+          <div class="gta"><span data-locale="ui_gta_graphics"></span><span data-locale="ui_gta_controls"></span><span data-locale="ui_gta_audio"></span><span data-locale="ui_gta_camera"></span><span data-locale="ui_gta_display"></span></div>
+          <button type="button" class="btn acc" data-act="gtaSettings" data-locale="ui_gta_open"></button>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Paramètres -->
-    <div class="view" id="v-settings">
-      <div class="set">
-        <div class="cats">
-          <button type="button" class="cat on" data-cat="interface" data-locale="ui_cat_interface"></button>
-          <button type="button" class="cat" data-cat="display" data-locale="ui_cat_display"></button>
-          <button type="button" class="cat" data-cat="game" data-locale="ui_cat_game"></button>
-        </div>
-        <div class="panel">
-          <div class="pane on" data-pane="interface">
-            <div class="opt" data-key="hud"><span><b data-locale="ui_hud"></b><small data-locale="ui_hud_sub"></small></span><i class="sw"></i></div>
-            <div class="opt" data-key="minimap"><span><b data-locale="ui_minimap"></b><small data-locale="ui_minimap_sub"></small></span><i class="sw"></i></div>
-          </div>
-          <div class="pane" data-pane="display">
-            <div class="opt" data-key="cinema"><span><b data-locale="ui_cinema"></b><small data-locale="ui_cinema_sub"></small></span><i class="sw"></i></div>
-            <div class="opt" data-key="blur"><span><b data-locale="ui_blur"></b><small data-locale="ui_blur_sub"></small></span><i class="sw"></i></div>
-          </div>
-          <div class="pane" data-pane="game">
-            <p class="note" data-locale="ui_gta_text"></p>
-            <div class="gta">
-              <span data-locale="ui_gta_graphics"></span><span data-locale="ui_gta_controls"></span><span data-locale="ui_gta_audio"></span><span data-locale="ui_gta_camera"></span><span data-locale="ui_gta_display"></span>
-            </div>
-            <button type="button" class="pill acc big" data-act="gtaSettings" data-locale="ui_gta_open"></button>
-          </div>
-        </div>
-      </div>
-    </div>
+  <!-- Signaler un bug -->
+  <div class="view panel" id="v-report">
+    <div class="ph"><button type="button" class="back" data-view="home">‹ <span data-locale="ui_back"></span></button><b data-locale="ui_report"></b></div>
+    <textarea id="rtext" maxlength="600"></textarea>
+    <div class="row"><span class="msg" id="rmsg"></span><button type="button" class="btn acc" id="rsend" data-locale="ui_send"></button></div>
+  </div>
 
-    <!-- Signaler un bug -->
-    <div class="view" id="v-report">
-      <div class="card form">
-        <span class="lbl" data-locale="ui_report"></span>
-        <textarea id="rtext" maxlength="600" data-ph="ui_report_ph"></textarea>
-        <div class="row"><span class="msg" id="rmsg"></span><button type="button" class="pill acc" id="rsend" data-locale="ui_send"></button></div>
-      </div>
-    </div>
-
-    <footer class="keys">
-      <span><kbd>Tab</kbd><em data-locale="ui_navigate"></em></span>
-      <span><kbd>Échap</kbd><em data-locale="ui_resume"></em></span>
-    </footer>
-  </section>
+  <footer class="keys">
+    <span><kbd>⇅</kbd><em data-locale="ui_navigate"></em></span>
+    <span><kbd>↵</kbd><em data-locale="ui_open"></em></span>
+    <span><kbd>ÉCHAP</kbd><em data-locale="ui_resume"></em></span>
+  </footer>
 </div>
 
-<div id="mapv" aria-label="map">
+<!-- Carte en grand -->
+<div id="mapv">
   <div class="mframe" id="mframe"><div class="mdrag" id="mdrag"></div></div>
-  <div class="mhead"><button type="button" class="pill" id="mBack">‹ <span data-locale="ui_back"></span></button><h1 data-locale="ui_map"></h1></div>
+  <div class="mhead"><button type="button" class="back" id="mBack">‹ <span data-locale="ui_back"></span></button><b data-locale="ui_map"></b></div>
   <aside class="mside" id="mside">
     <span class="lbl" data-locale="ui_map_places"></span>
     <div class="places" id="places"></div>
-    <button type="button" class="pill" id="mCenter" data-locale="ui_map_center"></button>
-    <button type="button" class="pill" id="mClear" data-locale="ui_map_clear"></button>
-    <div class="zoom"><button type="button" class="pill" id="zIn">+</button><button type="button" class="pill" id="zOut">−</button></div>
+    <button type="button" class="btn" id="mCenter" data-locale="ui_map_center"></button>
+    <button type="button" class="btn" id="mClear" data-locale="ui_map_clear"></button>
+    <div class="zoom"><button type="button" class="btn" id="zIn">+</button><button type="button" class="btn" id="zOut">−</button></div>
   </aside>
-  <footer class="keys mkeys">
+  <footer class="keys">
     <span><kbd>⇕</kbd><em data-locale="ui_map_zoom"></em></span>
     <span><kbd>⇔</kbd><em data-locale="ui_map_drag"></em></span>
-    <span><kbd>Échap</kbd><em data-locale="ui_back"></em></span>
+    <span><kbd>ÉCHAP</kbd><em data-locale="ui_back"></em></span>
   </footer>
 </div>
 
 <div class="modal" id="quitBox" role="dialog" aria-modal="true">
-  <div class="card box">
-    <span class="lbl" data-locale="ui_quit_title"></span>
+  <div class="box">
+    <b data-locale="ui_quit_title"></b>
     <p data-locale="ui_quit_text"></p>
-    <div class="row"><button type="button" class="pill" id="qNo" data-locale="ui_back"></button><button type="button" class="pill danger" id="qYes" data-locale="ui_quit"></button></div>
+    <div class="row"><button type="button" class="btn" id="qNo" data-locale="ui_back"></button><button type="button" class="btn danger" id="qYes" data-locale="ui_quit"></button></div>
   </div>
 </div>
 
