@@ -40,6 +40,9 @@ pop_admin, pop_affiche, pop_bank, pop_boards, pop_charcreator, pop_clothes, pop_
 4. **Permis** (auto-école), **logs Discord**, **météo et heure automatiques**.
 5. Ensuite : logements, braquages, liste des joueurs.
 
+### Police : fait le 19/12 (pop_police/actions)
+ALT + clic sur un joueur (police) : vérifier l'identité, amende (montants dans Config.Fines, payée en banque sinon due, table pop_police_fines), prison (menotté requis, Bolingbroke, temps qui ne passe qu'en ligne, travaux qui réduisent la peine, sortie de zone = retour dans la cour, table pop_police_jail, /unjail ID pour l'admin), éthylotest (statebag « alcohol »). Objets : F9 ou /police_objets (cône, barrière, herse avec aperçu, molette pour tourner), ramassés par ALT + clic. Menotter, fouiller, escorter, véhicule : déjà dans pop_inventory. Textes en français seulement pour l'instant (passage 5 langues avec l'étape 2).
+
 ## Étape 4 : EMS
 Améliorer les UI et l'immersion du métier EMS, dans sa DA d'origine (pop_ems v1.1.0 a déjà le pager et le diagnostic refaits).
 

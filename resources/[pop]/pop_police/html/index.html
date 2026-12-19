@@ -12,6 +12,7 @@
     @keyframes slideInRight { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 0.85; } }
     @keyframes fadeOutRight { from { transform: translateX(0); opacity: 0.85; } to { transform: translateX(120%); opacity: 0; } }
   </style>  <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="actions.css">
 </head>
 <body>
   <div id="toast" class="toast-right">
@@ -307,6 +308,56 @@
     </div>
   </div>
 
+
+  <!-- POP Police : actions de terrain (actions.js) -->
+  <section id="paFine" class="pa pa-card" aria-label="Amende">
+    <div class="pa-lbl" id="paFineWho"></div>
+    <h2 class="pa-title">Infractions</h2>
+    <div class="pa-lines" id="paFineLines"></div>
+    <label class="pa-lbl" for="paFineNote" style="display:block;margin-top:14px">Note pour le dossier</label>
+    <input class="pa-field" id="paFineNote" maxlength="200" autocomplete="off">
+    <div class="pa-row"><div><div class="pa-lbl">Total</div><div class="pa-total" id="paFineTotal">0 $</div></div>
+      <div class="pa-btns"><button class="pa-btn" type="button" data-pa-close>Annuler</button><button class="pa-btn main" type="button" id="paFineSend" disabled>Envoyer l’amende</button></div></div>
+    <p class="pa-note">Payée depuis son compte en banque. Si le solde ne suffit pas, l’amende reste due.</p>
+  </section>
+  <section id="paJailForm" class="pa pa-card" aria-label="Prison">
+    <div class="pa-lbl">Prison · Bolingbroke</div>
+    <h2 class="pa-title">Envoyer en prison</h2>
+    <label class="pa-lbl" for="paJailMin">Durée (minutes)</label>
+    <input class="pa-field" id="paJailMin" type="number" min="1" value="10">
+    <label class="pa-lbl" for="paJailReason" style="display:block;margin-top:12px">Motif</label>
+    <input class="pa-field" id="paJailReason" maxlength="200" autocomplete="off">
+    <div class="pa-row"><span></span><div class="pa-btns"><button class="pa-btn" type="button" data-pa-close>Annuler</button><button class="pa-btn main" type="button" id="paJailSend">Confirmer</button></div></div>
+  </section>
+  <section id="paId" class="pa pa-card" aria-label="Identité">
+    <div class="pa-lbl">Vérification d’identité</div>
+    <h2 class="pa-title" id="paIdName"></h2>
+    <dl class="pa-kv" id="paIdKv"></dl>
+    <div class="pa-row"><span></span><button class="pa-btn" type="button" data-pa-close>Fermer</button></div>
+  </section>
+  <section id="paBreath" class="pa pa-card" aria-label="Éthylotest">
+    <div class="pa-lbl" id="paBreathWho"></div>
+    <div class="pa-big" id="paBreathRate" style="margin-top:10px"></div>
+    <p class="pa-note" id="paBreathVerdict"></p>
+    <div class="pa-row"><span></span><button class="pa-btn" type="button" data-pa-close>Fermer</button></div>
+  </section>
+  <section id="paObj" class="pa pa-card" aria-label="Objets">
+    <div class="pa-lbl">Police</div>
+    <h2 class="pa-title">Poser un objet</h2>
+    <div class="pa-objs" id="paObjList"></div>
+    <div class="pa-row"><span></span><button class="pa-btn" type="button" data-pa-close>Fermer</button></div>
+  </section>
+  <section id="paFineGot" class="pa pa-card pa-toast" aria-live="polite"></section>
+  <section id="paJail" class="pa pa-card pa-jail" aria-live="polite">
+    <div class="pa-lbl">Détention · Bolingbroke</div>
+    <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><span class="pa-big" id="paJailTime">00:00</span><span class="pa-note" style="margin:0">restantes</span></div>
+    <div class="pa-bar"><i id="paJailBar" style="width:0%"></i></div>
+    <p class="pa-note" id="paJailWhy" style="margin:0"></p>
+    <div class="pa-lbl" style="margin-top:12px">Travaux : réduis ta peine</div>
+    <div id="paJailTasks"></div>
+  </section>
+  <div id="paHint" class="pa pa-hint"><kbd>E</kbd>poser<kbd>molette</kbd>tourner<kbd>X</kbd>annuler</div>
+
   <script>
     /* responsive scale: --rsp = 1.0 @ 1920x1080, >1 sur plus haute resolution */
     (function () {
@@ -318,5 +369,6 @@
     })();
   </script>
   <script src="script.js"></script>
+  <script src="actions.js"></script>
 </body>
 </html>
