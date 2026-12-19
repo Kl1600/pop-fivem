@@ -46,3 +46,14 @@ ou identifiant listé dans `Config.AdminIdentifiers`.
 
 ## Installation
 Placer dans `[management]/pop_admin` puis `ensure pop_admin` (après es_extended et pop_inventory).
+
+## Affichage et rôles (19/12/2026)
+- **Affichage du menu** (Outils) : *Liste* (en haut à gauche, au clavier, comme avant) ou *Grand* (panneau centré à la souris,
+  colonne des sections à gauche). Choix gardé sur le PC de chaque admin ; défaut : `Config.MenuStyle`.
+- **Gestion des rôles** : hiérarchie par niveau, permissions par rôle (`Config.Permissions`), membres, création / suppression.
+  On ne modifie et n'attribue que des rôles de niveau inférieur au sien, et on ne donne pas une permission qu'on n'a pas.
+  Rôles par défaut : `Config.DefaultRoles` (créés au premier démarrage, tables `pop_admin_roles`, `pop_admin_members`).
+  Les groupes ESX existants reçoivent un rôle via `Config.GroupRoles` tant qu'aucun rôle n'est attribué dans le menu.
+- **Accès total** : console, ACE `pop_admin.full` ou `Config.AcePermissions`, et la convar `pop_admin_owners`
+  (`set pop_admin_owners "license:xxx,license:yyy"` dans server.cfg). Aucun identifiant dans le dépôt.
+- Autres scripts : `exports.pop_admin:HasPermission(src, 'players.ban')`, `exports.pop_admin:GetLevel(src)`.

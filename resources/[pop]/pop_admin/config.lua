@@ -17,11 +17,10 @@ Config.AcePermissions = {
     'group.admin',
 }
 
--- Identifiants (license:, steam:, discord:, fivem:) toujours autorisés.
-Config.AdminIdentifiers = {
-    'license:fe6e44aa749ef26aa5a611c9b0602fe392d96c0a',
-    'license:caa2d6470d9a1391a46e911ff992e81ab6257193'
-}
+-- Identifiants (license:, steam:, discord:, fivem:) toujours autorisés, avec accès total.
+-- Jamais dans le dépôt : les mettre dans server.cfg avec la convar
+--   set pop_admin_owners "license:xxxx,license:yyyy"
+Config.AdminIdentifiers = {}
 
 -- =====================================================================
 --  TOUCHES
@@ -70,3 +69,56 @@ Config.QuickVehicles = {
 -- =====================================================================
 -- Nombre maximum d'entrées conservées (les plus anciennes sont purgées).
 Config.LogsMax = 300
+
+-- =====================================================================
+--  RÔLES ET PERMISSIONS (menu « Gestion des rôles »)
+-- =====================================================================
+-- Affichage du menu par défaut : 'list' (liste façon GTA, en haut à droite) ou 'big' (grand panneau à la souris).
+-- Chaque admin peut changer le sien dans Outils > Affichage du menu (gardé sur son PC).
+Config.MenuStyle = 'list'
+
+-- Accès total (rang le plus haut) : console, ACE ci-dessous, et identifiants de Config.AdminIdentifiers
+-- ou de la convar serveur `pop_admin_owners` (liste séparée par des virgules, à mettre dans server.cfg).
+Config.FullAccessAce = 'pop_admin.full'
+
+-- Les groupes ESX existants reçoivent ce rôle tant qu'aucun rôle n'a été attribué dans le menu.
+Config.GroupRoles = { owner = 'founder', superadmin = 'director', admin = 'admin', mod = 'moderator' }
+
+-- Permissions disponibles (clé, libellé affiché).
+Config.Permissions = {
+    { 'menu',             'Accès au menu staff' },
+    { 'self',             'Actions sur soi (godmode, invisible, soins)' },
+    { 'noclip',           'Noclip' },
+    { 'players.view',     'Accès à la liste des joueurs' },
+    { 'players.info',     'Voir les informations d’un joueur' },
+    { 'players.teleport', 'Se téléporter / amener un joueur' },
+    { 'players.spectate', 'Observer un joueur' },
+    { 'players.freeze',   'Geler un joueur' },
+    { 'players.heal',     'Soigner / réanimer un joueur' },
+    { 'players.kill',     'Tuer un joueur' },
+    { 'players.kick',     'Expulser un joueur' },
+    { 'players.ban',      'Bannir un joueur' },
+    { 'players.money',    'Donner / retirer de l’argent' },
+    { 'players.items',    'Donner des items' },
+    { 'players.job',      'Changer le métier d’un joueur' },
+    { 'vehicles',         'Véhicules (apparition, réparation, suppression)' },
+    { 'world',            'Heure, météo et blackout' },
+    { 'jobs.manage',      'Gestion des entreprises (jobs, grades, sociétés)' },
+    { 'chars',            'Personnages staff' },
+    { 'logs',             'Logs de déconnexion' },
+    { 'tools',            'Éditeurs (zones, portes)' },
+    { 'roles.view',       'Voir la gestion des rôles' },
+    { 'roles.assign',     'Attribuer un rôle à un joueur' },
+    { 'roles.manage',     'Créer / modifier / supprimer des rôles' },
+}
+
+-- Rôles créés au premier démarrage (modifiables ensuite en jeu). perms = '*' : toutes.
+Config.DefaultRoles = {
+    { key = 'founder',    label = 'Fondateur',      level = 100, perms = '*' },
+    { key = 'director',   label = 'Directeur',      level = 90,  perms = '*' },
+    { key = 'admin',      label = 'Administrateur', level = 80,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kill', 'players.kick', 'players.ban', 'players.money', 'players.items', 'players.job', 'vehicles', 'world', 'jobs.manage', 'chars', 'logs', 'tools', 'roles.view', 'roles.assign' } },
+    { key = 'supervisor', label = 'Superviseur',    level = 70,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kick', 'players.ban', 'vehicles', 'logs', 'roles.view' } },
+    { key = 'moderator',  label = 'Modérateur',     level = 50,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kick', 'logs' } },
+    { key = 'support',    label = 'Support',        level = 30,  perms = { 'menu', 'noclip', 'players.view', 'players.teleport', 'players.heal' } },
+    { key = 'helper',     label = 'Helper',         level = 10,  perms = { 'menu', 'players.view', 'players.teleport' } },
+}

@@ -12,7 +12,10 @@ files {
     'html/glass.css',
     'html/index.html',
     'html/style.css',
-    'html/app.js'
+    'html/app.js',
+    'html/roles.css',
+    'html/big.css',
+    'html/roles.js'
 }
 
 shared_script 'config.lua'
@@ -28,5 +31,6 @@ client_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
+    'server/roles.lua',
     'server/main.lua'
 }

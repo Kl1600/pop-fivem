@@ -1,0 +1,37 @@
+/* pop_admin, mode « Grand » : panneau centré à la souris (comme la gestion des rôles).
+   Même contenu que la liste : la colonne de gauche reprend le menu principal, la droite la page en cours. */
+.m-back, .m-close, .m-side { display: none; }
+#menu.big { top: 50%; left: 50%; width: 63vw; height: 72vh; transform: translate(-50%, -50%); gap: 0; animation: bigIn .18s ease-out; }
+@keyframes bigIn { from { opacity: 0; transform: translate(-50%, -48%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+#menu.big .m-card { flex: 1; display: grid; grid-template-columns: 17rem 1fr; grid-template-rows: auto 1fr auto auto; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.01) 40%), rgba(14,16,20,.86); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 30px 80px rgba(0,0,0,.5); }
+#menu.big .m-head { grid-column: 1 / 3; padding: 1.6rem 1.8rem 1.3rem; gap: 1rem; }
+#menu.big .m-circle { width: 2.4rem; height: 2.4rem; background: var(--glass-accent, #5695C8); color: #fff; }
+#menu.big .m-circle svg { width: 1.2rem; height: 1.2rem; }
+#menu.big .m-title { font-size: 1.9rem; }
+#menu.big .m-sub { font-size: 0.95rem; }
+#menu.big .m-back, #menu.big .m-close { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.05); color: #fff; font: 700 1.2rem/1 inherit; cursor: pointer; flex-shrink: 0; }
+#menu.big .m-back:hover, #menu.big .m-close:hover { border-color: rgba(86,149,200,.7); }
+#menu.big .m-online { margin-left: auto; }
+#menu.big .m-side { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.8rem 0.7rem; border-right: 1px solid var(--line); overflow-y: auto; grid-row: 2 / 5; }
+.m-side-item { display: flex; align-items: center; gap: 0.8rem; height: 2.9rem; padding: 0 0.9rem; border: 0; border-left: 3px solid transparent; border-radius: 0 8px 8px 0;
+  background: none; color: rgba(255,255,255,.8); font: 600 0.95rem inherit; text-align: left; cursor: pointer; }
+.m-side-item:hover { background: rgba(255,255,255,.05); color: #fff; }
+.m-side-item.on { background: rgba(86,149,200,.16); border-left-color: #5695C8; color: #fff; }
+#menu.big .m-list { grid-column: 2; grid-row: 2; min-height: 0; padding: 1rem 1.4rem; gap: 0.55rem; overflow-y: auto; }
+#menu.big .m-row { height: auto; min-height: 3.4rem; padding: 0.7rem 1.1rem; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); cursor: pointer; }
+#menu.big .m-row .m-label { display: flex; flex-direction: column; gap: 0.15rem; white-space: normal; }
+#menu.big .m-row .m-label small { font-size: 0.78rem; font-weight: 500; color: rgba(255,255,255,.5); }
+#menu.big .m-row.hov { border-color: rgba(86,149,200,.5); }
+#menu.big .m-row.sel { background: rgba(86,149,200,.18); border-color: rgba(86,149,200,.7); color: #fff; }
+#menu.big .m-row.sel .m-right, #menu.big .m-row.sel .m-arrow, #menu.big .m-row.sel .m-label small { color: rgba(255,255,255,.75); }
+#menu.big .m-row.sep { background: none; border: 0; min-height: 0; padding: 0.9rem 0.2rem 0.1rem; cursor: default; }
+#menu.big .m-row .m-arrow.lr { opacity: 1; cursor: pointer; padding: 0 0.3rem; }
+#menu.big .m-row.danger.sel { background: rgba(231,76,60,.3); border-color: #e74c3c; }
+#menu.big .m-more { display: none; }
+#menu.big .m-progress { grid-column: 2; grid-row: 3; margin: 0 1.4rem 0.8rem; border-radius: 2px; }
+#menu.big + .m-desc, #menu.big .m-desc { display: none; }
+#menu.big .m-keys { display: none; }
+#menu.big .m-input { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28rem; z-index: 3; }

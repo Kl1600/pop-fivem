@@ -11,6 +11,9 @@ Admin = {
     godmode   = false,
     invisible = false,
     shownames = false,
+    perms     = {},
+    style     = GetResourceKvpString('pop_admin_style') or Config.MenuStyle or 'list',
+    rolesOpen = false,
 }
 
 local function send(action, data)
@@ -49,6 +52,12 @@ end
 -- La NUI ne prend le focus clavier que pendant une saisie de texte.
 function AdminRefreshFocus()
     local visible = Admin.open and not Admin.spec.active
+    -- Grand panneau ou gestion des rôles : souris et clavier dans la NUI, pas de navigation Lua.
+    if visible and (Admin.style == 'big' or Admin.rolesOpen) then
+        SetNuiFocus(true, true)
+        SetNuiFocusKeepInput(false)
+        return
+    end
     if visible and inputFocused then
         SetNuiFocus(true, false)
         SetNuiFocusKeepInput(false)
@@ -60,7 +69,7 @@ function AdminRefreshFocus()
         navThreadRunning = true
         CreateThread(function()
             local held, nextRepeat = nil, 0
-            while Admin.open and not Admin.spec.active do
+            while Admin.open and not Admin.spec.active and Admin.style ~= 'big' and not Admin.rolesOpen do
                 if inputFocused then
                     DisableAllControlActions(0)
                 else
@@ -124,8 +133,10 @@ exports('IsMenuOpen', function()
     return Admin.open == true and not Admin.minimized
 end)
 
-RegisterNetEvent('pop_admin:setAccess', function(allowed, openAfter)
+RegisterNetEvent('pop_admin:setAccess', function(allowed, openAfter, perms)
     Admin.isAdmin = allowed == true
+    Admin.perms = type(perms) == 'table' and perms or {}
+    send('perms', { perms = Admin.perms })
     if openAfter then
         if Admin.isAdmin then openMenu() else AdminNotify("Accès refusé", 'error') end
     end
@@ -155,7 +166,8 @@ openMenu = function()
         pedModels = Config.PedModels,
         quickVehicles = Config.QuickVehicles,
     })
-    send('open', { view = Admin.view })
+    send('perms', { perms = Admin.perms })
+    send('open', { view = Admin.view, style = Admin.style })
     send('selfState', {
         noclip = Admin.noclip, godmode = Admin.godmode,
         invisible = Admin.invisible, spec = Admin.spec.active,
@@ -169,6 +181,7 @@ end
 
 function AdminClose()
     Admin.open = false
+    Admin.rolesOpen = false
     Admin.minimized = false
     inputFocused = false
     send('close')
@@ -191,7 +204,7 @@ RegisterCommand('pop_admin_open', toggleMenu, false)
 RegisterKeyMapping('pop_admin_open', 'Admin : ouvrir / fermer le menu', 'keyboard', Config.OpenKey or 'F6')
 
 RegisterCommand('pop_admin_noclip', function()
-    if not Admin.isAdmin then return end
+    if not Admin.isAdmin or not Admin.perms.noclip then return end
     AdminToggleNoclip()
     if Admin.open and not Admin.minimized then
         send('selfState', {
@@ -219,6 +232,34 @@ end)
 RegisterNUICallback('close', function(_, cb)
     AdminClose(); cb({})
 end)
+
+-- Affichage du menu : 'list' (liste GTA au clavier) ou 'big' (grand panneau à la souris), gardé sur ce PC.
+RegisterNUICallback('setStyle', function(data, cb)
+    if data and (data.style == 'list' or data.style == 'big') then
+        Admin.style = data.style
+        SetResourceKvp('pop_admin_style', data.style)
+        AdminRefreshFocus()
+    end
+    cb({ style = Admin.style })
+end)
+
+-- Gestion des rôles (toujours à la souris).
+RegisterNUICallback('rolesOpen', function(data, cb)
+    Admin.rolesOpen = data and data.open == true
+    AdminRefreshFocus()
+    if Admin.rolesOpen then TriggerServerEvent('pop_admin:roles:request') end
+    cb({})
+end)
+RegisterNUICallback('rolesData', function(_, cb) TriggerServerEvent('pop_admin:roles:request') cb({}) end)
+RegisterNUICallback('rolesSave', function(data, cb) TriggerServerEvent('pop_admin:roles:save', data) cb({}) end)
+RegisterNUICallback('rolesDelete', function(data, cb) TriggerServerEvent('pop_admin:roles:delete', data and data.id) cb({}) end)
+RegisterNUICallback('rolesMembers', function(data, cb) TriggerServerEvent('pop_admin:roles:members', data and data.id) cb({}) end)
+RegisterNUICallback('rolesAssign', function(data, cb)
+    TriggerServerEvent('pop_admin:roles:assign', data and data.target, data and data.role, data and data.ident)
+    cb({})
+end)
+RegisterNetEvent('pop_admin:roles:data', function(d) send('roles', { data = d }) end)
+RegisterNetEvent('pop_admin:roles:members', function(rid, list) send('roleMembers', { id = rid, list = list }) end)
 
 RegisterNUICallback('inputFocus', function(data, cb)
     inputFocused = data.focus == true

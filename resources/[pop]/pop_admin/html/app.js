@@ -1,7 +1,7 @@
 /* pop_admin : menu liste façon GTA, piloté au clavier depuis Lua (messages "nav"). */
 const RES = 'pop_admin';
 const $ = (s) => document.querySelector(s);
-const MAX_ROWS = 10;
+let MAX_ROWS = 10;
 
 function post(name, data = {}) {
     return fetch(`https://${RES}/${name}`, {
@@ -17,7 +17,9 @@ const S = {
     players: [], items: [], jobs: [], vehicles: [], chars: [], logs: [],
     tw: { hour: 12, minute: 0, frozen: false, weather: 'EXTRASUNNY', blackout: false },
     self: {},
+    perms: {}, style: 'list', roles: null,
 };
+const can = (p) => S.perms[p] === true;
 
 const sel = {};    // index des listes ←→, par clé
 const vals = {};   // valeurs saisies, par clé
@@ -42,6 +44,7 @@ const ICONS = {
     world: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18"/><path d="M12 3a14 14 0 000 18"/>',
     chars: '<circle cx="12" cy="8" r="4"/><path d="M6 21v-2a6 6 0 0112 0v2"/><path d="M19 3l2 2-2 2"/>',
     tools: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    roles: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
 };
 const iconHtml = (name) => ICONS[name]
     ? `<span class="m-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg></span>`
@@ -68,6 +71,7 @@ const optLabel = (o) => (Array.isArray(o) ? o[0] : String(o));
 const QTY = [1, 5, 10, 25, 50, 100];
 const ACCOUNTS = [['Cash', 'money'], ['Banque', 'bank'], ['Argent sale', 'black_money']];
 const GROUPS = ['user', 'mod', 'admin', 'superadmin'];
+const STYLES = [['Liste', 'list'], ['Grand', 'big']];
 const DURATIONS = [['Permanent', 0], ['1 heure', 60], ['1 jour', 1440], ['1 semaine', 10080], ['1 mois', 43200]];
 
 const findPlayer = (id) => S.players.find(p => p.id === id);
@@ -78,15 +82,16 @@ const MENUS = {
     root: () => ({
         title: 'Administration', sub: 'Menu principal',
         items: [
-            sub('Personnel', 'self', null, { icon: 'self', right: (S.self && S.self.godmode) ? 'Godmode actif' : '', desc: 'Noclip, godmode, invisible, soins, téléportation.' }),
-            sub('Joueurs', 'players', null, { icon: 'players', right: String(S.players.length), desc: 'Joueurs connectés et actions.', onEnter: () => post('requestPlayers') }),
-            sub('Véhicules', 'vehicles', null, { icon: 'vehicles', desc: 'Apparition, réparation, véhicules persistants.' }),
-            sub('Items', 'items', null, { icon: 'items', desc: 'Donner un item à soi ou à un joueur.', onEnter: () => post('requestItems') }),
-            sub('Jobs', 'jobs', null, { icon: 'jobs', desc: 'Jobs, grades et argent des sociétés.', onEnter: () => post('requestJobs') }),
-            sub('Monde', 'world', null, { icon: 'world', right: S.tw ? `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}` : '', desc: 'Heure, météo et blackout.' }),
-            sub('Personnages', 'chars', null, { icon: 'chars', desc: 'Apparences staff, positions et modèles.', onEnter: () => post('charRequest') }),
-            sub('Outils', 'tools', null, { icon: 'tools', desc: 'Éditeurs et logs de déconnexion.' }),
-        ],
+            can('self') && sub('Personnel', 'self', null, { icon: 'self', right: (S.self && S.self.godmode) ? 'Godmode actif' : '', desc: 'Noclip, godmode, invisible, soins, téléportation.' }),
+            can('players.view') && sub('Joueurs', 'players', null, { icon: 'players', right: String(S.players.length), desc: 'Joueurs connectés et actions.', onEnter: () => post('requestPlayers') }),
+            can('vehicles') && sub('Véhicules', 'vehicles', null, { icon: 'vehicles', desc: 'Apparition, réparation, véhicules persistants.' }),
+            can('players.items') && sub('Items', 'items', null, { icon: 'items', desc: 'Donner un item à soi ou à un joueur.', onEnter: () => post('requestItems') }),
+            can('jobs.manage') && sub('Jobs', 'jobs', null, { icon: 'jobs', desc: 'Jobs, grades et argent des sociétés.', onEnter: () => post('requestJobs') }),
+            can('world') && sub('Monde', 'world', null, { icon: 'world', right: S.tw ? `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}` : '', desc: 'Heure, météo et blackout.' }),
+            can('chars') && sub('Personnages', 'chars', null, { icon: 'chars', desc: 'Apparences staff, positions et modèles.', onEnter: () => post('charRequest') }),
+            can('roles.view') && btn('Gestion des rôles', () => openRoles(), { icon: 'roles', right: '›', desc: 'Hiérarchie du staff, permissions de chaque rôle et membres.' }),
+            sub('Outils', 'tools', null, { icon: 'tools', desc: 'Affichage du menu, éditeurs et logs de déconnexion.' }),
+        ].filter(Boolean),
     }),
 
     self: () => {
@@ -146,8 +151,18 @@ const MENUS = {
                     action: () => post('playerAction', { action: 'setgroup', target: p.id, group: listValue(`grp_${p.id}`, GROUPS, Math.max(0, GROUPS.indexOf(p.group || 'user'))) }),
                 }),
                 sub('Donner un item', 'items', { target: p.id, name: p.name }, { onEnter: () => post('requestItems') }),
-            ],
+                can('roles.assign') && sub('Rôle staff', 'prole', { id: p.id, name: p.name }, { onEnter: () => post('rolesData') }),
+            ].filter(Boolean),
         };
+    },
+
+    prole: (a) => {
+        const roles = (S.roles && S.roles.roles) || [];
+        const items = [btn('Aucun rôle (retirer)', () => post('rolesAssign', { target: a.id, role: 0 }), { confirm: true, danger: true })];
+        roles.forEach(r => items.push(btn(r.label, () => post('rolesAssign', { target: a.id, role: r.id }), {
+            right: `niv. ${r.level}`, disabled: !r.editable, desc: r.editable ? `${r.count} permission(s)` : 'Rôle au-dessus de votre niveau.',
+        })));
+        return { title: 'Rôle staff', sub: a.name, items };
     },
 
     ban: (a) => ({
@@ -383,9 +398,14 @@ const MENUS = {
     tools: () => ({
         title: 'Outils', sub: 'Éditeurs',
         items: [
-            btn('Éditeur de zones (MapZones)', () => post('openMapZones')),
-            btn('Éditeur de portes', () => post('openDoorbuilder')),
-            sub('Logs de déconnexion', 'logs', null, { onEnter: () => post('requestLogs') }),
+            list('Affichage du menu', 'style', STYLES, {
+                def: S.style === 'big' ? 1 : 0,
+                desc: 'Liste : en haut à droite, au clavier. Grand : panneau au centre, à la souris. ←→ puis [ENTRÉE].',
+                action: () => setStyle(listValue('style', STYLES, S.style === 'big' ? 1 : 0)),
+            }),
+            can('tools') && btn('Éditeur de zones (MapZones)', () => post('openMapZones')),
+            can('tools') && btn('Éditeur de portes', () => post('openDoorbuilder')),
+            can('logs') && sub('Logs de déconnexion', 'logs', null, { onEnter: () => post('requestLogs') }),
         ],
     }),
 
@@ -401,6 +421,59 @@ const MENUS = {
         return { title: 'Logs', sub: 'Déconnexions', items };
     },
 };
+
+/* ============== GRAND PANNEAU (souris) ============== */
+function renderSide() {
+    const rootItems = MENUS.root().items;
+    const active = stack[1] ? stack[1].id : null;
+    $('#m-side').innerHTML = rootItems.map((it, i) =>
+        `<button type="button" class="m-side-item${it.to && it.to === active ? ' on' : ''}" data-r="${i}">${iconHtml(it.icon)}<span>${esc(it.label)}</span></button>`).join('');
+}
+function setStyle(style) {
+    S.style = style === 'big' ? 'big' : 'list';
+    MAX_ROWS = S.style === 'big' ? 9 : 10;
+    $('#menu').classList.toggle('big', S.style === 'big');
+    post('setStyle', { style: S.style });
+    render();
+}
+$('#m-side').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-r]');
+    if (!b) return;
+    const it = MENUS.root().items[Number(b.dataset.r)];
+    if (!it) return;
+    stack = [{ id: 'root', index: Number(b.dataset.r) }];
+    confirmKey = null;
+    if (it.type === 'sub') { if (it.onEnter) it.onEnter(); push(it.to, it.args); } else { activate(it, stack[0]); render(); }
+});
+$('#m-list').addEventListener('click', (e) => {
+    if (S.style !== 'big') return;
+    const row = e.target.closest('[data-i]');
+    const c = current(); const m = build();
+    if (!row || !c || !m) return;
+    const i = Number(row.dataset.i), it = m.items[i];
+    if (!selectable(it)) return;
+    if (c.index !== i) confirmKey = null;
+    c.index = i;
+    if (it.type === 'list') {
+        // Clic sur la flèche gauche ou droite d'une liste
+        const lr = e.target.closest('.lr');
+        if (lr) { nav(lr.textContent === '‹' ? 'left' : 'right'); return; }
+    }
+    activate(it, c);
+});
+$('#m-list').addEventListener('mouseover', (e) => {
+    if (S.style !== 'big') return;
+    const row = e.target.closest('[data-i]');
+    if (!row) return;
+    document.querySelectorAll('#m-list .m-row').forEach(r => r.classList.toggle('hov', r === row));
+});
+$('#m-back').addEventListener('click', () => back());
+$('#m-close').addEventListener('click', () => post('close'));
+document.addEventListener('keydown', (e) => {
+    if (!S.open || S.style !== 'big' || input || rolesOn()) return;
+    const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter', Backspace: 'back', Escape: 'back' };
+    if (map[e.key]) { e.preventDefault(); nav(map[e.key]); }
+});
 
 /* ============== MOTEUR DU MENU ============== */
 function current() { return stack[stack.length - 1]; }
@@ -476,9 +549,10 @@ function render() {
         if (isSel) cls.push('sel');
         if (it.disabled) cls.push('disabled');
         if (it.danger) cls.push('danger');
-        rows.push(`<div class="${cls.join(' ')}">${it.type === 'sep' ? '' : iconHtml(it.icon)}<span class="m-label">${esc(it.label)}</span><span class="m-right">${it.type === 'sep' ? '' : rightHtml(it, isSel)}</span></div>`);
+        rows.push(`<div class="${cls.join(' ')}" data-i="${i}">${it.type === 'sep' ? '' : iconHtml(it.icon)}<span class="m-label">${esc(it.label)}${S.style === 'big' && it.desc && it.type !== 'sep' ? `<small>${esc(it.desc)}</small>` : ''}</span><span class="m-right">${it.type === 'sep' ? '' : rightHtml(it, isSel)}</span></div>`);
     }
     $('#m-list').innerHTML = rows.join('');
+    if (S.style === 'big') renderSide();
     $('#m-more').classList.toggle('hidden', n <= MAX_ROWS);
 
     const it = m.items[c.index];
@@ -637,8 +711,16 @@ window.addEventListener('message', (ev) => {
             };
             $('#sp-hint').innerHTML = `Visez un joueur · <b>[${esc(S.cfg.keys.spec || 'F')}]</b> Options · <b>[${esc(S.cfg.keys.open || 'F6')}]</b> Quitter`;
             break;
-        case 'open': showMenu(m.reset === true); break;
-        case 'close': hideMenu(false); $('#spec').classList.add('hidden'); break;
+        case 'open':
+            S.style = m.style === 'big' ? 'big' : 'list';
+            MAX_ROWS = S.style === 'big' ? 9 : 10;
+            $('#menu').classList.toggle('big', S.style === 'big');
+            showMenu(m.reset === true);
+            break;
+        case 'perms': S.perms = m.perms || {}; render(); break;
+        case 'roles': S.roles = m.data || null; render(); if (window.RolesUI) window.RolesUI.data(S.roles); break;
+        case 'roleMembers': if (window.RolesUI) window.RolesUI.members(m.id, m.list || []); break;
+        case 'close': hideMenu(false); $('#spec').classList.add('hidden'); if (window.RolesUI) window.RolesUI.hide(); break;
         case 'nav': nav(m.key); break;
         case 'players': S.players = m.list || []; render(); break;
         case 'items': S.items = m.list || []; render(); break;
@@ -676,3 +758,9 @@ window.addEventListener('message', (ev) => {
         case 'copyText': copyText(m.text); break;
     }
 });
+
+/* ============== GESTION DES RÔLES (html/roles.js) ============== */
+function rolesOn() { return !!(window.RolesUI && window.RolesUI.isOpen()); }
+function openRoles() { if (window.RolesUI) window.RolesUI.show(); }
+window.AdminPost = post;
+window.AdminPlayers = () => S.players;

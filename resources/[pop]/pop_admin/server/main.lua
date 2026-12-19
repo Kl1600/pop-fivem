@@ -4,31 +4,17 @@ local resName = GetCurrentResourceName()
 -- =====================================================================
 --  PERMISSIONS
 -- =====================================================================
--- Table de recherche construite une seule fois (au lieu de chaque appel)
-local adminLookup = {}
-for _, id in ipairs(type(Config.AdminIdentifiers) == 'table' and Config.AdminIdentifiers or {}) do
-    adminLookup[string.lower(tostring(id))] = true
-end
-
-local function isIdentifierListed(src)
-    local lookup = adminLookup
-    if next(lookup) == nil then return false end
-    for _, id in ipairs(GetPlayerIdentifiers(src) or {}) do
-        if lookup[string.lower(id)] then return true end
-    end
-    return false
-end
+-- Accès et permissions : server/roles.lua (rôles du staff, niveaux, permissions).
+local function isIdentifierListed(src) return Roles.IsFull(src) end
 
 local function IsAdmin(src)
-    if src == 0 then return true end
-    if isIdentifierListed(src) then return true end
-    for _, ace in ipairs(Config.AcePermissions or {}) do
-        if IsPlayerAceAllowed(src, ace) then return true end
-    end
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if xPlayer and Config.AdminGroups[xPlayer.getGroup()] then
-        return true
-    end
+    return Roles.Has(src, 'menu')
+end
+
+-- Vérifie une permission ; prévient l'admin si elle manque.
+local function Need(src, perm)
+    if Roles.Has(src, perm) then return true end
+    if Roles.Has(src, 'menu') then TriggerClientEvent('pop_admin:notify', src, 'Permission manquante', 'error') end
     return false
 end
 
@@ -138,13 +124,13 @@ end
 
 RegisterNetEvent('pop_admin:chars:request', function()
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'chars') then return end
     sendStaffChars(src)
 end)
 
 RegisterNetEvent('pop_admin:chars:save', function(payload)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'chars') then return end
     if type(payload) ~= 'table' or type(payload.skin) ~= 'table' then return end
     local id = getMainIdentifier(src)
     if not id then notify(src, 'Identifiant introuvable', 'error'); return end
@@ -175,7 +161,7 @@ end)
 
 RegisterNetEvent('pop_admin:chars:delete', function(charId)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'chars') then return end
     local id = getMainIdentifier(src)
     if not id or not staffChars[id] then return end
     charId = tonumber(charId)
@@ -193,7 +179,7 @@ end)
 
 RegisterNetEvent('pop_admin:chars:load', function(charId)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'chars') then return end
     local id = getMainIdentifier(src)
     if not id or not staffChars[id] then return end
     charId = tonumber(charId)
@@ -296,13 +282,13 @@ end)
 
 RegisterNetEvent('pop_admin:logs:request', function()
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'logs') then return end
     TriggerClientEvent('pop_admin:logs:receive', src, discoLogs)
 end)
 
 RegisterNetEvent('pop_admin:logs:clear', function()
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'logs') then return end
     discoLogs = {}
     saveLogs()
     notify(src, 'Logs de déconnexion vidés', 'success')
@@ -314,7 +300,7 @@ end)
 -- =====================================================================
 RegisterNetEvent('pop_admin:requestAccess', function(openAfter)
     local src = source
-    TriggerClientEvent('pop_admin:setAccess', src, IsAdmin(src), openAfter == true)
+    TriggerClientEvent('pop_admin:setAccess', src, IsAdmin(src), openAfter == true, Roles.PermList(src))
 end)
 
 -- Changement de groupe (menu admin, /setgroup ESX, txAdmin...) : on met à jour
@@ -323,7 +309,7 @@ AddEventHandler('esx:setGroup', function(playerId)
     playerId = tonumber(playerId)
     if playerId then
         SetTimeout(200, function()
-            TriggerClientEvent('pop_admin:setAccess', playerId, IsAdmin(playerId), false)
+            TriggerClientEvent('pop_admin:setAccess', playerId, IsAdmin(playerId), false, Roles.PermList(playerId))
         end)
     end
 end)
@@ -333,7 +319,7 @@ end)
 -- =====================================================================
 RegisterNetEvent('pop_admin:requestPlayers', function()
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'players.view') then return end
     local list = {}
     local xPlayers = ESX.GetExtendedPlayers()
     for i = 1, #xPlayers do
@@ -368,9 +354,13 @@ end
 
 RegisterNetEvent('pop_admin:playerAction', function(data)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'menu') then return end
     if type(data) ~= 'table' then return end
     local action = data.action
+    local ACTION_PERM = { ['goto'] = 'players.teleport', bring = 'players.teleport', freeze = 'players.freeze', unfreeze = 'players.freeze',
+        heal = 'players.heal', revive = 'players.heal', kill = 'players.kill', kick = 'players.kick', ban = 'players.ban',
+        money = 'players.money', setjob = 'players.job', setgroup = 'roles.assign', info = 'players.info', giveitem = 'players.items' }
+    if not Need(src, ACTION_PERM[action] or 'roles.manage') then return end
     local xAdmin = ESX.GetPlayerFromId(src)
     local xTarget = getTarget(data)
 
@@ -502,7 +492,7 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         -- Enregistré tout de suite en base : ESX ne sauvegarde qu'à la déconnexion
         -- ou toutes les 10 min, donc un restart juste après faisait perdre le groupe.
         MySQL.update('UPDATE `users` SET `group` = ? WHERE `identifier` = ?', { group, xTarget.identifier })
-        TriggerClientEvent('pop_admin:setAccess', xTarget.source, IsAdmin(xTarget.source), false)
+        TriggerClientEvent('pop_admin:setAccess', xTarget.source, IsAdmin(xTarget.source), false, Roles.PermList(xTarget.source))
         notify(src, ('%s → groupe %s'):format(xTarget.getName(), group), 'success')
         staffLog(src, ('a mis %s dans le groupe %s'):format(xTarget.getName(), group))
 
@@ -549,7 +539,7 @@ end)
 -- =====================================================================
 RegisterNetEvent('pop_admin:giveSelf', function(item, qty)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'players.items') then return end
     item = tostring(item or '')
     qty = math.floor(tonumber(qty) or 1)
     if item == '' or qty < 1 or qty > 1000 then return end
@@ -585,7 +575,7 @@ end)
 
 RegisterNetEvent('pop_admin:setTime', function(hour, minute, frozen)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'world') then return end
     timeWeather.hour = math.floor(tonumber(hour) or 12) % 24
     timeWeather.minute = math.floor(tonumber(minute) or 0) % 60
     if frozen ~= nil then timeWeather.frozen = frozen == true end
@@ -597,7 +587,7 @@ end)
 
 RegisterNetEvent('pop_admin:freezeTime', function(frozen)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'world') then return end
     timeWeather.frozen = frozen == true
     broadcastTimeWeather()
     notify(src, timeWeather.frozen and 'Temps figé' or 'Temps réel', 'success')
@@ -605,7 +595,7 @@ end)
 
 RegisterNetEvent('pop_admin:setWeather', function(weather)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'world') then return end
     weather = tostring(weather or ''):upper()
     local valid = false
     for _, w in ipairs(Config.Weathers) do if w == weather then valid = true break end end
@@ -618,7 +608,7 @@ end)
 
 RegisterNetEvent('pop_admin:setBlackout', function(state)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'world') then return end
     timeWeather.blackout = state == true
     broadcastTimeWeather()
     notify(src, timeWeather.blackout and 'Blackout activé' or 'Blackout désactivé', 'success')
@@ -655,7 +645,7 @@ end)
 -- =====================================================================
 RegisterNetEvent('pop_admin:requestVehicles', function()
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'vehicles') then return end
     MySQL.query('SELECT plate, owner_id, vehicle_data, last_seen FROM persistent_vehicles', {}, function(rows)
         local list = {}
         if type(rows) == 'table' then
@@ -679,7 +669,7 @@ end)
 
 RegisterNetEvent('pop_admin:deleteVehicle', function(plate)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'vehicles') then return end
     plate = string.upper(string.gsub(tostring(plate or ''), '%s+', ''))
     if plate == '' then return end
     MySQL.update('DELETE FROM persistent_vehicles WHERE plate = ?', { plate }, function()
@@ -696,7 +686,7 @@ local VEHICLE_FIX = { repair = 'réparé', clean = 'nettoyé', flip = 'remis sur
 
 RegisterNetEvent('pop_admin:vehicleAction', function(action, netId)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'vehicles') then return end
     netId = tonumber(netId)
     if not netId then return end
     local veh = NetworkGetEntityFromNetworkId(netId)
@@ -758,7 +748,7 @@ end
 
 RegisterNetEvent('pop_admin:requestJobs', function()
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'menu') then return end
     sendJobs(src)
 end)
 
@@ -769,7 +759,7 @@ end
 
 RegisterNetEvent('pop_admin:jobSetSelf', function(jobName, grade)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'jobs.manage') then return end
     grade = tonumber(grade) or 0
     if not ESX.DoesJobExist(jobName, grade) then
         notify(src, 'Job/grade invalide', 'error'); return
@@ -783,7 +773,7 @@ end)
 
 RegisterNetEvent('pop_admin:jobCreate', function(name, label)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'jobs.manage') then return end
     if type(name) ~= 'string' or name == '' or type(label) ~= 'string' or label == '' then return end
     name = name:gsub('%s+', ''):lower()
     MySQL.update('INSERT IGNORE INTO jobs (name, label) VALUES (?, ?)', { name, label }, function()
@@ -806,7 +796,7 @@ end)
 
 RegisterNetEvent('pop_admin:jobAddGrade', function(jobName, level, gname, glabel, salary)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'jobs.manage') then return end
     if type(jobName) ~= 'string' or jobName == '' then return end
     level = tonumber(level) or 0
     salary = tonumber(salary) or 0
@@ -829,7 +819,7 @@ end)
 
 RegisterNetEvent('pop_admin:jobSociety', function(jobName, amount)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'jobs.manage') then return end
     if type(jobName) ~= 'string' or jobName == '' then return end
     amount = tonumber(amount) or 0
     if amount <= 0 then return end
@@ -847,7 +837,7 @@ end)
 
 RegisterNetEvent('pop_admin:jobDelete', function(jobName)
     local src = source
-    if not IsAdmin(src) then return end
+    if not Need(src, 'jobs.manage') then return end
     if type(jobName) ~= 'string' or jobName == '' then return end
     jobName = jobName:lower()
     if jobName == 'unemployed' then
