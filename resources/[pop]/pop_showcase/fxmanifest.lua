@@ -14,17 +14,13 @@ ui_page 'web/index.html'
 
 files {
     'web/index.html',
-    'web/style.css',
-    'web/fonts.css',
-    'web/app.js',
-    'web/demo.js',
+    'web/*.css',
+    'web/*.js',
     'web/thumbs/*.jpg',
     'web/fonts/*.woff2',
-    'web/concepts/_shared/*.js',
-    'web/concepts/_shared/*.css',
-    'web/concepts/*/index.html',
-    'web/concepts/*/style.css',
-    'web/concepts/*/app.js',
+    'web/concepts/**/*.html',
+    'web/concepts/**/*.css',
+    'web/concepts/**/*.js',
 }
 
 version '1.0.0'
