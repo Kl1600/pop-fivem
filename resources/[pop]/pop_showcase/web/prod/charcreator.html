@@ -12,8 +12,9 @@
 -->
 <script>
   (function () {
-    var inGame = location.protocol === 'https:' && location.host.indexOf('cfx-nui-') === 0;
-    var base = inGame ? 'https://cfx-nui-pop_charcreator/html/' : '../../../pop_charcreator/html/';
+    // Hors jeu (aperçu local) seulement sur localhost ; partout ailleurs, adresse NUI de la ressource.
+    var dev = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:';
+    var base = dev ? '../../../pop_charcreator/html/' : 'https://cfx-nui-pop_charcreator/html/';
     window.CC_BASE = new URL(base, location.href).href;
     window.GetParentResourceName = function () { return 'pop_charcreator'; };
     var NOTE = {
@@ -23,7 +24,7 @@
     };
     var realFetch = window.fetch.bind(window);
     window.fetch = function (url, opts) {
-      var m = /^https:\/\/pop_charcreator\/(\w+)/.exec(String(url));
+      var m = /^https:\/\/[\w-]+\/(\w+)$/.exec(String(url));
       if (!m) return realFetch(url, opts);
       var name = m[1];
       if (name === 'rotate') {
@@ -228,6 +229,9 @@
     window.addEventListener('resize', rsp); rsp();
   })();
 </script>
-<script>document.write('<script src="' + CC_BASE + 'script.js"><\/script>');</script>
+<script>
+  window.ccFail = function () { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;top:40%;width:100%;text-align:center;color:#fff;font:600 18px sans-serif">Créateur introuvable : ' + CC_BASE + 'script.js</p>'); };
+  document.write('<script src="' + CC_BASE + 'script.js" onerror="ccFail()"><\/script>');
+</script>
 </body>
 </html>
