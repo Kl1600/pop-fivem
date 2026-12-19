@@ -15,7 +15,16 @@
     // Hors jeu (aperçu local) seulement sur localhost ; partout ailleurs, adresse NUI de la ressource.
     var dev = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:';
     var base = dev ? '../../../pop_charcreator/html/' : 'https://cfx-nui-pop_charcreator/html/';
+    window.CC_DEV = dev;
     window.CC_BASE = new URL(base, location.href).href;
+    // Messages reçus avant que script.js soit prêt : gardés puis rejoués.
+    var queue = [];
+    window.__ccQueue = queue;
+    window.addEventListener('message', function q(e) {
+      if (window.__ccReady) return window.removeEventListener('message', q);
+      queue.push(e.data);
+    });
+    window.__ccFetch = window.fetch.bind(window);
     window.GetParentResourceName = function () { return 'pop_charcreator'; };
     var NOTE = {
       finish: 'Démo : le personnage n’est pas enregistré',
@@ -54,7 +63,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-<script>document.write('<link rel="stylesheet" href="' + CC_BASE + 'style.css">');</script>
+
 </head>
 <body>
     <div id="app" style="display: none;">
@@ -230,8 +239,31 @@
   })();
 </script>
 <script>
-  window.ccFail = function () { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;top:40%;width:100%;text-align:center;color:#fff;font:600 18px sans-serif">Créateur introuvable : ' + CC_BASE + 'script.js</p>'); };
-  document.write('<script src="' + CC_BASE + 'script.js" onerror="ccFail()"><\/script>');
+  // Style et code du VRAI créateur : lus dans pop_charcreator par le client (même origine, aucune adresse externe).
+  (function () {
+    function fail(why) {
+      document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;top:40%;width:100%;text-align:center;color:#fff;font:600 18px sans-serif;z-index:9999">Créateur indisponible : ' + why + '</p>');
+    }
+    var get = CC_DEV
+      ? Promise.all([
+          __ccFetch(CC_BASE + 'style.css').then(function (r) { return r.text(); }),
+          __ccFetch(CC_BASE + 'script.js').then(function (r) { return r.text(); })
+        ]).then(function (a) { return { css: a[0], js: a[1] }; })
+      : __ccFetch('https://pop_showcase/ccAssets', { method: 'POST', body: '{}' }).then(function (r) { return r.json(); });
+    get.then(function (a) {
+      if (!a || !a.js) return fail('pop_charcreator n’est pas démarré');
+      var st = document.createElement('style'); st.textContent = a.css || ''; document.head.appendChild(st);
+      var sc = document.createElement('script'); sc.textContent = a.js; document.body.appendChild(sc);
+      window.__ccReady = true;
+      __ccQueue.forEach(function (d) { window.dispatchEvent(new MessageEvent('message', { data: d })); });
+      // Si la liste n'a rien envoyé (ancienne version en cache), on ouvre quand même.
+      setTimeout(function () {
+        if (document.getElementById('app').style.display === 'none') {
+          window.dispatchEvent(new MessageEvent('message', { data: { action: 'openCreator', mode80s: false, enableHeight: true } }));
+        }
+      }, 1500);
+    }).catch(function (e) { fail(String(e && e.message || e)); });
+  })();
 </script>
 </body>
 </html>

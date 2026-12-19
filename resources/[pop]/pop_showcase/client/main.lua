@@ -167,6 +167,15 @@ RegisterNUICallback('pedHeading', function(data, cb)
     cb('ok')
 end)
 
+-- Démo du créateur : style et code du vrai pop_charcreator, lus ici (aucune donnée du joueur)
+RegisterNUICallback('ccAssets', function(_, cb)
+    if GetResourceState('pop_charcreator') ~= 'started' then return cb({}) end
+    cb({
+        css = LoadResourceFile('pop_charcreator', 'html/style.css'),
+        js = LoadResourceFile('pop_charcreator', 'html/script.js'),
+    })
+end)
+
 RegisterNUICallback('storeVehicle', function(_, cb)
     storeVehicle()
     cb('ok')
