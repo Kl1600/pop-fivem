@@ -13,7 +13,7 @@ Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
 Config.Notify    = 'auto' -- 'framework' | 'ox_lib' | 'pop' | 'native'
 
 -- Couleur d'accent du kit d'interface (web/kit). Les scripts existants gardent leurs couleurs d'origine.
-Config.AccentColor = '#5d90ec'
+Config.AccentColor = '#5695C8'
 
 -- Avec pop_inventory, l'argent liquide est cet objet (Bridge.GetMoney/AddMoney/RemoveMoney 'cash').
 Config.CashItem = 'cash'
