@@ -60,7 +60,7 @@
     call('home').then(function (d) {
       clear();
       if (d.err) return view.appendChild(el('p', { class: 'empty', text: ERR[d.err] || ERR.serveur }));
-      document.getElementById('me').textContent = d.me || '';
+      if (d.me) { document.getElementById('me').textContent = d.me; document.querySelector('.profile .av').textContent = initials(d.me); }
       view.appendChild(el('h2', { text: 'Accueil' }));
       view.appendChild(el('div', { class: 'tiles' }, [
         el('div', { class: 'tile' }, [el('b', { text: String(d.agents) }), el('span', { text: 'Agents en ligne' })]),
@@ -102,7 +102,8 @@
       clear();
       if (d.err) return view.appendChild(el('p', { class: 'empty', text: ERR[d.err] || ERR.serveur }));
       view.appendChild(el('button', { class: 'back', type: 'button', text: '‹ Citoyens', on: { click: function () { setTab('citizens'); } } }));
-      view.appendChild(el('div', { class: 'head' }, [el('span', { class: 'avatar', text: initials(d.name) }), el('h2', { text: d.name, style: 'margin:0' })]));
+      view.appendChild(el('div', { class: 'head' }, [el('span', { class: 'avatar', text: initials(d.name) }), el('h2', { text: d.name })]));
+      view.appendChild(el('h3', { text: 'Identité' }));
       view.appendChild(el('div', { class: 'kv' }, [
         el('div', {}, [el('small', { text: 'Naissance' }), el('b', { text: d.dob || '—' })]),
         el('div', {}, [el('small', { text: 'Sexe' }), el('b', { text: d.sex === 'f' ? 'Femme' : d.sex === 'm' ? 'Homme' : '—' })]),
@@ -138,6 +139,7 @@
       });
       view.appendChild(el('h3', { text: 'Ajouter au casier' }));
       view.appendChild(el('div', { class: 'form' }, [checks, el('div', { class: 'formrow' }, [el('span', { text: 'Peine (min)' }), sentence, note, add])]));
+      view.appendChild(el('p', { class: 'foot', text: 'Peine maximale : ' + (penal.maxSentence || 120) + ' minutes. L’ajout est signé à votre nom.' }));
 
       view.appendChild(el('h3', { text: 'Amendes' }));
       view.appendChild(list((d.fines || []).map(function (f) {
@@ -189,10 +191,10 @@
     call('fines', { unpaid: !!unpaid }).then(function (d) {
       clear();
       view.appendChild(el('h2', { text: 'Amendes' }));
-      view.appendChild(el('div', { class: 'search' }, [
-        el('button', { class: 'btn' + (unpaid ? ' ghost' : ''), type: 'button', text: 'Toutes', on: { click: function () { fines(false); } } }),
-        el('button', { class: 'btn' + (unpaid ? '' : ' ghost'), type: 'button', text: 'Impayées', on: { click: function () { fines(true); } } }),
-      ]));
+      view.appendChild(el('div', { class: 'center' }, [el('div', { class: 'seg', role: 'tablist' }, [
+        el('button', { class: unpaid ? '' : 'on', type: 'button', role: 'tab', text: 'Toutes', on: { click: function () { fines(false); } } }),
+        el('button', { class: unpaid ? 'on' : '', type: 'button', role: 'tab', text: 'Impayées', on: { click: function () { fines(true); } } }),
+      ])]));
       view.appendChild(list((d.list || []).map(function (f) {
         return row(f.name + ' · ' + money(f.amount), (f.offenses || []).join(', ') + ' · ' + f.date + ' · agent ' + (f.officer || ''),
           el('span', { class: 'pill ' + (f.paid ? 'ok' : 'bad'), text: f.paid ? 'Payée' : 'Impayée' }), function () { citizen(f.ref); });
