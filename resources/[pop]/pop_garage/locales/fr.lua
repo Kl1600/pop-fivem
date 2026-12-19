@@ -1,0 +1,46 @@
+-- Français
+Locales['fr'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Annuler',
+    confirm            = 'Confirmer',
+    close              = 'Fermer',
+    interact           = 'Interagir',
+    progress_cancelled = 'Action annulée',
+    no_permission      = "Vous n'avez pas la permission",
+    wrong_job          = "Vous n'avez pas le métier requis",
+    too_far            = 'Vous êtes trop loin',
+    not_enough_money   = "Pas assez d'argent",
+    missing_item       = 'Il vous faut : %s',
+    inventory_full     = 'Votre inventaire est plein',
+    cooldown           = 'Patientez encore %s s',
+    busy               = 'Vous êtes déjà occupé',
+    error              = 'Une erreur est survenue',
+
+    -- Textes propres au script :
+
+    -- POP Garage
+    open_garage = 'Ouvrir le garage',
+    store_hint = 'Ranger le véhicule',
+    not_owner = "Ce véhicule n'est pas à vous",
+    stored = 'Véhicule rangé',
+    taken = 'Véhicule sorti : %s',
+    no_spot = 'Aucune place libre, patientez',
+    not_stored = 'Ce véhicule est déjà sorti',
+    fee_paid = 'Véhicule récupéré (%s $)',
+    garage_far = 'Rapprochez-vous du garage',
+    ui_title = 'Garage',
+    ui_sub = 'Choisis le véhicule à sortir ou range celui que tu conduis.',
+    ui_mine = 'Mes véhicules',
+    ui_none = 'Aucun véhicule.',
+    ui_in = 'Au garage',
+    ui_out = 'Sorti',
+    ui_lost = 'Introuvable',
+    ui_impound = 'Fourrière',
+    ui_take = 'Sortir le véhicule',
+    ui_return = 'Récupérer (%s $)',
+    ui_fuel = 'Essence',
+    ui_engine = 'Moteur',
+    ui_body = 'Carrosserie',
+    ui_plate = 'Plaque',
+    ui_close = 'Fermer',
+}

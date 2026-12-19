@@ -1,0 +1,46 @@
+-- English (default and fallback)
+Locales['en'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Cancel',
+    confirm            = 'Confirm',
+    close              = 'Close',
+    interact           = 'Interact',
+    progress_cancelled = 'Action cancelled',
+    no_permission      = "You don't have permission",
+    wrong_job          = "You don't have the required job",
+    too_far            = 'You are too far away',
+    not_enough_money   = 'Not enough money',
+    missing_item       = 'You need: %s',
+    inventory_full     = 'Your inventory is full',
+    cooldown           = 'Please wait %ss',
+    busy               = 'You are already busy',
+    error              = 'Something went wrong',
+
+    -- Textes propres au script :
+
+    -- POP Garage
+    open_garage = 'Open garage',
+    store_hint = 'Store vehicle',
+    not_owner = "This vehicle isn't yours",
+    stored = 'Vehicle stored',
+    taken = 'Vehicle taken out: %s',
+    no_spot = 'No free spot, please wait',
+    not_stored = 'This vehicle is already out',
+    fee_paid = 'Vehicle recovered ($%s)',
+    garage_far = 'Move closer to the garage',
+    ui_title = 'Garage',
+    ui_sub = 'Pick the vehicle to take out or store the one you are driving.',
+    ui_mine = 'My vehicles',
+    ui_none = 'No vehicles.',
+    ui_in = 'In garage',
+    ui_out = 'Out',
+    ui_lost = 'Missing',
+    ui_impound = 'Impound',
+    ui_take = 'Take out',
+    ui_return = 'Recover ($%s)',
+    ui_fuel = 'Fuel',
+    ui_engine = 'Engine',
+    ui_body = 'Body',
+    ui_plate = 'Plate',
+    ui_close = 'Close',
+}

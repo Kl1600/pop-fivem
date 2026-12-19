@@ -1,0 +1,46 @@
+-- Deutsch
+Locales['de'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Abbrechen',
+    confirm            = 'Bestätigen',
+    close              = 'Schließen',
+    interact           = 'Interagieren',
+    progress_cancelled = 'Aktion abgebrochen',
+    no_permission      = 'Dazu hast du keine Berechtigung',
+    wrong_job          = 'Du hast nicht den erforderlichen Job',
+    too_far            = 'Du bist zu weit entfernt',
+    not_enough_money   = 'Nicht genug Geld',
+    missing_item       = 'Du brauchst: %s',
+    inventory_full     = 'Dein Inventar ist voll',
+    cooldown           = 'Bitte warte noch %s s',
+    busy               = 'Du bist bereits beschäftigt',
+    error              = 'Etwas ist schiefgelaufen',
+
+    -- Textes propres au script :
+
+    -- POP Garage
+    open_garage = 'Garage öffnen',
+    store_hint = 'Fahrzeug einparken',
+    not_owner = 'Dieses Fahrzeug gehört dir nicht',
+    stored = 'Fahrzeug eingeparkt',
+    taken = 'Fahrzeug ausgeparkt: %s',
+    no_spot = 'Kein freier Platz, bitte warten',
+    not_stored = 'Dieses Fahrzeug ist bereits draußen',
+    fee_paid = 'Fahrzeug zurückgeholt (%s $)',
+    garage_far = 'Geh näher an die Garage',
+    ui_title = 'Garage',
+    ui_sub = 'Wähle das Fahrzeug zum Ausparken oder parke dein aktuelles ein.',
+    ui_mine = 'Meine Fahrzeuge',
+    ui_none = 'Keine Fahrzeuge.',
+    ui_in = 'In der Garage',
+    ui_out = 'Draußen',
+    ui_lost = 'Verschollen',
+    ui_impound = 'Verwahrstelle',
+    ui_take = 'Ausparken',
+    ui_return = 'Zurückholen (%s $)',
+    ui_fuel = 'Benzin',
+    ui_engine = 'Motor',
+    ui_body = 'Karosserie',
+    ui_plate = 'Kennzeichen',
+    ui_close = 'Schließen',
+}

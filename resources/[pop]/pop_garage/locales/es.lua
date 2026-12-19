@@ -1,0 +1,46 @@
+-- Español
+Locales['es'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Cancelar',
+    confirm            = 'Confirmar',
+    close              = 'Cerrar',
+    interact           = 'Interactuar',
+    progress_cancelled = 'Acción cancelada',
+    no_permission      = 'No tienes permiso',
+    wrong_job          = 'No tienes el trabajo necesario',
+    too_far            = 'Estás demasiado lejos',
+    not_enough_money   = 'No tienes suficiente dinero',
+    missing_item       = 'Necesitas: %s',
+    inventory_full     = 'Tu inventario está lleno',
+    cooldown           = 'Espera %s s',
+    busy               = 'Ya estás ocupado',
+    error              = 'Algo salió mal',
+
+    -- Textes propres au script :
+
+    -- POP Garage
+    open_garage = 'Abrir el garaje',
+    store_hint = 'Guardar el vehículo',
+    not_owner = 'Este vehículo no es tuyo',
+    stored = 'Vehículo guardado',
+    taken = 'Vehículo sacado: %s',
+    no_spot = 'No hay sitio libre, espera',
+    not_stored = 'Este vehículo ya está fuera',
+    fee_paid = 'Vehículo recuperado (%s $)',
+    garage_far = 'Acércate al garaje',
+    ui_title = 'Garaje',
+    ui_sub = 'Elige el vehículo que quieres sacar o guarda el que conduces.',
+    ui_mine = 'Mis vehículos',
+    ui_none = 'Ningún vehículo.',
+    ui_in = 'En el garaje',
+    ui_out = 'Fuera',
+    ui_lost = 'Desaparecido',
+    ui_impound = 'Depósito',
+    ui_take = 'Sacar el vehículo',
+    ui_return = 'Recuperar (%s $)',
+    ui_fuel = 'Gasolina',
+    ui_engine = 'Motor',
+    ui_body = 'Carrocería',
+    ui_plate = 'Matrícula',
+    ui_close = 'Cerrar',
+}

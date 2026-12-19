@@ -1,0 +1,47 @@
+-- العربية
+Locales['ar'] = {
+    _rtl = true,
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'إلغاء',
+    confirm            = 'تأكيد',
+    close              = 'إغلاق',
+    interact           = 'تفاعل',
+    progress_cancelled = 'تم إلغاء الإجراء',
+    no_permission      = 'ليس لديك صلاحية',
+    wrong_job          = 'ليست لديك الوظيفة المطلوبة',
+    too_far            = 'أنت بعيد جدًا',
+    not_enough_money   = 'لا تملك مالًا كافيًا',
+    missing_item       = 'تحتاج إلى: %s',
+    inventory_full     = 'حقيبتك ممتلئة',
+    cooldown           = 'يرجى الانتظار %s ث',
+    busy               = 'أنت مشغول بالفعل',
+    error              = 'حدث خطأ ما',
+
+    -- Textes propres au script :
+
+    -- POP Garage
+    open_garage = 'فتح المرآب',
+    store_hint = 'ركن المركبة',
+    not_owner = 'هذه المركبة ليست لك',
+    stored = 'تم ركن المركبة',
+    taken = 'تم إخراج المركبة: %s',
+    no_spot = 'لا يوجد مكان فارغ، انتظر',
+    not_stored = 'هذه المركبة خارج المرآب بالفعل',
+    fee_paid = 'تم استرجاع المركبة (%s $)',
+    garage_far = 'اقترب من المرآب',
+    ui_title = 'المرآب',
+    ui_sub = 'اختر المركبة لإخراجها أو اركن المركبة التي تقودها.',
+    ui_mine = 'مركباتي',
+    ui_none = 'لا توجد مركبات.',
+    ui_in = 'في المرآب',
+    ui_out = 'خارج المرآب',
+    ui_lost = 'مفقودة',
+    ui_impound = 'الحجز',
+    ui_take = 'إخراج المركبة',
+    ui_return = 'استرجاع (%s $)',
+    ui_fuel = 'الوقود',
+    ui_engine = 'المحرك',
+    ui_body = 'الهيكل',
+    ui_plate = 'اللوحة',
+    ui_close = 'إغلاق',
+}

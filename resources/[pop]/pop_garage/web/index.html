@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>POP Garage</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="gar" id="gar">
+  <aside class="side">
+    <span class="kick" id="gname"></span>
+    <h1 data-locale="ui_title"></h1>
+    <p class="sub" data-locale="ui_sub"></p>
+    <span class="lbl" data-locale="ui_mine"></span>
+    <div class="list" id="list"></div>
+  </aside>
+  <section class="detail" id="detail">
+    <span class="state" id="dstate"></span>
+    <h2 id="dname"></h2>
+    <div class="plate"><small data-locale="ui_plate"></small><b id="dplate"></b></div>
+    <div class="bars">
+      <div><span data-locale="ui_fuel"></span><i><em id="bfuel"></em></i></div>
+      <div><span data-locale="ui_engine"></span><i><em id="beng"></em></i></div>
+      <div><span data-locale="ui_body"></span><i><em id="bbody"></em></i></div>
+    </div>
+    <div class="acts">
+      <button type="button" class="pill acc" id="take"></button>
+      <button type="button" class="pill" id="close" data-locale="ui_close"></button>
+    </div>
+  </section>
+  <footer class="keys"><span><kbd>Échap</kbd><em data-locale="ui_close"></em></span></footer>
+</div>
+<script src="kit/pop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
