@@ -15,6 +15,7 @@ dependencies {
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'tattoos.json',
 }

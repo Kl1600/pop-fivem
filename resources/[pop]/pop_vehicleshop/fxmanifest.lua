@@ -30,7 +30,8 @@ server_scripts {
 }
 
 ui_page 'html/index.html'
-files { 'html/index.html', 'html/style.css', 'html/script.js', 'html/i18n.js' }
+files {
+    'html/glass.css', 'html/index.html', 'html/style.css', 'html/script.js', 'html/i18n.js' }
 
 escrow_ignore { 'config.lua', 'locales/*.lua', 'bridge/*.lua' }
 

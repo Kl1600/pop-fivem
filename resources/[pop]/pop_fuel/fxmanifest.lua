@@ -26,6 +26,7 @@ server_scripts {
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
 }
 
