@@ -4,6 +4,7 @@ Décisions du client :
 - La liste des UI (pop_showcase, touche F1) reste telle quelle : elle sert aux recruteurs. On n'y touche plus sauf demande.
 - La base se finit **dans la DA d'origine** (couleurs et style d'origine de chaque script, pas les DA des concepts F1).
 - Police et banque : on les reprend.
+- **Style des nouvelles UI : « liquid glass »** (19/12) : verre clair avec reflets (dégradé blanc léger + teinte sombre ~60 %), bord blanc 22 %, liseré lumineux en haut, coins 22 px, champs 14 px, boutons en pilule, police Outfit et bleu #5695C8 du créateur de personnage. En jeu, `backdrop-filter` ne floute pas le monde derrière la NUI : le verre tient par sa teinte. Chaque nouvelle UI passe d'abord par le canvas Claude Design « POP Base · UI ».
 - Les tests en jeu se feront **tous d'un coup à la fin** : chaque étape doit être lintée et relue avant d'être poussée.
 
 ## Étape 1 : chaque script marche sans erreur
