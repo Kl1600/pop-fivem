@@ -164,6 +164,8 @@ AddEventHandler('pop_charcreator:reopen', function()
 end)
 
 RegisterNUICallback('finish', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     isCreatorOpen = false
     LocalPlayer.state:set('charcreatorOpen', false, false)
     SetNuiFocus(false, false)

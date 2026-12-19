@@ -92,7 +92,7 @@ window.SHOWCASE = (function () {
         desc: 'Le vrai inventaire du serveur, avec tes vrais objets. Ferme-le (Échap ou I) pour revenir à la liste.',
         tags: ['Inventaire réel', 'Tes objets'], nolang: true },
 
-      { id: 'charcreator', group: 'prod', resource: 'pop_charcreator', path: 'html/index.html', page: 'prod/charcreator.html',
+      { id: 'charcreator', group: 'prod', resource: 'pop_charcreator', path: 'html/index.html',
         title: 'POP Charcreator · Création', job: 'pop_charcreator', da: 'Base serveur',
         desc: 'Le vrai créateur de personnage du serveur : identité, genre, visage, cheveux, taille. Ton personnage est filmé au centre pendant la démo.',
         tags: ['Catégories cliquables', 'Rien n’est enregistré en démo', 'Français uniquement'], nolang: true,

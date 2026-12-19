@@ -3,6 +3,8 @@
 local SkinData = {} -- luacheck: ignore 241 (suivi d'origine, gardé tel quel)
 
 RegisterNUICallback('switchCategory', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     FocusOn(data.category)
 
     local components = {
@@ -26,11 +28,15 @@ RegisterNUICallback('switchCategory', function(data, cb)
 end)
 
 RegisterNUICallback('requestTextures', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     -- Deprecated with grid removal
     cb({ count = 1 })
 end)
 
 RegisterNUICallback('openClothes', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'closeCreator' })
 
@@ -43,6 +49,8 @@ RegisterNUICallback('openClothes', function(data, cb)
 end)
 
 RegisterNUICallback('openTattoos', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'closeCreator' })
 
@@ -55,6 +63,8 @@ RegisterNUICallback('openTattoos', function(data, cb)
 end)
 
 RegisterNUICallback('updateAppearance', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     local val = tonumber(data.value)
     if val == nil then val = data.value end
 
@@ -92,6 +102,8 @@ RegisterNUICallback('updateAppearance', function(data, cb)
 end)
 
 RegisterNUICallback('updateGender', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     local isMale = (data.gender == 'male')
     local model = isMale and GetHashKey('mp_m_freemode_01') or GetHashKey('mp_f_freemode_01')
 
@@ -143,6 +155,8 @@ RegisterNUICallback('updateGender', function(data, cb)
 end)
 
 RegisterNUICallback('updateModel', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     -- Seuls les modèles freemode sont acceptés (le serveur refuse les autres à la sauvegarde)
     if data.model ~= 'mp_m_freemode_01' and data.model ~= 'mp_f_freemode_01' then
         return cb('error')
@@ -174,6 +188,8 @@ RegisterNUICallback('updateModel', function(data, cb)
 end)
 
 RegisterNUICallback('randomize', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     -- Implement randomization logic here if needed
     cb('ok')
 end)

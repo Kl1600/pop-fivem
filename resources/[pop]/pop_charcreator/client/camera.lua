@@ -104,6 +104,8 @@ function FocusOn(part)
 end
 
 RegisterNUICallback('rotate', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     local playerPed = PlayerPedId()
 
     if data.deltaX then
@@ -123,6 +125,8 @@ RegisterNUICallback('rotate', function(data, cb)
 end)
 
 RegisterNUICallback('zoom', function(data, cb)
+    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
+    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
     if (tonumber(data.delta) or 0) > 0 then
         camRadius = camRadius + 0.1
     else
