@@ -75,6 +75,24 @@ MySQL.ready(function()
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX (identifier)
     )]])
+    MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_police_bulletin (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        author_id VARCHAR(64) NOT NULL,
+        author VARCHAR(100) NULL,
+        title VARCHAR(80) NOT NULL,
+        body VARCHAR(600) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )]])
+    MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_police_warrants (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        identifier VARCHAR(64) NOT NULL,
+        name VARCHAR(100) NULL,
+        officer VARCHAR(100) NULL,
+        reason VARCHAR(300) NOT NULL,
+        active TINYINT(1) NOT NULL DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX (identifier), INDEX (active)
+    )]])
 end)
 
 local actions = {}
@@ -89,9 +107,21 @@ function actions.home(src)
     for _, r in ipairs(recent) do
         list[#list + 1] = { ref = refOf(src, r.identifier), name = r.name, officer = r.officer, offenses = json.decode(r.offenses or '[]'), sentence = r.sentence, date = fmtDate(r.created_at) }
     end
-    local onDuty = 0
-    for _, x in pairs(ESX.GetExtendedPlayers()) do if x.job and LAW[x.job.name] then onDuty = onDuty + 1 end end
-    return { unpaid = unpaid, jailed = jailed, records = records, agents = onDuty, recent = list, me = nameOf(officer(src)) }
+    local units = {}
+    for _, x in pairs(ESX.GetExtendedPlayers()) do
+        if x.job and LAW[x.job.name] then units[#units + 1] = { id = x.source, name = nameOf(x), grade = x.job.grade_label or x.job.grade_name or '' } end
+    end
+    table.sort(units, function(a, b) return a.id < b.id end)
+    local me = officer(src)
+    local posts = MySQL.query.await('SELECT id, author_id, author, title, body, created_at FROM pop_police_bulletin ORDER BY id DESC LIMIT 8') or {}
+    local bulletin = {}
+    for _, b in ipairs(posts) do
+        bulletin[#bulletin + 1] = { id = b.id, author = b.author, title = b.title, body = b.body, date = fmtDate(b.created_at),
+            mine = b.author_id == me.identifier or me.job.grade_name == 'boss' }
+    end
+    local warrants = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_warrants WHERE active = 1') or 0
+    return { unpaid = unpaid, jailed = jailed, records = records, agents = #units, units = units, recent = list, bulletin = bulletin, warrants = warrants,
+        me = nameOf(me), grade = me.job.grade_label or '', callsign = src, boss = me.job.grade_name == 'boss' }
 end
 
 -- Recherche de citoyens par nom (2 caractères minimum, 20 résultats).
@@ -119,11 +149,13 @@ function actions.citizen(src, data)
     local notes = MySQL.query.await('SELECT officer, text, created_at FROM pop_police_notes WHERE identifier = ? ORDER BY id DESC LIMIT 15', { id }) or {}
     local vehs = MySQL.query.await('SELECT plate FROM owned_vehicles WHERE owner = ? LIMIT 10', { id }) or {}
     local jail = MySQL.single.await('SELECT seconds, reason FROM pop_police_jail WHERE identifier = ?', { id })
+    local wr = MySQL.query.await('SELECT id, reason, officer, created_at FROM pop_police_warrants WHERE identifier = ? AND active = 1 ORDER BY id DESC LIMIT 5', { id }) or {}
     local out = {
         ref = data.ref, name = (u.firstname or '') .. ' ' .. (u.lastname or ''), dob = u.dateofbirth, sex = u.sex, height = u.height, job = u.job,
         jail = jail and jail.seconds > 0 and { minutes = math.ceil(jail.seconds / 60), reason = jail.reason } or nil,
-        records = {}, fines = {}, notes = {}, vehicles = {},
+        records = {}, fines = {}, notes = {}, vehicles = {}, warrants = {},
     }
+    for _, w in ipairs(wr) do out.warrants[#out.warrants + 1] = { id = w.id, reason = w.reason, officer = w.officer, date = fmtDate(w.created_at) } end
     for _, r in ipairs(recs) do out.records[#out.records + 1] = { id = r.id, officer = r.officer, offenses = json.decode(r.offenses or '[]'), sentence = r.sentence, note = r.note, date = fmtDate(r.created_at) } end
     for _, f in ipairs(fines) do out.fines[#out.fines + 1] = { id = f.id, officer = f.officer, offenses = json.decode(f.offenses or '[]'), amount = f.amount, paid = f.paid == 1 or f.paid == true, date = fmtDate(f.created_at) } end
     for _, n in ipairs(notes) do out.notes[#out.notes + 1] = { officer = n.officer, text = n.text, date = fmtDate(n.created_at) } end
@@ -195,6 +227,57 @@ function actions.vehicle(src, data)
         list[#list + 1] = { plate = r.plate, owner = r.firstname and (r.firstname .. ' ' .. r.lastname) or nil, ref = r.owner and refOf(src, r.owner) or nil }
     end
     return { list = list }
+end
+
+-- Tableau d'affichage du service : annonces courtes, supprimables par leur auteur ou le patron.
+function actions.postBulletin(src, data)
+    local x = officer(src)
+    local title, body = clean(data and data.title, 80), clean(data and data.body, 600)
+    if title == '' then return { err = 'champ_requis' } end
+    if not writeOk(src) then return { err = 'trop_vite' } end
+    MySQL.insert.await('INSERT INTO pop_police_bulletin (author_id, author, title, body) VALUES (?, ?, ?, ?)', { x.identifier, nameOf(x), title, body })
+    return { ok = true }
+end
+
+function actions.deleteBulletin(src, data)
+    local x = officer(src)
+    local bid = math.floor(tonumber(data and data.id) or 0)
+    local row = bid > 0 and MySQL.single.await('SELECT author_id FROM pop_police_bulletin WHERE id = ?', { bid })
+    if not row then return { err = 'introuvable' } end
+    if row.author_id ~= x.identifier and x.job.grade_name ~= 'boss' then return { err = 'pas_droit' } end
+    MySQL.update.await('DELETE FROM pop_police_bulletin WHERE id = ?', { bid })
+    return { ok = true }
+end
+
+-- Mandats d'arrêt : émis sur un dossier, clos à l'arrestation (jamais supprimés).
+function actions.warrants(src)
+    local rows = MySQL.query.await('SELECT id, identifier, name, officer, reason, created_at FROM pop_police_warrants WHERE active = 1 ORDER BY id DESC LIMIT 40') or {}
+    local list = {}
+    for _, w in ipairs(rows) do
+        list[#list + 1] = { id = w.id, ref = refOf(src, w.identifier), name = w.name, officer = w.officer, reason = w.reason, date = fmtDate(w.created_at) }
+    end
+    return { list = list }
+end
+
+function actions.addWarrant(src, data)
+    local x = officer(src)
+    local id = idOf(src, data and data.ref)
+    local reason = clean(data and data.reason, 300)
+    if not id or reason == '' then return { err = 'champ_requis' } end
+    if not writeOk(src) then return { err = 'trop_vite' } end
+    local u = MySQL.single.await('SELECT firstname, lastname FROM users WHERE identifier = ?', { id }) or {}
+    MySQL.insert.await('INSERT INTO pop_police_warrants (identifier, name, officer, reason) VALUES (?, ?, ?, ?)',
+        { id, (u.firstname or '') .. ' ' .. (u.lastname or ''), nameOf(x), reason })
+    return { ok = true }
+end
+
+function actions.closeWarrant(src, data)
+    officer(src)
+    local wid = math.floor(tonumber(data and data.id) or 0)
+    if wid <= 0 then return { err = 'champ_requis' } end
+    if not writeOk(src) then return { err = 'trop_vite' } end
+    MySQL.update.await('UPDATE pop_police_warrants SET active = 0 WHERE id = ?', { wid })
+    return { ok = true }
 end
 
 function actions.penal()

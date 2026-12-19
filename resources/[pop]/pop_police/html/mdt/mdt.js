@@ -54,24 +54,95 @@
     return l;
   }
 
-  // ---- Accueil
+  // ---- Accueil : chiffres, puis trois colonnes (derniers dossiers, annonces, agents en service).
+  var units = [];
+  function header(d) {
+    if (!d.me) return;
+    document.getElementById('me').textContent = d.me;
+    document.getElementById('av').textContent = initials(d.me);
+    document.getElementById('grade').textContent = d.grade || '';
+    document.getElementById('cs').textContent = '#' + d.callsign;
+  }
+  function col(title, action, kids) {
+    return el('div', { class: 'col' }, [el('div', { class: 'ch' }, [el('span', { text: title }), action || null])].concat(kids));
+  }
   function home() {
     loading();
     call('home').then(function (d) {
       clear();
       if (d.err) return view.appendChild(el('p', { class: 'empty', text: ERR[d.err] || ERR.serveur }));
-      if (d.me) { document.getElementById('me').textContent = d.me; document.querySelector('.profile .av').textContent = initials(d.me); }
-      view.appendChild(el('h2', { text: 'Accueil' }));
+      header(d); units = d.units || [];
       view.appendChild(el('div', { class: 'tiles' }, [
-        el('div', { class: 'tile' }, [el('b', { text: String(d.agents) }), el('span', { text: 'Agents en ligne' })]),
-        el('div', { class: 'tile' }, [el('b', { text: String(d.records) }), el('span', { text: 'Dossiers cette semaine' })]),
+        el('div', { class: 'tile' }, [el('b', { text: String(d.agents) }), el('span', { text: 'Agents en service' })]),
+        el('div', { class: 'tile' }, [el('b', { text: String(d.warrants || 0) }), el('span', { text: 'Mandats actifs' })]),
         el('div', { class: 'tile' }, [el('b', { text: String(d.unpaid) }), el('span', { text: 'Amendes impayées' })]),
         el('div', { class: 'tile' }, [el('b', { text: String(d.jailed) }), el('span', { text: 'Personnes en prison' })]),
       ]));
-      view.appendChild(el('h3', { text: 'Derniers ajouts au casier' }));
-      view.appendChild(list((d.recent || []).map(function (r) {
+      var recent = (d.recent || []).map(function (r) {
         return row(r.name, (r.offenses || []).join(', ') + ' · ' + r.date, r.sentence ? el('span', { class: 'pill bad', text: r.sentence + ' min' }) : null, function () { citizen(r.ref); });
-      }), 'Aucun dossier pour le moment.'));
+      });
+      if (!recent.length) recent = [el('p', { class: 'empty', text: 'Aucun dossier pour le moment.' })];
+
+      // Annonces : formulaire replié sous le bouton « Nouvelle ».
+      var form = el('div', { class: 'compose', style: 'display:none' });
+      var ti = el('input', { type: 'text', placeholder: 'Titre', maxlength: '80', 'aria-label': 'Titre de l’annonce' });
+      var bo = el('input', { type: 'text', placeholder: 'Message (facultatif)', maxlength: '600', 'aria-label': 'Message' });
+      var send = el('button', { class: 'btn', type: 'button', text: 'Publier' });
+      send.addEventListener('click', function () {
+        if (!ti.value.trim()) { toast('Donnez un titre à l’annonce.'); return; }
+        send.disabled = true;
+        call('postBulletin', { title: ti.value, body: bo.value }).then(function (r) {
+          send.disabled = false;
+          if (r.err) return toast(ERR[r.err] || ERR.serveur);
+          toast('Annonce publiée.'); home();
+        });
+      });
+      form.appendChild(ti); form.appendChild(bo); form.appendChild(send);
+      var posts = (d.bulletin || []).map(function (b) {
+        var del = b.mine ? el('button', { class: 'del', type: 'button', text: 'Retirer', on: { click: function () {
+          call('deleteBulletin', { id: b.id }).then(function (r) { if (r.err) return toast(ERR[r.err] || ERR.serveur); home(); });
+        } } }) : null;
+        var n = row(b.title, (b.body ? b.body + ' · ' : '') + b.date + ' · ' + (b.author || ''), del);
+        n.classList.add('post');
+        return n;
+      });
+      if (!posts.length) posts = [el('p', { class: 'empty', text: 'Aucune annonce.' })];
+      var add = el('button', { class: 'btn', type: 'button', text: '+ Nouvelle', on: { click: function () { form.style.display = form.style.display === 'none' ? 'flex' : 'none'; ti.focus(); } } });
+
+      var us = units.map(function (u) {
+        return el('div', { class: 'unit' }, [el('span', { class: 'cs', text: '#' + u.id }), u.grade ? el('span', { class: 'g', text: u.grade }) : null, el('span', { text: u.name })]);
+      });
+      if (!us.length) us = [el('p', { class: 'empty', text: 'Personne en service.' })];
+
+      view.appendChild(el('div', { class: 'cols' }, [
+        col('Derniers dossiers', null, recent),
+        col('Annonces', add, [form].concat(posts)),
+        col('Agents en service', null, us),
+      ]));
+    });
+  }
+
+  function unitsView() {
+    loading();
+    call('home').then(function (d) {
+      clear(); header(d);
+      view.appendChild(el('h2', { text: 'Agents en service' }));
+      view.appendChild(list((d.units || []).map(function (u) {
+        return row(u.name, u.grade || '', el('span', { class: 'cs', text: '#' + u.id }));
+      }), 'Personne en service.'));
+    });
+  }
+
+  // ---- Mandats
+  function warrants() {
+    loading();
+    call('warrants').then(function (d) {
+      clear();
+      view.appendChild(el('h2', { text: 'Mandats actifs' }));
+      view.appendChild(list((d.list || []).map(function (w) {
+        return row(w.name, w.reason + ' · ' + w.date + ' · agent ' + (w.officer || ''), el('span', { class: 'pill bad', text: 'Recherché' }), function () { citizen(w.ref); });
+      }), 'Aucun mandat actif.'));
+      view.appendChild(el('p', { class: 'foot', text: 'Un mandat s’émet depuis la fiche d’un citoyen.' }));
     });
   }
 
@@ -111,6 +182,14 @@
         el('div', {}, [el('small', { text: 'Véhicules' }), el('b', { text: (d.vehicles || []).join(', ') || '—' })]),
       ]));
       if (d.jail) view.appendChild(el('p', { class: 'alert', text: 'En prison : ' + d.jail.minutes + ' min restantes · ' + (d.jail.reason || '') }));
+      (d.warrants || []).forEach(function (w) {
+        view.appendChild(el('div', { class: 'alert', style: 'display:flex;justify-content:space-between;align-items:center;gap:12px' }, [
+          el('span', { text: 'Mandat actif : ' + w.reason + ' · ' + w.date }),
+          el('button', { class: 'btn', type: 'button', text: 'Clore (arrêté)', on: { click: function () {
+            call('closeWarrant', { id: w.id }).then(function (r) { if (r.err) return toast(ERR[r.err] || ERR.serveur); toast('Mandat clos.'); citizen(ref); });
+          } } }),
+        ]));
+      });
 
       view.appendChild(el('h3', { text: 'Casier judiciaire' }));
       view.appendChild(list((d.records || []).map(function (c) {
@@ -145,6 +224,20 @@
       view.appendChild(list((d.fines || []).map(function (f) {
         return row(money(f.amount), (f.offenses || []).join(', ') + ' · ' + f.date, el('span', { class: 'pill ' + (f.paid ? 'ok' : 'bad'), text: f.paid ? 'Payée' : 'Impayée' }));
       }), 'Aucune amende.'));
+
+      view.appendChild(el('h3', { text: 'Émettre un mandat' }));
+      var wr = el('input', { type: 'text', placeholder: 'Motif du mandat', maxlength: '300', 'aria-label': 'Motif du mandat' });
+      var wb = el('button', { class: 'btn', type: 'button', text: 'Émettre' });
+      wb.addEventListener('click', function () {
+        if (!wr.value.trim()) { toast('Indiquez le motif.'); return; }
+        wb.disabled = true;
+        call('addWarrant', { ref: ref, reason: wr.value }).then(function (r) {
+          wb.disabled = false;
+          if (r.err) return toast(ERR[r.err] || ERR.serveur);
+          toast('Mandat émis.'); citizen(ref);
+        });
+      });
+      view.appendChild(el('div', { class: 'formrow' }, [wr, wb]));
 
       view.appendChild(el('h3', { text: 'Notes' }));
       view.appendChild(list((d.notes || []).map(function (n) { return row(n.text, n.date + ' · agent ' + (n.officer || '')); }), 'Aucune note.'));
@@ -209,11 +302,19 @@
       penal = d;
       clear();
       view.appendChild(el('h2', { text: 'Code pénal' }));
-      view.appendChild(list((d.list || []).map(function (f) { return row(f.label, null, el('span', { class: 'pill', text: money(f.amount) })); }), 'Aucune infraction.'));
+      var cards = (d.list || []).map(function (f) {
+        var sev = f.amount < 500 ? 1 : f.amount < 2000 ? 2 : 3;
+        return el('div', { class: 'card sev' + sev }, [
+          el('div', { class: 'l' }, [el('b', { text: f.label }), el('span', { text: ['', 'Contravention', 'Délit', 'Crime'][sev] })]),
+          el('div', { class: 'a', text: money(f.amount) }),
+        ]);
+      });
+      view.appendChild(cards.length ? el('div', { class: 'cards' }, cards) : el('p', { class: 'empty', text: 'Aucune infraction.' }));
+      view.appendChild(el('p', { class: 'foot', text: 'Peine de prison maximale : ' + (d.maxSentence || 120) + ' minutes.' }));
     });
   }
 
-  var TABS = { home: home, citizens: citizens, vehicles: vehicles, fines: function () { fines(false); }, penal: penalView };
+  var TABS = { home: home, citizens: citizens, vehicles: vehicles, warrants: warrants, units: unitsView, fines: function () { fines(false); }, penal: penalView };
   function setTab(t) {
     tab = t;
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });

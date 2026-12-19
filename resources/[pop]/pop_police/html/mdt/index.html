@@ -69,14 +69,49 @@ input:focus { box-shadow: 0 0 0 3px rgba(10,132,255,.25); }
 .toast { position: fixed; top: 46px; left: 50%; transform: translateX(-50%); padding: 11px 18px; border-radius: 999px; background: rgba(30,30,32,.92); color: #fff; font-weight: 600; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
 .toast.on { opacity: 1; }
 .back { border: 0; background: none; color: var(--acc); font: inherit; font-size: 17px; cursor: pointer; padding: 0; margin: -4px 0 12px; }
+
+/* Terminal : en-tête du service, accueil en trois colonnes, code pénal en cartes. */
+.app { flex-direction: column; }
+.top { height: 92px; flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 34px 28px 0; background: var(--card); border-bottom: 1px solid var(--line); }
+.badge { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #2f5d9b, #1c3b66); box-shadow: inset 0 0 0 2px #d9b45a; }
+.badge svg { width: 22px; height: 22px; fill: #d9b45a; }
+.top .t b { display: block; font-size: 17px; font-weight: 600; } .top .t small { color: var(--tx2); font-size: 13px; }
+.top .who { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; text-align: end; }
+.top .who b { display: block; font-size: 15px; font-weight: 600; } .top .who small { color: var(--tx2); font-size: 13px; }
+.top .who .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; background: linear-gradient(180deg, #a5a8b0, #7c8089); }
+.cs { display: inline-block; padding: 1px 7px; border-radius: 6px; background: rgba(10,132,255,.14); color: var(--acc); font-size: 12px; font-weight: 600; margin-inline-end: 6px; }
+.body { flex: 1; display: flex; min-height: 0; }
+nav { width: 270px; padding: 18px 14px; }
+nav h1, .profile { display: none; }
+main { padding: 22px 28px 40px; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
+.col { border-radius: 12px; background: var(--card); overflow: hidden; }
+.col .ch { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px; font-weight: 600; }
+.col .ch .btn { height: 28px; padding: 0 12px; font-size: 13px; }
+.col .row { padding: 9px 14px; } .col .row .main b { font-weight: 500; }
+.unit { display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 15px; }
+.unit .g { padding: 1px 8px; border-radius: 6px; background: rgba(52,199,89,.15); color: var(--ok); font-size: 12px; font-weight: 600; }
+.post .main small { white-space: normal; }
+.del { border: 0; background: none; color: var(--bad); font: inherit; font-size: 13px; cursor: pointer; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.card { border-radius: 12px; padding: 12px 14px; color: #fff; min-height: 72px; display: flex; flex-direction: column; justify-content: space-between; }
+.card .l { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; } .card .l span { font-size: 12px; opacity: .9; font-weight: 500; }
+.card .a { text-align: end; font-size: 13px; font-weight: 600; opacity: .95; }
+.sev1 { background: #30b158; } .sev2 { background: #f29a1f; } .sev3 { background: #e5484d; }
+.compose { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
 </style>
 </head>
 <body>
 <div class="app">
+  <header class="top">
+    <span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.3l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg></span>
+    <span class="t"><b>Los Santos Police Department</b><small>Terminal mobile</small></span>
+    <span class="who"><span><b id="me">Agent</b><small><span class="cs" id="cs">—</span><span id="grade"></span></small></span><span class="av" id="av">LS</span></span>
+  </header>
+  <div class="body">
   <nav>
     <h1>Police</h1>
-    <div class="profile"><span class="av" aria-hidden="true">LS</span><span><b id="me">Agent</b><small>Los Santos Police Department</small></span></div>
-    <div class="group">
+<div class="group">
       <button type="button" data-tab="home" class="on"><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>Accueil</button>
     </div>
     <div class="group">
@@ -84,11 +119,16 @@ input:focus { box-shadow: 0 0 0 3px rgba(10,132,255,.25); }
       <button type="button" data-tab="vehicles"><span class="ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r=".6"/><circle cx="16.5" cy="13" r=".6"/></svg></span>Véhicules</button>
     </div>
     <div class="group">
+      <button type="button" data-tab="warrants"><span class="ic" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16v.5"/></svg></span>Mandats</button>
       <button type="button" data-tab="fines"><span class="ic" style="background:#ff9f0a"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Amendes</button>
       <button type="button" data-tab="penal"><span class="ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span>Code pénal</button>
     </div>
+      <div class="group">
+      <button type="button" data-tab="units"><span class="ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span>Agents</button>
+    </div>
   </nav>
   <main id="view"></main>
+  </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="mdt.js"></script>
