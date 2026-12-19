@@ -198,7 +198,7 @@ local function open()
     SetNuiFocus(true, true)
     -- pop_hud lit ce state et garde la mini-carte cachée tant que la liste est ouverte
     if Config.HideRadar then LocalPlayer.state:set('showcaseOpen', true, false) DisplayRadar(false) end
-    local female = GetEntityModel(PlayerPedId()) == `mp_f_freemode_01`
+    local female = GetEntityModel(PlayerPedId()) == GetHashKey('mp_f_freemode_01')
     SendNUIMessage({ action = 'open', lang = Config.Locale, resources = resourceStates(), female = female })
 end
 

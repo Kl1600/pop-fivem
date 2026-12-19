@@ -1,0 +1,40 @@
+# Feuille de route : finir la base POP (décidée le 19/12/2026)
+
+Décisions du client :
+- La liste des UI (pop_showcase, touche F1) reste telle quelle : elle sert aux recruteurs. On n'y touche plus sauf demande.
+- La base se finit **dans la DA d'origine** (couleurs et style d'origine de chaque script, pas les DA des concepts F1).
+- Police et banque : on les reprend.
+- Les tests en jeu se feront **tous d'un coup à la fin** : chaque étape doit être lintée et relue avant d'être poussée.
+
+## Étape 1 : chaque script marche sans erreur
+Vérification statique faite le 19/12 sur les 42 ressources POP :
+- Syntaxe Lua (`luac5.4 -p`) et JS (`node --check`) : 0 erreur. `luacheck templates` : 0/0.
+- luacheck sur `[pop]` : aucune erreur, seulement des espaces en fin de ligne et des variables inutilisées.
+- Vérification des liens entre fichiers (manifest, langues, callbacks NUI, événements) : voici les vrais problèmes trouvés.
+
+| Script | Problème | Effet en jeu |
+|---|---|---|
+| pop_inventory | « Changer le torse » envoie `pop_inventory:client:changeTorse`, que personne n'écoute | Bouton sans effet |
+| pop_inventory | Le serveur envoie `updateGroundDrops`, `syncTime`, `startMoveContainer` sans écouteur côté client | Objets au sol (vue admin), heure, déplacement de conteneur : sans effet |
+| pop_inventory | Le panneau admin appelle `adminOpenPlayers`, `adminSetTime`, `adminFreezeTime` sans callback Lua | Boutons admin sans effet (l'heure est gérée par pop_admin) |
+| pop_inventory | Kit de réparation : `pop_interacts:client:repairVehicle` (script absent) | Objet sans effet |
+| pop_inventory | `pop_hud:client:showDamageChecklist` non écouté par pop_hud | Liste des dégâts absente |
+| pop_inventory | Bloc-notes, imprimante, document : scripts `lkrp_notepad` et `mt_printers` absents | Objets sans effet |
+| pop_inventory | `phone:toggleOpen` (téléphone absent), `CallRadioDefault` (non écouté) | Objet téléphone sans effet |
+| pop_management | Callbacks NUI `notify` et `recruitEmployee` absents ; `html/*.svg` dans le manifest sans fichier | Recrutement et messages du panneau sans effet ; avertissement au démarrage |
+
+## Étape 2 : finir les 15 scripts (5 langues + tous serveurs)
+pop_admin, pop_affiche, pop_bank, pop_boards, pop_charcreator, pop_clothes, pop_computer, pop_dealing (en cours), pop_death, pop_interim, pop_inventory, pop_livraison, pop_loading, pop_management, pop_medexam, pop_passport, pop_police. Méthode : `docs/standard-international.md`.
+
+## Étape 3 : scripts qui manquent
+1. **Police** : reprendre pop_police au gabarit (menottes et fouille déjà dans pop_inventory), puis prison.
+2. **Banque** : distributeurs, virements, comptes, chéquier (pop_bank + pop_inventory).
+3. **Téléphone** : décider entre l'appli de POP Tab et un `pop_phone`.
+4. **Permis** (auto-école), **logs Discord**, **météo et heure automatiques**.
+5. Ensuite : logements, braquages, liste des joueurs.
+
+## Étape 4 : EMS
+Améliorer les UI et l'immersion du métier EMS, dans sa DA d'origine (pop_ems v1.1.0 a déjà le pager et le diagnostic refaits).
+
+## Étape 5 : test complet en jeu
+Redémarrage du serveur, test de chaque script, liste des bugs, corrections.
