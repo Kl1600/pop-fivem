@@ -288,16 +288,15 @@ describe('ui-11 accueil', () => {
   it('grille, dock, widgets réels', async () => {
     await unlock();
     expect(screen.getAllByRole('button', { name: 'Messages' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Patrouille centre').length).toBeGreaterThan(0);
-    expect(screen.getByText('Récupérer le dossier Leroy')).toBeTruthy();
+    // Un seul widget sur l'accueil : la météo.
     expect(screen.getByText('H:27° B:18°')).toBeTruthy();
-    expect(screen.getAllByText('3').length).toBeGreaterThan(0); // rappels restants
+    expect(screen.queryByText('Récupérer le dossier Leroy')).toBeNull();
     expect(document.querySelectorAll('[data-layer="home"] [role="tab"]').length).toBe(0);
   });
-  it('grille paginée au-delà de 16 applis', async () => {
-    for (let i = 0; i < 20; i++) registerApiApp({ id: `api${i}`, nameKey: `api${i}`, domain: 'api', load: async () => ({ default: () => null }) });
+  it('grille paginée au-delà de 20 applis', async () => {
+    for (let i = 0; i < 30; i++) registerApiApp({ id: `api${i}`, nameKey: `api${i}`, domain: 'api', load: async () => ({ default: () => null }) });
     await unlock();
-    act(() => os.set({ apps: [...os.get().apps, ...Array.from({ length: 20 }, (_, i) => `api${i}`)] }));
+    act(() => os.set({ apps: [...os.get().apps, ...Array.from({ length: 30 }, (_, i) => `api${i}`)] }));
     expect(document.querySelectorAll('[data-layer="home"] [role="tab"]').length).toBe(3);
   });
   it('mode édition : bouton OK, suppression, applis système protégées', async () => {

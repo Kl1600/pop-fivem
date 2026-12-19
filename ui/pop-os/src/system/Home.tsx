@@ -1,9 +1,7 @@
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { AppIcon, Glass, useT } from '../kit';
 import { getApp } from '../apps/registry';
-import { useGameDate, weekdayLong } from './clock';
 import { openApp, removeApp, toggleOverlay } from './actions';
-import { nuiApi } from '../nui/bridge';
 import { DOCK, os, useOS } from './store';
 
 
@@ -17,7 +15,7 @@ export function originOf(el: Element): { x: number; y: number } {
   return { x: (b.left + b.width / 2 - r.left) / k, y: (b.top + b.height / 2 - r.top) / k };
 }
 
-const PAGE_SIZE = 16;
+const PAGE_SIZE = 20;
 const SYSTEM_APPS = new Set(['reglages', 'boutique']);
 
 function WeatherWidget() {
@@ -35,59 +33,6 @@ function WeatherWidget() {
   );
 }
 
-function CalendarWidget() {
-  const t = useT();
-  const lang = useOS((s) => s.lang);
-  const events = useOS((s) => s.boot?.widgets?.events);
-  const d = useGameDate();
-  return (
-    <Glass kind="wg" style={{ width: 270, height: 270, borderRadius: 34, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span style={{ fontSize: 14, fontWeight: 700, color: '#ff383c', letterSpacing: 0.5, textTransform: 'uppercase' }}>{weekdayLong(d, lang)}</span>
-      <span style={{ fontSize: 52, fontWeight: 400, lineHeight: 1, letterSpacing: -1 }}>{d.getUTCDate()}</span>
-      <div style={{ flexGrow: 1 }} />
-      {(events ?? []).slice(0, 2).map((e, i) => (
-        <div key={i} style={{ display: 'flex', gap: 8, marginTop: i ? 8 : 0 }}>
-          <span style={{ width: 4, borderRadius: 2, background: e.color ?? '#0088ff' }} />
-          <span style={{ display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 15, fontWeight: 600 }}>{e.title}</span><span className="sub" style={{ fontSize: 14 }}>{e.time}</span></span>
-        </div>
-      ))}
-      {!events?.length && <span className="sub" style={{ fontSize: 14 }}>{t('widget.no_event')}</span>}
-    </Glass>
-  );
-}
-
-function RemindersWidget() {
-  const t = useT();
-  const list = useOS((s) => s.boot?.widgets?.reminders);
-  const [done, setDone] = useState<Record<string, boolean>>({});
-  const items = (list ?? []).map((r) => ({ ...r, done: done[String(r.id)] ?? r.done }));
-  const left = items.filter((r) => !r.done).length;
-  const toggle = (id: string | number, cur: boolean) => {
-    setDone((m) => ({ ...m, [String(id)]: !cur }));
-    void nuiApi.call('reminders:toggle', { id });
-  };
-  return (
-    <Glass kind="wg" style={{ width: 580, height: 270, borderRadius: 34, padding: '20px 24px', display: 'flex', gap: 24 }}>
-      <div style={{ width: 150, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#ff8d28', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4" cy="6" r="1.3" fill="#fff" /><circle cx="4" cy="12" r="1.3" fill="#fff" /><circle cx="4" cy="18" r="1.3" fill="#fff" /></svg>
-        </span>
-        <div style={{ flexGrow: 1 }} />
-        <span style={{ fontSize: 44, fontWeight: 600, lineHeight: 1 }}>{left}</span>
-        <span style={{ fontSize: 17, fontWeight: 600, color: '#ff8d28' }}>{t('app.rappels')}</span>
-      </div>
-      <div style={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
-        {items.slice(0, 4).map((r) => (
-          <button key={r.id} onClick={() => toggle(r.id, r.done)} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 16 }}>
-            <span style={{ width: 22, height: 22, borderRadius: '50%', border: `2px solid ${r.done ? '#ff8d28' : 'rgba(60,60,67,.35)'}`, background: r.done ? '#ff8d28' : 'transparent', flexShrink: 0 }} />
-            <span style={{ opacity: r.done ? 0.45 : 1, textDecoration: r.done ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>
-          </button>
-        ))}
-        {!items.length && <span className="sub" style={{ fontSize: 16 }}>{t('widget.no_reminder')}</span>}
-      </div>
-    </Glass>
-  );
-}
 
 export function HomeLayer({ active, appVisible, overlay, hidden = false }: { active: boolean; appVisible: boolean; overlay: boolean; hidden?: boolean }) {
   const t = useT();
@@ -139,15 +84,12 @@ export function HomeLayer({ active, appVisible, overlay, hidden = false }: { act
           <Glass kind="g" as="button" onClick={() => os.set({ edit: false })} style={{ padding: '9px 22px', borderRadius: 20, fontSize: 15, fontWeight: 600, color: dark ? '#fff' : '#000' }}>{t('home.done')}</Glass>
         </div>
       )}
-      <div style={{ position: 'absolute', insetInlineStart: 70, top: 96, width: 580, display: 'flex', flexDirection: 'column', gap: 40 }}>
-        <div style={{ display: 'flex', gap: 40 }}><WeatherWidget /><CalendarWidget /></div>
-        <RemindersWidget />
-      </div>
+      <div style={{ position: 'absolute', insetInlineStart: 70, top: 96 }}><WeatherWidget /></div>
 
-      <div onPointerUp={swipeEnd} style={{ position: 'absolute', left: rtl ? undefined : 700, right: rtl ? 700 : undefined, top: 100, width: 600, overflow: 'visible' }}>
-        <div style={{ display: 'flex', width: 600, direction: 'ltr', transform: `translateX(${-cur * 600 * (rtl ? -1 : 1)}px)`, transition: 'transform .35s cubic-bezier(.2,.9,.25,1)' }}>
+      <div onPointerUp={swipeEnd} style={{ position: 'absolute', left: rtl ? undefined : 400, right: rtl ? 400 : undefined, top: 100, width: 880, overflow: 'visible' }}>
+        <div style={{ display: 'flex', width: 880, direction: 'ltr', transform: `translateX(${-cur * 880 * (rtl ? -1 : 1)}px)`, transition: 'transform .35s cubic-bezier(.2,.9,.25,1)' }}>
           {Array.from({ length: pages }, (_, p) => (
-            <div key={p} style={{ width: 600, flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', rowGap: 36, direction: rtl ? 'rtl' : 'ltr', alignContent: 'start', height: 640 }}>
+            <div key={p} style={{ width: 880, flexShrink: 0, display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', rowGap: 36, direction: rtl ? 'rtl' : 'ltr', alignContent: 'start', height: 640 }}>
               {grid.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).map((id, i) => (
                 <div key={id} style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
                   <button className={edit ? (i % 2 ? 'jig2' : 'jig') : ''} onClick={(e) => open(id, e.currentTarget)} onContextMenu={(e) => { e.preventDefault(); os.set({ edit: true }); }} onPointerDown={down} onPointerUp={up} onPointerLeave={up} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: 120 }}>
@@ -164,7 +106,7 @@ export function HomeLayer({ active, appVisible, overlay, hidden = false }: { act
         </div>
       </div>
       {pages > 1 && (
-        <div role="tablist" style={{ position: 'absolute', left: 700, width: 600, bottom: 196, display: 'flex', justifyContent: 'center', gap: 10 }}>
+        <div role="tablist" style={{ position: 'absolute', left: 400, width: 880, bottom: 196, display: 'flex', justifyContent: 'center', gap: 10 }}>
           {Array.from({ length: pages }, (_, p) => (
             <button key={p} role="tab" aria-selected={p === cur} aria-label={String(p + 1)} onClick={() => setPage(p)} style={{ width: 9, height: 9, borderRadius: '50%', background: p === cur ? '#fff' : 'rgba(255,255,255,.4)' }} />
           ))}

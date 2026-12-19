@@ -553,9 +553,12 @@ do
     tick()
     local o = handlers['pop_tablet:device:open'](20, nil, '2026-06-14 08:30')
     tick()
+    -- Natives proposées avec la config du dépôt (les applis 'off' de Config.Apps ne comptent pas).
+    local NATIVE_ON = 0
+    for _, a in ipairs(Tablet.NativeApps) do if not a.option or Config.Apps[a.option] ~= 'off' then NATIVE_ON = NATIVE_ON + 1 end end
     local st = handlers['pop_tablet:device:setup'](20, { code = '4321', name = 'Bob Tab', lang = 'fr', mail = 'bob.test' })
     local serial20 = o.serial
-    check('setup : applis par défaut = natives disponibles', st.ok and #st.boot.apps == #Store.DefaultApps() and #Store.DefaultApps() == 22, st.err)
+    check('setup : applis par défaut = natives disponibles', st.ok and #st.boot.apps == #Store.DefaultApps() and #Store.DefaultApps() == NATIVE_ON, st.err)
     check('boot : widgets et musique fournis', st.boot.widgets ~= nil and st.boot.widgets.events ~= nil and st.boot.widgets.reminders ~= nil and st.boot.music == nil)
     check('boot : informations (modèle, système, créée)', st.boot.model == 'POP Tab' and st.boot.os == '1.0')
 
@@ -621,7 +624,7 @@ do
 
     -- app-sto : retirer et installer
     r = handlers['pop_tablet:store:remove'](20, 'notes')
-    check('Boutique : retrait de Notes', r.ok and #r.apps == 21 and rows[serial20].apps ~= nil)
+    check('Boutique : retrait de Notes', r.ok and #r.apps == NATIVE_ON - 1 and rows[serial20].apps ~= nil)
     tick()
     check('Boutique : appli système non retirable', handlers['pop_tablet:store:remove'](20, 'reglages').err == 'err_app_system')
     check('Boutique : appli inconnue refusée', handlers['pop_tablet:store:remove'](20, 'zzzzzz').err == 'err_app_unknown')
@@ -633,12 +636,13 @@ do
     check('Boutique : catalogue marque Notes non installée', list.ok and notesEntry and notesEntry.installed == false)
     tick()
     r = handlers['pop_tablet:store:install'](20, 'notes')
-    check('Boutique : réinstallation de Notes', r.ok and #r.apps == 22)
+    check('Boutique : réinstallation de Notes', r.ok and #r.apps == NATIVE_ON)
     tick()
     local before = #r.apps
     check('Boutique : installer deux fois ne duplique pas', #handlers['pop_tablet:store:install'](20, 'notes').apps == before)
+    local before = #Store.DefaultApps()
     Config.Apps.dictaphone = 'off'
-    check('Config.Apps off : Dictaphone retiré du catalogue', #Store.DefaultApps() == 21)
+    check('Config.Apps off : Dictaphone retiré du catalogue', #Store.DefaultApps() == before - 1)
     Config.Apps.dictaphone = 'on'
 
     -- api-01 : RegisterApp

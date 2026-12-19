@@ -77,8 +77,11 @@ Config.Camera = { mode = 'scripted', Fov = { 75.0, 50.0, 25.0 }, Selfie = { Offs
 -- Partage de proximité (mètres).
 Config.Share = { Distance = 3.0 }
 
--- Applis optionnelles : 'on' | 'off' | 'auto'.
-Config.Apps = { dictaphone = 'on', translate = 'on' }
+-- Applis optionnelles : 'on' | 'off' | 'auto'. Par défaut, la tablette POP garde l'essentiel (travail, photos, communication) :
+-- Musique, Rappels, Fichiers, Tableau, Météo, Bourse et Traduire sont retirées ; mettre 'on' pour les remettre.
+Config.Apps = {
+    dictaphone = 'on', translate = 'off', music = 'off', reminders = 'off', files = 'off', board = 'off', weather = 'off', stocks = 'off',
+}
 
 -- Pages https autorisées pour les applis de l'API (RegisterApp) et pour le Navigateur : liste de noms d'hôte.
 Config.Browser = { AllowedHosts = {} }

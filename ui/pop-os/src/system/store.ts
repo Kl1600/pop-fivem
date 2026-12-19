@@ -90,7 +90,7 @@ export function useOS<T>(selector: (s: OS) => T): T {
 
 export const DEFAULT_APPS = ['calendrier', 'photos', 'camera', 'horloge', 'meteo', 'plans', 'rappels', 'notes', 'fichiers', 'tableau', 'calculette', 'dictaphone', 'traduire', 'bourse', 'contacts', 'boutique', 'messages', 'telephone', 'mail', 'navigateur', 'musique', 'reglages'];
 /** Applis du dock, dans l'ordre de la maquette. */
-export const DOCK = ['messages', 'telephone', 'mail', 'navigateur', 'musique', 'reglages'];
+export const DOCK = ['messages', 'telephone', 'mail', 'navigateur', 'reglages'];
 
 /** Applis qui exigent le réseau : coupées par Mode Avion et Wi-Fi coupé (SPEC section 0). */
 export const ONLINE_APPS: ReadonlySet<string> = new Set(['messages', 'telephone', 'navigateur', 'boutique']) // Mail : lecture permise hors ligne, envoi bloqué par le serveur;
