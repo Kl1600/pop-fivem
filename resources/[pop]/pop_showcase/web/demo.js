@@ -98,8 +98,8 @@ window.SHOWCASE = (function () {
         tags: ['Catégories cliquables', 'Rien n’est enregistré en démo', 'Français uniquement'], nolang: true,
         messages: [ { action: 'openCreator', mode80s: false, enableHeight: true } ] },
 
-      concept('pause', 'concepts/pause/index.html', 'POP Pause', 'Atlas · noir et jaune',
-        'Menu pause sobre : onglets Carte, Personnage, Missions, Paramètres. Noir mat, filets fins, un seul jaune pour l’action, aucune lueur.', ['Q / E', 'Barlow Condensed'], true),
+      concept('pause', 'concepts/pause/index.html', 'POP Pause', 'Horizon · encre et orange',
+        'Menu pause : la vraie carte du jeu en grand, une colonne d’onglets à gauche, la fiche de destination posée sur la carte. Un seul orange pour l’action.', ['Vraie carte', 'Point GPS réel', 'Q / E'], true),
       concept('barber', 'concepts/barber/index.html', 'POP Barber', 'Noir et rouge',
         'Le jeu passe en noir et blanc pour laisser le personnage au centre, un seul rouge pour l’action. Variantes, couleurs, panier.', ['Barlow Condensed', 'Panier'], true),
       concept('hud-notifs', 'concepts/hud/index.html?only=notifs', 'POP Notify', SIGNAL,

@@ -1,4 +1,4 @@
-/* Concept menu pause « Atlas » : onglets, vraie carte du jeu, point GPS réel, réglages qui changent. */
+/* Concept menu pause « Horizon » : onglets, vraie carte du jeu, point GPS réel, réglages qui changent. */
 (function () {
   'use strict';
   fillIcons();
@@ -7,9 +7,9 @@
   var cur = 0;
 
   var PLACES = {
-    bennys: { name: 'Benny’s Original<br>Motor Works', short: 'Benny’s', addr: 'Strawberry Ave · Strawberry', dist: '2,4 km', time: '4 min', open: '24 h / 24' },
-    pillbox: { name: 'Pillbox Hill<br>Medical Center', short: 'Pillbox Hill', addr: 'Elgin Ave · Pillbox Hill', dist: '3,1 km', time: '5 min', open: '24 h / 24' },
-    impound: { name: 'Fourrière<br>de Davis', short: 'la fourrière', addr: 'Innocence Blvd · Davis', dist: '4,8 km', time: '7 min', open: '8 h à 22 h' }
+    bennys: { name: 'Benny’s Original Motor Works', short: 'Benny’s', addr: 'Strawberry Ave · Strawberry', dist: '2,4 km', time: '4 min', open: '24 h / 24' },
+    pillbox: { name: 'Pillbox Hill Medical Center', short: 'Pillbox Hill', addr: 'Elgin Ave · Pillbox Hill', dist: '3,1 km', time: '5 min', open: '24 h / 24' },
+    impound: { name: 'Fourrière de Davis', short: 'la fourrière', addr: 'Innocence Blvd · Davis', dist: '4,8 km', time: '7 min', open: '8 h à 22 h' }
   };
   var place = 'bennys';
 
@@ -43,7 +43,7 @@
   document.querySelectorAll('#legend li').forEach(function (li) {
     li.addEventListener('click', function () {
       li.classList.toggle('is-on');
-      toast((li.classList.contains('is-on') ? 'Affichés : ' : 'Masqués : ') + li.querySelector('span').textContent);
+      toast((li.classList.contains('is-on') ? 'Affichés : ' : 'Masqués : ') + li.textContent.trim());
     });
   });
 

@@ -9,126 +9,125 @@
 </head>
 <body>
 <div id="stage">
-  <div class="veil"></div>
+  <div class="shade"></div>
 
-  <!-- Barre du haut -->
-  <header class="top">
-    <div class="who-l"><span class="place">Los Santos<small>Samedi · 20:31</small></span></div>
+  <!-- Cadre de la carte : en jeu, la vraie carte de GTA s'affiche ici (mini-carte déplacée par le Lua) -->
+  <div class="map" id="map">
+    <p class="m-ph">Carte du jeu</p>
+  </div>
+
+  <!-- Colonne de gauche : heure, onglets, contenu de l'onglet, joueur -->
+  <aside class="rail">
+    <div class="clock">
+      <b>20:31</b>
+      <span>Samedi · Los Santos</span>
+    </div>
+
     <nav class="tabs" id="tabs">
-      <span class="k">Q</span>
-      <button type="button" data-v="map" class="is-on">Carte</button>
-      <button type="button" data-v="char">Personnage</button>
-      <button type="button" data-v="jobs">Missions</button>
-      <button type="button" data-v="settings">Paramètres</button>
-      <span class="k">E</span>
+      <button type="button" data-v="map" class="is-on"><i>01</i>Carte</button>
+      <button type="button" data-v="char"><i>02</i>Personnage</button>
+      <button type="button" data-v="jobs"><i>03</i>Missions</button>
+      <button type="button" data-v="settings"><i>04</i>Réglages</button>
     </nav>
-    <div class="who-r"><b>Camille Lefèvre</b><span>2 450 $ · 48 978 $</span></div>
-  </header>
 
-  <!-- ===== Carte ===== -->
-  <section class="view" data-view="map">
-    <aside class="col-l">
-      <p class="lbl">Légende</p>
+    <div class="ctx" data-for="map">
+      <p class="lbl">Afficher</p>
       <ul class="legend" id="legend">
-        <li class="is-on"><i data-ico="wrench"></i><span>Garages</span><b>4</b></li>
-        <li class="is-on"><i data-ico="car"></i><span>Concessions</span><b>2</b></li>
-        <li class="is-on"><i data-ico="medkit"></i><span>Hôpitaux</span><b>3</b></li>
-        <li><i data-ico="shield"></i><span>Police</span><b>5</b></li>
-        <li><i data-ico="lock"></i><span>Fourrière</span><b>1</b></li>
-        <li><i data-ico="fuel"></i><span>Stations</span><b>12</b></li>
+        <li class="is-on"><i data-ico="wrench"></i>Garages</li>
+        <li class="is-on"><i data-ico="car"></i>Concessions</li>
+        <li class="is-on"><i data-ico="medkit"></i>Hôpitaux</li>
+        <li><i data-ico="shield"></i>Police</li>
+        <li><i data-ico="lock"></i>Fourrière</li>
+        <li><i data-ico="fuel"></i>Stations</li>
       </ul>
       <p class="lbl">Récents</p>
       <ul class="recent" id="recent">
-        <li data-place="bennys" class="is-on"><b>Benny’s Original Motor Works</b><span>Strawberry · 2,4 km</span></li>
-        <li data-place="pillbox"><b>Pillbox Hill Medical</b><span>Pillbox Hill · 3,1 km</span></li>
-        <li data-place="impound"><b>Fourrière de Davis</b><span>Davis · 4,8 km</span></li>
+        <li data-place="bennys" class="is-on"><b>Benny’s Original Motor Works</b><span>2,4 km</span></li>
+        <li data-place="pillbox"><b>Pillbox Hill Medical</b><span>3,1 km</span></li>
+        <li data-place="impound"><b>Fourrière de Davis</b><span>4,8 km</span></li>
       </ul>
-    </aside>
-
-    <!-- Cadre de la carte : en jeu, la vraie carte de GTA s'affiche ici (mini-carte déplacée par le Lua) -->
-    <div class="map" id="map">
-      <p class="m-name">CARTE</p>
-      <p class="m-ph">La carte du jeu s’affiche ici en jeu.</p>
-      <div class="zoom"><button type="button" id="zIn" aria-label="Zoomer">+</button><button type="button" id="zOut" aria-label="Dézoomer">−</button></div>
     </div>
 
-    <aside class="col-r">
+    <div class="me">
+      <div><b>Camille Lefèvre</b><span>Mécano · Benny’s</span></div>
+      <dl><dt>Espèces</dt><dd>2 450 $</dd><dt>Banque</dt><dd>48 978 $</dd></dl>
+      <button type="button" class="quit" id="quit">Quitter le serveur</button>
+    </div>
+  </aside>
+
+  <!-- ===== Carte : fiche de destination posée sur la carte ===== -->
+  <section class="view" data-view="map">
+    <article class="dest">
       <p class="lbl">Destination</p>
-      <h2 id="dName">Benny’s Original<br>Motor Works</h2>
+      <h2 id="dName">Benny’s Original Motor Works</h2>
       <p class="addr" id="dAddr">Strawberry Ave · Strawberry</p>
       <dl class="facts">
         <div><dt>Distance</dt><dd id="dDist">2,4 km</dd></div>
         <div><dt>Trajet</dt><dd id="dTime">4 min</dd></div>
-        <div><dt>Ouvert</dt><dd id="dOpen">24 h / 24</dd></div>
+        <div><dt>Horaires</dt><dd id="dOpen">24 h / 24</dd></div>
       </dl>
       <button type="button" class="btn main" id="gpsOn">Placer le point GPS</button>
       <button type="button" class="btn" id="gpsOff">Retirer l’itinéraire</button>
-    </aside>
+    </article>
+    <div class="zoom"><button type="button" id="zIn" aria-label="Zoomer">+</button><button type="button" id="zOut" aria-label="Dézoomer">−</button></div>
   </section>
 
   <!-- ===== Personnage ===== -->
-  <section class="view" data-view="char" hidden>
-    <aside class="col-l">
-      <p class="lbl">Identité</p>
-      <h2 class="big">Camille<br>Lefèvre</h2>
-      <dl class="facts col">
-        <div><dt>Métier</dt><dd>Mécano · Benny’s</dd></div>
-        <div><dt>Né le</dt><dd>12/04/1996</dd></div>
-        <div><dt>Permis</dt><dd>B · Moto</dd></div>
-        <div><dt>Temps de jeu</dt><dd>46 h</dd></div>
-      </dl>
-    </aside>
-    <div class="panel wide">
-      <p class="lbl">Compétences</p>
-      <table class="stats">
-        <tr><td>Endurance</td><td class="bar"><span style="width:72%"></span></td><td class="v">72</td></tr>
-        <tr><td>Conduite</td><td class="bar"><span style="width:88%"></span></td><td class="v">88</td></tr>
-        <tr><td>Mécanique</td><td class="bar"><span style="width:64%"></span></td><td class="v">64</td></tr>
-        <tr><td>Tir</td><td class="bar"><span style="width:41%"></span></td><td class="v">41</td></tr>
-        <tr><td>Discrétion</td><td class="bar"><span style="width:30%"></span></td><td class="v">30</td></tr>
-      </table>
-      <p class="lbl">Argent</p>
-      <dl class="facts">
-        <div><dt>Espèces</dt><dd>2 450 $</dd></div>
-        <div><dt>Banque</dt><dd>48 978 $</dd></div>
-        <div><dt>Société</dt><dd>12 300 $</dd></div>
-      </dl>
+  <section class="view page" data-view="char" hidden>
+    <h1>Camille Lefèvre</h1>
+    <p class="sub">Mécano chez Benny’s · née le 12/04/1996 · permis B et moto</p>
+    <div class="grid2">
+      <div>
+        <p class="lbl">Compétences</p>
+        <ul class="stats">
+          <li><span>Conduite</span><i style="--v:88%"></i><b>88</b></li>
+          <li><span>Endurance</span><i style="--v:72%"></i><b>72</b></li>
+          <li><span>Mécanique</span><i style="--v:64%"></i><b>64</b></li>
+          <li><span>Tir</span><i style="--v:41%"></i><b>41</b></li>
+          <li><span>Discrétion</span><i style="--v:30%"></i><b>30</b></li>
+        </ul>
+      </div>
+      <div>
+        <p class="lbl">Argent</p>
+        <dl class="money">
+          <div><dt>Espèces</dt><dd>2 450 $</dd></div>
+          <div><dt>Banque</dt><dd>48 978 $</dd></div>
+          <div><dt>Société</dt><dd>12 300 $</dd></div>
+        </dl>
+        <p class="lbl">Temps de jeu</p>
+        <p class="big">46 h</p>
+      </div>
     </div>
   </section>
 
   <!-- ===== Missions ===== -->
-  <section class="view" data-view="jobs" hidden>
-    <div class="panel wide">
-      <p class="lbl">En cours</p>
-      <ul class="jobs">
-        <li class="done"><span class="st">Fait</span><b>Livrer la Sultan au garage</b><em>Benny’s</em></li>
-        <li class="cur"><span class="st">2 / 3</span><b>Récupérer les factures impayées</b><em>Strawberry</em></li>
-        <li><span class="st">0 / 1</span><b>Trouver un client à Davis</b><em>Davis</em></li>
-        <li><span class="st">0 / 4</span><b>Remorquer les véhicules mal garés</b><em>Vespucci</em></li>
-      </ul>
-    </div>
+  <section class="view page" data-view="jobs" hidden>
+    <h1>Missions</h1>
+    <p class="sub">Clique sur une mission pour la suivre.</p>
+    <ul class="jobs">
+      <li class="done"><span class="st">Fait</span><b>Livrer la Sultan au garage</b><em>Benny’s</em></li>
+      <li class="cur"><span class="st">2 / 3</span><b>Récupérer les factures impayées</b><em>Strawberry</em></li>
+      <li><span class="st">0 / 1</span><b>Trouver un client à Davis</b><em>Davis</em></li>
+      <li><span class="st">0 / 4</span><b>Remorquer les véhicules mal garés</b><em>Vespucci</em></li>
+    </ul>
   </section>
 
-  <!-- ===== Paramètres ===== -->
-  <section class="view" data-view="settings" hidden>
-    <div class="panel wide">
-      <p class="lbl">Affichage</p>
-      <ul class="opts">
-        <li><span>Taille de l’interface</span><div class="sel"><button type="button">‹</button><b>100 %</b><button type="button">›</button></div></li>
-        <li><span>Mini-carte</span><div class="sel"><button type="button">‹</button><b>Toujours</b><button type="button">›</button></div></li>
-        <li><span>Langue</span><div class="sel"><button type="button">‹</button><b>Français</b><button type="button">›</button></div></li>
-        <li><span>Notifications</span><div class="sel"><button type="button">‹</button><b>Activées</b><button type="button">›</button></div></li>
-      </ul>
-    </div>
+  <!-- ===== Réglages ===== -->
+  <section class="view page" data-view="settings" hidden>
+    <h1>Réglages</h1>
+    <p class="sub">Affichage et interface.</p>
+    <ul class="opts">
+      <li><span>Taille de l’interface</span><div class="sel"><button type="button">‹</button><b>100 %</b><button type="button">›</button></div></li>
+      <li><span>Mini-carte</span><div class="sel"><button type="button">‹</button><b>Toujours</b><button type="button">›</button></div></li>
+      <li><span>Langue</span><div class="sel"><button type="button">‹</button><b>Français</b><button type="button">›</button></div></li>
+      <li><span>Notifications</span><div class="sel"><button type="button">‹</button><b>Activées</b><button type="button">›</button></div></li>
+    </ul>
   </section>
 
-  <!-- Barre du bas -->
-  <footer class="bottom">
-    <span><b class="k">Q</b><b class="k">E</b>Onglets</span>
-    <span><b class="k">Molette</b>Zoom</span>
-    <span class="sp"></span>
-    <button type="button" class="quit" id="quit">Quitter le serveur</button>
-    <span><b class="k">Échap</b>Reprendre</span>
+  <footer class="keys">
+    <span><b>Q</b><b>E</b>Onglets</span>
+    <span><b>Molette</b>Zoom</span>
+    <span><b>Échap</b>Reprendre</span>
   </footer>
 </div>
 <script src="../_shared/stage.js"></script>
