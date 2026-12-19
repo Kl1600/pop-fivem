@@ -1,0 +1,44 @@
+/* POP « liquid glass » : la matière commune des UI POP (décision du 19/12/2026).
+   À coller tel quel dans un script (web/glass.css), puis ajouter la classe .pop-glass
+   ou reprendre les variables dans les sélecteurs du script.
+   En jeu, backdrop-filter ne floute pas le monde derrière la NUI : le verre tient par sa teinte. */
+:root {
+  --glass-tint: rgba(18, 20, 24, .62);
+  --glass-shine: linear-gradient(150deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .05) 38%, rgba(255, 255, 255, .02) 62%, rgba(255, 255, 255, .09) 100%);
+  --glass-bg: var(--glass-shine), var(--glass-tint);
+  --glass-border: 1px solid rgba(255, 255, 255, .22);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 24px 60px rgba(0, 0, 0, .35);
+  --glass-radius: 22px;
+  --glass-radius-sm: 14px;
+  --glass-field: rgba(255, 255, 255, .08);
+  --glass-field-border: 1px solid rgba(255, 255, 255, .12);
+  --glass-field-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
+  --glass-chip: rgba(255, 255, 255, .1);
+  --glass-chip-border: 1px solid rgba(255, 255, 255, .18);
+  --glass-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
+  --glass-accent: #5695C8;
+  --glass-accent-bg: linear-gradient(180deg, rgba(120, 178, 225, .95), rgba(86, 149, 200, .95));
+}
+.pop-glass {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%);
+  border: var(--glass-border) !important;
+  border-radius: var(--glass-radius) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+.pop-glass-sm { border-radius: var(--glass-radius-sm) !important; }
+.pop-glass-field {
+  background: var(--glass-field) !important;
+  border: var(--glass-field-border) !important;
+  border-radius: var(--glass-radius-sm) !important;
+  box-shadow: var(--glass-field-shadow) !important;
+}
+.pop-glass-chip {
+  background: var(--glass-chip) !important;
+  border: var(--glass-chip-border) !important;
+  box-shadow: var(--glass-chip-shadow) !important;
+  border-radius: 999px !important;
+}
+
+/* ---- pop_emotes : sélecteurs du script passés en verre ---- */
+.menu-container { background: var(--glass-bg); border: var(--glass-border); box-shadow: var(--glass-shadow); border-radius: var(--glass-radius); }

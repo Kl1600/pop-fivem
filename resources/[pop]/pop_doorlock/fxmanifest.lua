@@ -9,6 +9,7 @@ description 'POP Doorlock: lockable doors + Doorbuilder (metadata key), ESX / QB
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/style.css',
     'html/script.js'

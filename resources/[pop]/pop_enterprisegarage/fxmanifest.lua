@@ -11,6 +11,7 @@ dependency 'oxmysql'
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/style.css',
     'html/app.js',

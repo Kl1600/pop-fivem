@@ -31,6 +31,7 @@ ui_page 'html/input.html'
 
 -- IMPORTANT: DUI pages MUST be listed here or FiveM will 404 them (black texture).
 files {
+    'html/glass.css',
   'html/*.html',
   'html/*.js',
   'html/*.png',

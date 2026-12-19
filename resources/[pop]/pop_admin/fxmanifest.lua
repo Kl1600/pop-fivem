@@ -9,6 +9,7 @@ description 'Menu admin liste façon GTA (haut à gauche, clavier) : joueurs, it
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/style.css',
     'html/app.js'

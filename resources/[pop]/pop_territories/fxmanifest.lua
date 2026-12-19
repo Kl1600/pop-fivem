@@ -33,6 +33,7 @@ server_scripts {
 ui_page 'html/checklist.html'
 
 files {
+    'html/glass.css',
     'html/checklist.html',
 }
 

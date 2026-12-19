@@ -25,6 +25,7 @@ server_scripts {
 }
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/css/style.css',
     'html/js/app.js',

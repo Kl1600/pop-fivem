@@ -9,6 +9,7 @@ lua54 'yes'
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/css/style.css',
     'html/js/app.js',

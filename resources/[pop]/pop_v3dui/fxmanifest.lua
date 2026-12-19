@@ -11,6 +11,7 @@ description '3D world UI (prompts, texts, icons) rendered in HTML/CSS'
 ui_page 'html/index.html'
 
 files {
+    'html/glass.css',
     'html/index.html',
     'html/style.css',
     'html/script.js',
