@@ -35,8 +35,11 @@ RegisterNUICallback('requestTextures', function(data, cb)
 end)
 
 RegisterNUICallback('openClothes', function(data, cb)
-    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
-    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
+    -- Démo (liste UI POP) : ouvre le vrai magasin en mode essai (rien n'est acheté ni gardé).
+    if not LocalPlayer.state.charcreatorOpen then
+        if LocalPlayer.state.showcaseOpen then TriggerEvent('pop_showcase:client:launch', 'clothes') end
+        return cb('ok')
+    end
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'closeCreator' })
 
@@ -49,8 +52,11 @@ RegisterNUICallback('openClothes', function(data, cb)
 end)
 
 RegisterNUICallback('openTattoos', function(data, cb)
-    -- Démo (liste UI POP, pop_showcase) : l'interface s'affiche sans le vrai créateur → rien ne s'applique.
-    if not LocalPlayer.state.charcreatorOpen then return cb('ok') end
+    -- Démo (liste UI POP) : ouvre le vrai magasin en mode essai (rien n'est acheté ni gardé).
+    if not LocalPlayer.state.charcreatorOpen then
+        if LocalPlayer.state.showcaseOpen then TriggerEvent('pop_showcase:client:launch', 'tattoos') end
+        return cb('ok')
+    end
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'closeCreator' })
 

@@ -156,6 +156,15 @@ AddEventHandler('clothes:openFromCreator', function()
     OpenShopMenu(fakeShop)
 end)
 
+-- Démo depuis la liste UI POP (pop_showcase) : vrai magasin, mais achat bloqué
+-- et tenue d'origine remise à la fermeture. Événement local seulement (pas réseau).
+AddEventHandler('pop_clothes:client:openDemo', function(shopType)
+    if Clothes.inMenu or (shopType ~= 'clothing' and shopType ~= 'tattoo') then return end
+    Clothes.demo = true
+    LocalPlayer.state:set('popClothesDemo', true, false)
+    OpenShopMenu({ name = 'Démo', type = shopType })
+end)
+
 RegisterNetEvent('tattoos:openFromCreator')
 AddEventHandler('tattoos:openFromCreator', function()
     Clothes.openedFromCreator = true

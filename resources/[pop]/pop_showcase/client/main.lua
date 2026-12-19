@@ -222,7 +222,17 @@ end)
 
 -- Vraies interfaces du serveur ouvertes depuis la liste (liste blanche).
 -- La liste se ferme, l'interface s'ouvre, puis la liste revient quand le joueur la ferme.
+local function clothesDemo(kind)
+    return {
+        resource = 'pop_clothes',
+        open = function() TriggerEvent('pop_clothes:client:openDemo', kind) end,
+        isOpen = function() return LocalPlayer.state.popClothesDemo == true end,
+    }
+end
+
 local LAUNCH = {
+    clothes = clothesDemo('clothing'),
+    tattoos = clothesDemo('tattoo'),
     inventory = {
         resource = 'pop_inventory',
         open = function() TriggerEvent('pop_inventory:client:openInventory') end,
@@ -230,22 +240,33 @@ local LAUNCH = {
     },
 }
 
-RegisterNUICallback('launch', function(data, cb)
-    local l = LAUNCH[data and data.id]
-    if not l or GetResourceState(l.resource) ~= 'started' then return cb('error') end
-    cb('ok')
+local launching = false
+local function launch(id)
+    local l = LAUNCH[id]
+    if launching or not isOpen or not l or GetResourceState(l.resource) ~= 'started' then return false end
+    launching = true
     close()
     CreateThread(function()
         Wait(150) -- le focus NUI de la liste doit être relâché
         l.open()
         local t = GetGameTimer() + 2000
         while not l.isOpen() and GetGameTimer() < t do Wait(50) end
-        if not l.isOpen() then return end
-        while l.isOpen() do Wait(250) end
-        Wait(150)
+        if l.isOpen() then
+            while l.isOpen() do Wait(250) end
+            Wait(150)
+        end
+        launching = false
         if not isOpen then open() end
     end)
+    return true
+end
+
+RegisterNUICallback('launch', function(data, cb)
+    cb(launch(data and data.id) and 'ok' or 'error')
 end)
+
+-- Depuis une démo affichée dans la liste (ex. garde-robe du créateur). Local seulement.
+AddEventHandler('pop_showcase:client:launch', function(id) launch(id) end)
 
 RegisterNUICallback('close', function(_, cb)
     close()

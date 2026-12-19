@@ -135,6 +135,14 @@ RegisterNUICallback('switchCategory', function(data, cb)
 end)
 
 RegisterNUICallback('buy', function(data, cb)
+    if Clothes.demo then
+        -- Démo : aucun achat, on ferme et la tenue d'origine revient
+        BeginTextCommandThefeedPost('STRING')
+        AddTextComponentSubstringPlayerName('Démo : aucun achat, ta tenue reste la même.')
+        EndTextCommandThefeedPostTicker(false, false)
+        SendNUIMessage({ action = 'close' })
+        return cb('ok')
+    end
     TriggerServerEvent('clothes:buy_all', data)
     cb('ok')
 end)
@@ -214,6 +222,10 @@ RegisterNUICallback('close', function(data, cb)
         TriggerEvent('pop_charcreator:reopen')
     end
     Clothes.purchaseCompleted = false
+    if Clothes.demo then
+        Clothes.demo = false
+        LocalPlayer.state:set('popClothesDemo', false, false)
+    end
     cb('ok')
 end)
 
