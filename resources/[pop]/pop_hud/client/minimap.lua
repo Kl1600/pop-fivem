@@ -35,7 +35,8 @@ CreateThread(function()
         if not LocalPlayer.state.popMapOverride then
             -- Radar caché en menu pause, HUD désactivé, perso non chargé, créateur de personnage ou liste UI POP (F1)
             local pauseActive = IsPauseMenuActive()
-            if pauseActive or not Hud.show or not Hud.ready or LocalPlayer.state.charcreatorOpen or LocalPlayer.state.showcaseOpen then
+            if pauseActive or not Hud.show or not Hud.ready or LocalPlayer.state.charcreatorOpen or LocalPlayer.state.showcaseOpen
+                or LocalPlayer.state.pauseOpen or LocalPlayer.state.popMapHidden then
                 DisplayRadar(false)
             else
                 DisplayRadar(true)

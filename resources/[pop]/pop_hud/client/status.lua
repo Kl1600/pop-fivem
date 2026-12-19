@@ -68,7 +68,7 @@ CreateThread(function()
         local ped = PlayerPedId()
         local maxHealth = GetEntityMaxHealth(ped) - 100
         local health = maxHealth > 0 and math.floor((GetEntityHealth(ped) - 100) / maxHealth * 100 + 0.5) or 0
-        local showHud = Hud.show and Hud.ready and not LocalPlayer.state.charcreatorOpen
+        local showHud = Hud.show and Hud.ready and not LocalPlayer.state.charcreatorOpen and not LocalPlayer.state.pauseOpen
         local _, _, _, hours, minutes = GetLocalTime()
 
         -- Mode de voix (pma-voice)

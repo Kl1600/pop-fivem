@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>POP Pause</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit/glass.css">
+<link rel="stylesheet" href="style.css">
+<style>#pause, .modal { display: none; } #pause.on { display: flex; } .modal.on { display: grid; }</style>
+</head>
+<body>
+<div class="cine" id="cine" aria-hidden="true"><span></span><span></span></div>
+
+<div id="pause">
+  <aside class="rail">
+    <div class="brand"><span class="logo">POP</span><small id="srv"></small></div>
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab on" data-view="home" role="tab"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span data-locale="ui_home"></span></button>
+      <button type="button" class="tab" data-act="map" role="tab"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-locale="ui_map"></span></button>
+      <button type="button" class="tab" data-view="settings" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span data-locale="ui_settings"></span></button>
+      <button type="button" class="tab" data-view="report" role="tab"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16v.5"/></svg><span data-locale="ui_report"></span></button>
+    </nav>
+    <button type="button" class="tab quit" data-act="quit"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span data-locale="ui_quit"></span></button>
+  </aside>
+
+  <section class="stage">
+    <header class="head">
+      <h1 id="title" data-locale="ui_menu"></h1>
+      <div class="clock"><span id="day"></span><b id="time"></b></div>
+    </header>
+
+    <!-- Accueil -->
+    <div class="view on" id="v-home">
+      <div class="grid">
+        <button type="button" class="card map" data-act="map">
+          <span class="mapart" aria-hidden="true"></span>
+          <span class="ch"><span class="lbl" data-locale="ui_map"></span><span class="sub" data-locale="ui_map_sub"></span></span>
+          <span class="go" data-locale="ui_open"></span>
+        </button>
+        <div class="card profile">
+          <span class="lbl" data-locale="ui_profile"></span>
+          <div class="who"><span class="av" id="av">–</span><span><b id="pname">…</b><small id="pjob"></small></span><span class="pid" id="pid"></span></div>
+          <div class="kv">
+            <span><small data-locale="ui_cash"></small><b id="cash">–</b></span>
+            <span><small data-locale="ui_bank"></small><b id="bank">–</b></span>
+            <span><small data-locale="ui_session"></small><b id="session">–</b></span>
+            <span><small data-locale="ui_players"></small><b id="players">–</b></span>
+          </div>
+        </div>
+        <button type="button" class="card small" data-view="settings">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+          <span class="ch"><span class="lbl" data-locale="ui_settings"></span><span class="sub" data-locale="ui_settings_sub"></span></span>
+        </button>
+        <button type="button" class="card small" data-act="store" id="storeCard">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+          <span class="ch"><span class="lbl" data-locale="ui_store"></span><span class="sub" data-locale="ui_store_sub"></span></span>
+        </button>
+        <div class="card clips">
+          <span class="lbl" data-locale="ui_clips"></span>
+          <span class="rec" id="rec"><i></i><span data-locale="ui_recording"></span></span>
+          <div class="acts">
+            <button type="button" class="pill" data-clip="start" data-locale="ui_clip_start"></button>
+            <button type="button" class="pill" data-clip="save" data-locale="ui_clip_save"></button>
+            <button type="button" class="pill" data-clip="cancel" data-locale="ui_clip_cancel"></button>
+            <button type="button" class="pill acc" data-clip="editor" data-locale="ui_clip_editor"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paramètres -->
+    <div class="view" id="v-settings">
+      <div class="set">
+        <div class="cats">
+          <button type="button" class="cat on" data-cat="interface" data-locale="ui_cat_interface"></button>
+          <button type="button" class="cat" data-cat="display" data-locale="ui_cat_display"></button>
+          <button type="button" class="cat" data-cat="game" data-locale="ui_cat_game"></button>
+        </div>
+        <div class="panel">
+          <div class="pane on" data-pane="interface">
+            <div class="opt" data-key="hud"><span><b data-locale="ui_hud"></b><small data-locale="ui_hud_sub"></small></span><i class="sw"></i></div>
+            <div class="opt" data-key="minimap"><span><b data-locale="ui_minimap"></b><small data-locale="ui_minimap_sub"></small></span><i class="sw"></i></div>
+          </div>
+          <div class="pane" data-pane="display">
+            <div class="opt" data-key="cinema"><span><b data-locale="ui_cinema"></b><small data-locale="ui_cinema_sub"></small></span><i class="sw"></i></div>
+            <div class="opt" data-key="blur"><span><b data-locale="ui_blur"></b><small data-locale="ui_blur_sub"></small></span><i class="sw"></i></div>
+          </div>
+          <div class="pane" data-pane="game">
+            <p class="note" data-locale="ui_gta_text"></p>
+            <div class="gta">
+              <span data-locale="ui_gta_graphics"></span><span data-locale="ui_gta_controls"></span><span data-locale="ui_gta_audio"></span><span data-locale="ui_gta_camera"></span><span data-locale="ui_gta_display"></span>
+            </div>
+            <button type="button" class="pill acc big" data-act="gtaSettings" data-locale="ui_gta_open"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Signaler un bug -->
+    <div class="view" id="v-report">
+      <div class="card form">
+        <span class="lbl" data-locale="ui_report"></span>
+        <textarea id="rtext" maxlength="600" data-ph="ui_report_ph"></textarea>
+        <div class="row"><span class="msg" id="rmsg"></span><button type="button" class="pill acc" id="rsend" data-locale="ui_send"></button></div>
+      </div>
+    </div>
+
+    <footer class="keys">
+      <span><kbd>Tab</kbd><em data-locale="ui_navigate"></em></span>
+      <span><kbd>Échap</kbd><em data-locale="ui_resume"></em></span>
+    </footer>
+  </section>
+</div>
+
+<div class="modal" id="quitBox" role="dialog" aria-modal="true">
+  <div class="card box">
+    <span class="lbl" data-locale="ui_quit_title"></span>
+    <p data-locale="ui_quit_text"></p>
+    <div class="row"><button type="button" class="pill" id="qNo" data-locale="ui_back"></button><button type="button" class="pill danger" id="qYes" data-locale="ui_quit"></button></div>
+  </div>
+</div>
+
+<script src="kit/pop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
