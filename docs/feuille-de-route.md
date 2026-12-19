@@ -5,6 +5,7 @@ Décisions du client :
 - La base se finit **dans la DA d'origine** (couleurs et style d'origine de chaque script, pas les DA des concepts F1).
 - Police et banque : on les reprend.
 - **Style des nouvelles UI : « liquid glass »** (19/12) : verre clair avec reflets (dégradé blanc léger + teinte sombre ~60 %), bord blanc 22 %, liseré lumineux en haut, coins 22 px, champs 14 px, boutons en pilule, police Outfit et bleu #5695C8 du créateur de personnage. En jeu, `backdrop-filter` ne floute pas le monde derrière la NUI : le verre tient par sa teinte. Chaque nouvelle UI passe d'abord par le canvas Claude Design « POP Base · UI ».
+  Appliqué le 19/12 à toutes les UI de la base par une feuille `glass.css` par script (copie de `templates/pop_base/web/kit/glass.css` + sélecteurs du script), chargée en dernier : créateur, notifications, inventaire, mort, HUD, EMS, mécano, fourrière, concession, vêtements, Benny's, carburant, examen médical, admin, management, crew, emotes, garage entreprise, portes, deal, territoires, prompts 3D, police, intérim, chat (dans chat_theme.css), carnet. Pas touchés : carte d'identité et passeport (documents dessinés), éditeurs d'affiches et de tableaux, écran de chargement, POP Tab (appli compilée), pop_showcase (liste pour les recruteurs).
 - Les tests en jeu se feront **tous d'un coup à la fin** : chaque étape doit être lintée et relue avant d'être poussée.
 
 ## Étape 1 : chaque script marche sans erreur
