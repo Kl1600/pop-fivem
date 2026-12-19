@@ -33,9 +33,9 @@ CreateThread(function()
         Wait(Config.RadarRefresh)
         -- Une autre ressource (pop_showcase, carte du menu pause) a pris la mini-carte : on n'y touche pas.
         if not LocalPlayer.state.popMapOverride then
-            -- Radar caché en menu pause, HUD désactivé, perso non chargé ou créateur de personnage
+            -- Radar caché en menu pause, HUD désactivé, perso non chargé, créateur de personnage ou liste UI POP (F1)
             local pauseActive = IsPauseMenuActive()
-            if pauseActive or not Hud.show or not Hud.ready or LocalPlayer.state.charcreatorOpen then
+            if pauseActive or not Hud.show or not Hud.ready or LocalPlayer.state.charcreatorOpen or LocalPlayer.state.showcaseOpen then
                 DisplayRadar(false)
             else
                 DisplayRadar(true)

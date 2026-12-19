@@ -93,6 +93,8 @@ local function setMap(on, r)
             Wait(50)
             SetRadarBigmapEnabled(false, false)
         end
+        -- Retour à la liste : la mini-carte reste cachée
+        if isOpen and Config.HideRadar then DisplayRadar(false) end
     end
 end
 
@@ -171,13 +173,15 @@ local function close()
     storeVehicle()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
-    if Config.HideRadar then DisplayRadar(true) end
+    LocalPlayer.state:set('showcaseOpen', false, false)
+    if Config.HideRadar and GetResourceState('pop_hud') ~= 'started' then DisplayRadar(true) end
 end
 
 local function open()
     isOpen = true
     SetNuiFocus(true, true)
-    if Config.HideRadar then DisplayRadar(false) end
+    -- pop_hud lit ce state et garde la mini-carte cachée tant que la liste est ouverte
+    if Config.HideRadar then LocalPlayer.state:set('showcaseOpen', true, false) DisplayRadar(false) end
     local female = GetEntityModel(PlayerPedId()) == `mp_f_freemode_01`
     SendNUIMessage({ action = 'open', lang = Config.Locale, resources = resourceStates(), female = female })
 end
@@ -229,6 +233,7 @@ AddEventHandler('onResourceStop', function(name)
     if name == GetCurrentResourceName() and isOpen then
         setPedCam(false)
         SetNuiFocus(false, false)
+        LocalPlayer.state:set('showcaseOpen', false, false)
         if Config.HideRadar then DisplayRadar(true) end
     end
 end)
