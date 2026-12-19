@@ -23,6 +23,11 @@ Vérification statique faite le 19/12 sur les 42 ressources POP :
 | pop_inventory | `phone:toggleOpen` (téléphone absent), `CallRadioDefault` (non écouté) | Objet téléphone sans effet |
 | pop_management | Callbacks NUI `notify` et `recruitEmployee` absents ; `html/*.svg` dans le manifest sans fichier | Recrutement et messages du panneau sans effet ; avertissement au démarrage |
 
+**Fait le 19/12** :
+- pop_inventory : heure, météo et « Joueurs » du panneau admin passent par pop_admin (repli sur l'inventaire sans pop_admin) ; kit de réparation rebranché ; téléphone → appli Téléphone de POP Tab si lb-phone absent ; code mort retiré (diffusion des objets au sol, déplacement de conteneur). « Changer le torse » et la liste des dégâts marchaient déjà (gérés par la page et par ox_target).
+- Nouveau **pop_notepad** : carnet (écrire, arracher la page), imprimante (copies, 1 feuille par copie), lecture des documents. 5 langues, tous serveurs.
+- pop_management : recrutement par ID et messages du panneau branchés ; contrat de travail imprimé via pop_notepad (le serveur vérifie le grade patron) ; `html/*.svg` retiré du manifest.
+
 ## Étape 2 : finir les 15 scripts (5 langues + tous serveurs)
 pop_admin, pop_affiche, pop_bank, pop_boards, pop_charcreator, pop_clothes, pop_computer, pop_dealing (en cours), pop_death, pop_interim, pop_inventory, pop_livraison, pop_loading, pop_management, pop_medexam, pop_passport, pop_police. Méthode : `docs/standard-international.md`.
 

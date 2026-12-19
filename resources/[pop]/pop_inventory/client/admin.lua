@@ -158,11 +158,59 @@ RegisterNetEvent('pop_inventory:client:setAdminJobs', function(jobs)
   SendNUIMessage({ action = 'setAdminJobs', jobs = jobs or {} })
 end)
 
+-- Heure, météo et joueurs : pop_admin s'en charge s'il tourne (une seule source de vérité,
+-- sinon sa synchro écraserait la nôtre). Sans pop_admin, on garde le réglage de l'inventaire.
+local function adminRunning() return GetResourceState('pop_admin') == 'started' end
+
 RegisterNUICallback('adminSetWeather', function(data, cb)
     if data and data.weather then
-        TriggerServerEvent('pop_inventory:server:adminSetWeather', data.weather)
+        if adminRunning() then
+            TriggerServerEvent('pop_admin:setWeather', data.weather)
+        else
+            TriggerServerEvent('pop_inventory:server:adminSetWeather', data.weather)
+        end
     end
     cb('ok')
+end)
+
+RegisterNUICallback('adminSetTime', function(data, cb)
+    local hour, minute = tonumber(data and data.hour), tonumber(data and data.minute)
+    if hour and minute then
+        if adminRunning() then
+            TriggerServerEvent('pop_admin:setTime', hour, minute, true)
+        else
+            TriggerServerEvent('pop_inventory:server:adminSetTime', hour, minute)
+        end
+    end
+    cb('ok')
+end)
+
+RegisterNUICallback('adminFreezeTime', function(data, cb)
+    local frozen = not (data and data.frozen == false)
+    if adminRunning() then
+        TriggerServerEvent('pop_admin:freezeTime', frozen)
+    else
+        TriggerServerEvent('pop_inventory:server:adminFreezeTime', frozen)
+    end
+    cb('ok')
+end)
+
+-- « Joueurs » du panneau admin : ferme l'inventaire et ouvre le menu de pop_admin.
+RegisterNUICallback('adminOpenPlayers', function(_, cb)
+    cb('ok')
+    if not adminRunning() then
+        Bridge.Notify({ message = L('admin_needs_pop_admin'), type = 'error' })
+        return
+    end
+    Inv.closeUi()
+    SetTimeout(150, function() ExecuteCommand('pop_admin_open') end)
+end)
+
+-- Heure imposée par l'inventaire (seulement sans pop_admin).
+RegisterNetEvent('pop_inventory:client:syncTime', function(hour, minute, frozen)
+    if adminRunning() then return end
+    NetworkOverrideClockTime(math.floor(tonumber(hour) or 12), math.floor(tonumber(minute) or 0), 0)
+    PauseClock(frozen == true)
 end)
 
 -- Admin Vehicles logic

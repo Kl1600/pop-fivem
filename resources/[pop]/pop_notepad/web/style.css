@@ -1,0 +1,71 @@
+/* POP Notepad : DA POP (verre sombre, TT Firs Neue, accent #5d90ec). La feuille lue reste du papier. */
+@import url(https://fonts.cdnfonts.com/css/tt-firs-neue-trl);
+
+body { font-family: 'TT Firs Neue Trl', 'TT Firs Neue', 'Segoe UI', Tahoma, sans-serif; }
+html[dir="rtl"] body { font-family: 'TT Firs Neue Trl', 'Segoe UI', Tahoma, sans-serif; }
+
+.card {
+  position: fixed; left: 50%; top: 50%;
+  width: 560px; max-width: calc(100vw - 48px);
+  transform: translate(-50%, -50%) scale(var(--rsp, 1));
+  padding: 20px 22px;
+  background: rgba(10, 10, 12, .4);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 4px;
+  color: #fff;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kicker { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+.meta { font-size: 12px; color: rgba(255, 255, 255, .5); }
+
+.title-in, .text-in {
+  width: 100%; box-sizing: border-box;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 4px;
+  color: #fff; font: inherit; outline: none;
+  transition: border-color .15s;
+}
+.title-in { height: 40px; padding: 0 12px; font-size: 15px; font-weight: 600; }
+.text-in { height: 260px; padding: 12px; font-size: 14px; font-weight: 300; line-height: 1.5; resize: none; }
+.title-in:focus, .text-in:focus { border-color: #5d90ec; }
+.title-in::placeholder, .text-in::placeholder { color: rgba(255, 255, 255, .3); }
+
+.foot { display: flex; align-items: center; gap: 16px; }
+.foot .actions { margin-inline-start: auto; display: flex; gap: 8px; }
+.copies { display: flex; align-items: center; gap: 8px; }
+.copies b { min-width: 16px; text-align: center; font-size: 14px; }
+.step {
+  width: 26px; height: 26px; border-radius: 4px; cursor: pointer;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); color: #fff; font: inherit;
+}
+.step:hover { border-color: #5d90ec; }
+
+.btn {
+  height: 34px; padding: 0 16px; border-radius: 4px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .12); background: transparent;
+  transition: background .15s, border-color .15s, opacity .15s;
+}
+.btn.small { height: 28px; padding: 0 12px; font-size: 12px; }
+.btn.ghost:hover { background: rgba(255, 255, 255, .06); }
+.btn.main { background: #5d90ec; border-color: #5d90ec; }
+.btn.main:hover { opacity: .9; }
+.btn[disabled] { opacity: .4; cursor: default; }
+
+/* Lecture : une vraie feuille, lisible */
+.sheet {
+  max-height: 60vh; overflow: auto;
+  padding: 28px 30px;
+  background: #f2f0eb; color: #1b1b1d;
+  border-radius: 2px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .2);
+}
+.sheet h1 { margin: 0 0 14px; font-size: 18px; font-weight: 700; }
+.sheet .body { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.sheet .sign { margin: 22px 0 0; font-size: 12px; color: #6a6863; text-align: end; }
+.sheet::-webkit-scrollbar { width: 4px; } .sheet::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .2); }
+.sheet.mono .body { font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.45; }

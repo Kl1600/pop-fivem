@@ -320,6 +320,7 @@ Locales['fr'] = {
     drops_no_permission = 'Permissions insuffisantes pour supprimer les drops.',
     drops_cleared = 'Tous les drops ont été supprimés.',
     admin_time_set = 'Heure réglée sur %02d:%02d',
+    admin_needs_pop_admin = 'Le menu des joueurs demande pop_admin',
     admin_time_frozen = 'Temps figé',
     admin_time_real = 'Temps réel',
     admin_framework_incompatible = 'Incompatible avec ce framework',

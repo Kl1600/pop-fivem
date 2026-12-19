@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title>POP Notepad</title>
+  <link rel="stylesheet" href="kit/pop.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Écrire : carnet ou imprimante -->
+  <section id="write" class="card pop-fade">
+    <header class="head">
+      <span class="kicker" id="wKicker"></span>
+      <span class="meta" id="wPaper"></span>
+    </header>
+    <input id="wTitle" class="title-in" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+    <textarea id="wText" class="text-in" maxlength="1500" spellcheck="false"></textarea>
+    <footer class="foot">
+      <span class="meta" id="wCount"></span>
+      <div class="copies" id="wCopiesBox">
+        <span class="meta" data-locale="ui_copies"></span>
+        <button type="button" class="step" id="wMinus">−</button>
+        <b id="wCopies">1</b>
+        <button type="button" class="step" id="wPlus">+</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="wClose" data-locale="close"></button>
+        <button type="button" class="btn main" id="wSubmit"></button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- Lire : document imprimé ou page arrachée -->
+  <section id="read" class="card pop-fade">
+    <header class="head">
+      <span class="kicker" data-locale="ui_document"></span>
+      <button type="button" class="btn ghost small" id="rClose" data-locale="close"></button>
+    </header>
+    <article class="sheet" id="rSheet">
+      <h1 id="rTitle"></h1>
+      <p class="body" id="rText"></p>
+      <p class="sign" id="rSign"></p>
+    </article>
+  </section>
+
+  <script src="kit/pop.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

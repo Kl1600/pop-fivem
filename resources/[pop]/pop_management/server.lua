@@ -2618,3 +2618,21 @@ AddEventHandler('pop_management:d8OpenChest', function(propertyId)
     if hasKey then openIt()
     else TriggerClientEvent('cr-laptop:notify', _source, 'Vous navez pas la cle de cette propriete.') end
 end)
+
+-- Contrat de travail imprimé (panneau de l'entreprise) : document remis par pop_notepad.
+local lastContract = {}
+RegisterNetEvent('pop_management:server:printContract', function(title, text)
+    local src = source
+    if GetResourceState('pop_notepad') ~= 'started' then return end
+    if type(title) ~= 'string' or type(text) ~= 'string' or #title > 120 or #text > 6000 then return end
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if not xPlayer then return end
+    local job = xPlayer.getJob()
+    if not job or job.grade_name ~= 'boss' then return end
+    local now = os.time()
+    if lastContract[src] and now - lastContract[src] < 5 then return end
+    lastContract[src] = now
+    exports.pop_notepad:GiveDocument(src, { title = title, text = text, mono = true })
+end)
+
+AddEventHandler('playerDropped', function() lastContract[source] = nil end)

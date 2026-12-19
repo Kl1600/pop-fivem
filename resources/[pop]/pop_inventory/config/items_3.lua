@@ -221,7 +221,7 @@ local items = {
     tags = { 'tools' },
     gradientColor = 'rgba(180, 180, 180, 0.4)',
     onUse = function(source, itemData, itemDef)
-        TriggerClientEvent('mt_printers:client:usePrinter', source, itemData)
+        TriggerEvent('pop_notepad:server:use', source, 'printer', itemData)
         return false
     end,
   },
@@ -242,7 +242,7 @@ local items = {
     usable = true,
     tags = { 'misc' },
     onUse = function(source, itemData, itemDef)
-        TriggerClientEvent('mt_printers:client:useDocument', source, itemData)
+        TriggerEvent('pop_notepad:server:use', source, 'print_document', itemData)
         return false
     end,
   },
@@ -267,8 +267,7 @@ local items = {
     tags = { 'misc' },
         gradientColor = 'rgba(180, 140, 90, 0.40)',
     onUse = function(source, itemData, itemDef)
-        TriggerClientEvent('lkrp_notepad:note', source)
-        TriggerClientEvent('lkrp_notepad:OpenNotepadGui', source, itemData)
+        TriggerEvent('pop_notepad:server:use', source, 'notepad', itemData)
         return false
     end,
   },

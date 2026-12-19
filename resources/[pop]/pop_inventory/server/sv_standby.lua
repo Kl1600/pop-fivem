@@ -91,25 +91,6 @@ CreateThread(function()
   end
 end)
 
-RegisterNetEvent('pop_inventory:server:moveRemoteContainer', function()
-  local src = source
-  local identifier = getIdentifier(src)
-  if not identifier then
-    return
-  end
-
-  local ped = GetPlayerPed(src)
-  local coords = GetEntityCoords(ped)
-
-  local container = getNearbyRemoteContainer(src, { x = coords.x, y = coords.y, z = coords.z })
-  if not container then
-    notify(src, L('no_box_nearby_server'))
-    return
-  end
-
-  TriggerClientEvent('pop_inventory:client:startMoveContainer', src, container.id, container.data.coords)
-end)
-
 RegisterNetEvent('pop_inventory:server:takeRemoteContainer', function(propCoords)
   local src = source
   local identifier = getIdentifier(src)

@@ -274,10 +274,11 @@ local items = {
         end)
         if not ok then
           print('^1[pop_inventory] phone.onUse: OpenPhoneWithSim export failed: ' .. tostring(err) .. '^7')
-          TriggerClientEvent('phone:toggleOpen', source, true)
         end
+      elseif GetResourceState('pop_tablet') == 'started' then
+        -- Pas de lb-phone : l'appli Téléphone de POP Tab
+        TriggerClientEvent('pop_tablet:client:open', source, { app = 'telephone' })
       else
-        if Config.Debug then print('^3[pop_inventory] phone.onUse: lb-phone not started, using fallback^7') end
         TriggerClientEvent('phone:toggleOpen', source, true)
       end
       return false

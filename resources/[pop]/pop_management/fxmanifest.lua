@@ -35,7 +35,6 @@ files {
   'html/*.js',
   'html/*.png',
   'html/*.webp',
-  'html/*.svg',
   'html/themes/*.css',
   'html/adder.jpg',
   'html/baller.jpg',

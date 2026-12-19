@@ -1981,7 +1981,7 @@ _______________              _______________
 
   local title = 'Contrat de travail - ' .. fullName
 
-  if GetResourceState('mt_printers') ~= 'started' then
+  if GetResourceState('pop_notepad') ~= 'started' then
     notify("Aucune imprimante disponible sur ce serveur.", {
         title    = 'Imprimante',
         image    = NOTIF_IMG.print,
@@ -1991,9 +1991,8 @@ _______________              _______________
     return
   end
 
-  TriggerServerEvent('mt_printers:server:printDocument',
-    'document', title, contractText, '', 0, 0
-  )
+  -- Le serveur vérifie que tu es patron, puis pop_notepad te remet le document imprimé.
+  TriggerServerEvent('pop_management:server:printContract', title, contractText)
 
   notify("Contrat de travail certifié envoyé à l'imprimante…", {
       title    = 'Imprimante',
@@ -3766,4 +3765,21 @@ end, false)
 RegisterNetEvent('pop_management:client:d8OpenChestUI')
 AddEventHandler('pop_management:client:d8OpenChestUI', function(chestId, label)
     TriggerServerEvent('pop_inventory:server:openStaticChest', chestId, label, 30, 150.0)
+end)
+-- Panneau du gouvernement : recrutement par ID et messages affichés par la page.
+RegisterNUICallback('recruitEmployee', function(data, cb)
+    local targetId = tonumber(data and data.targetId)
+    if targetId and targetId > 0 then
+        TriggerServerEvent('pop_management:recruitEmployee', math.floor(targetId))
+    else
+        notify('ID de joueur invalide.')
+    end
+    cb('ok')
+end)
+
+RegisterNUICallback('notify', function(data, cb)
+    if data and type(data.message) == 'string' and data.message ~= '' then
+        notify(data.message:sub(1, 200))
+    end
+    cb('ok')
 end)

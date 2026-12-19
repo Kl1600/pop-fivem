@@ -158,8 +158,8 @@ RegisterNetEvent('pop_inventory:client:useRepakit', function()
     end
 
     if veh ~= 0 then
-        -- On déclenche la réparation globale (partagée avec le target)
-        TriggerEvent('pop_interacts:client:repairVehicle', veh)
+        -- Réparation complète (client/interactions.lua), l'objet est consommé côté serveur
+        TriggerEvent('pop_inventory:client:repairVehicle', veh)
     else
         Bridge.Notify({ message = L('no_vehicle_nearby'), type = 'error' })
     end
