@@ -43,4 +43,12 @@ Locales['de'] = {
     ui_body = 'Karosserie',
     ui_plate = 'Kennzeichen',
     ui_close = 'Schließen',
+    ui_esc_a = 'Drücke',
+    ui_esc_b = 'zum Verlassen',
+    ui_store_current = 'Aktuelles Fahrzeug einparken',
+    ui_speed = 'Höchstgeschw.',
+    ui_accel = 'Beschleunigung',
+    ui_brake = 'Bremsen',
+    ui_seats = 'Sitze',
+    ui_desc = 'Benzin %s % · Motor %s % · Karosserie %s %',
 }

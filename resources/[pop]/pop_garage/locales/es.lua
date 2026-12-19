@@ -43,4 +43,12 @@ Locales['es'] = {
     ui_body = 'Carrocería',
     ui_plate = 'Matrícula',
     ui_close = 'Cerrar',
+    ui_esc_a = 'Pulsa',
+    ui_esc_b = 'para salir',
+    ui_store_current = 'Guardar el vehículo actual',
+    ui_speed = 'Velocidad máx.',
+    ui_accel = 'Aceleración',
+    ui_brake = 'Frenada',
+    ui_seats = 'Plazas',
+    ui_desc = 'Gasolina %s % · Motor %s % · Carrocería %s %',
 }

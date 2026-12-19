@@ -1,27 +1,33 @@
-/* POP Skillcheck : cadran en verre, aiguille blanche, zone bleue POP (#5695C8). */
-* { box-sizing: border-box; margin: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: 'Outfit', sans-serif; color: #fff; user-select: none; }
-.sc { position: fixed; left: 50%; bottom: 15vh; transform: translateX(-50%) scale(.96); display: flex; align-items: center; gap: 26px; padding: 22px 30px 22px 22px; border-radius: 28px;
-  background: linear-gradient(150deg, rgba(255,255,255,.14), rgba(255,255,255,.03) 45%, rgba(255,255,255,.07)), rgba(16,18,22,.7);
-  border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 24px 60px rgba(0,0,0,.4);
-  opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
-.sc.on { opacity: 1; transform: translateX(-50%) scale(1); }
-.dial { position: relative; width: 168px; height: 168px; }
-.dial svg { width: 100%; height: 100%; }
-.track { fill: rgba(0,0,0,.25); stroke: rgba(255,255,255,.14); stroke-width: 14; }
-.zone { fill: none; stroke: #5695C8; stroke-width: 14; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(86,149,200,.8)); transition: stroke .15s; }
-#needle line { stroke: #fff; stroke-width: 3.5; stroke-linecap: round; }
-#needle circle { fill: #fff; }
-.hub { fill: #fff; }
-.tl { display: flex; align-items: center; gap: 10px; }
-.key { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center;
-  font-weight: 600; font-size: 15px; border: 1px solid rgba(86,149,200,.7); color: #9cc6ea; background: rgba(86,149,200,.14); }
-.txt { display: flex; flex-direction: column; gap: 6px; max-width: 260px; }
-.txt b { font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.6px; }
-.txt span { font-size: 14px; color: rgba(255,255,255,.65); line-height: 1.4; }
-.dots { display: flex; gap: 7px; margin-top: 8px; }
-.dots i { width: 22px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); }
-.dots i.ok { background: #5695C8; } .dots i.bad { background: #e05a5a; }
-.sc.hit .zone { stroke: #7fd39a; } .sc.miss .zone { stroke: #e05a5a; }
-.sc.miss { animation: shake .3s; }
-@keyframes shake { 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+/* Repris du concept « kit menthe » du showcase (Skill-check), branché sur le jeu. */
+/* Concept « Menthe » : anthracite, menthe électrique, formes douces, Inter. Chaque bloc est une interface séparée. */
+#stage {
+  --mint: #1df2c0;
+  --mint-d: rgba(29, 242, 192, .14);
+  --c1: rgba(22, 24, 26, .9);
+  --c2: #24272b;
+  --c3: #2f3338;
+  --line: rgba(255, 255, 255, .07);
+  --tx: #f1f5f4;
+  --tx2: rgba(241, 245, 244, .62);
+  --tx3: rgba(241, 245, 244, .38);
+  font-family: 'Inter', sans-serif;
+  color: var(--tx);
+}
+.ico { width: 22px; height: 22px; display: block; }
+/* Skill-check */
+.skill { position: absolute; left: 860px; top: 380px; width: 200px; text-align: center; }
+.skill svg { width: 200px; height: 200px; }
+.s-bg { fill: rgba(22,24,26,.88); stroke: var(--c3); stroke-width: 14; }
+.s-zone { fill: none; stroke: #ffb020; stroke-width: 14; transform-origin: 100px 100px; transition: stroke .15s; }
+.s-needle { stroke: var(--mint); stroke-width: 3; stroke-linecap: round; } .s-dot { fill: var(--mint); filter: drop-shadow(0 0 6px var(--mint)); }
+#needle { transform-origin: 100px 100px; }
+.s-key { position: absolute; left: 70px; top: 70px; width: 60px; height: 60px; border-radius: 12px; background: #f1f5f4; color: #111; display: grid; place-items: center; font: 800 28px/1 'Inter'; }
+.s-hint { margin: 18px -150px 0; display: inline-block; padding: 10px 16px; border-radius: 10px; background: rgba(22,24,26,.88); font-size: 16px; color: var(--tx2); white-space: nowrap; } .s-hint b { color: var(--mint); }
+
+
+/* Jeu : caché au repos ; vert à la réussite d'une manche, rouge à l'échec. */
+.skill { display: none; } .skill.on { display: block; animation: skIn .2s ease-out; }
+.skill.hit .s-zone { stroke: var(--mint); } .skill.miss .s-zone { stroke: #ff4d5e; }
+.skill.miss { animation: shake .3s; }
+@keyframes skIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }

@@ -3,6 +3,7 @@
 
 local open = nil        -- garage ouvert dans la NUI
 local nearGarage = nil  -- garage dont on est dans la zone (en conduisant)
+local describe, store   -- définies plus bas
 
 -- Propriétés du véhicule : fonctions du framework si présentes, sinon lecture / écriture minimales.
 local ESX, QBCore
@@ -47,6 +48,22 @@ local function label(m)
     return (text and text ~= 'NULL' and text ~= '') and text or name
 end
 
+-- Fiche affichée par le garage : marque, nom, silhouette, caractéristiques du modèle (natives du jeu).
+local KIND = { [8] = 'bike', [13] = 'bike', [2] = 'suv', [9] = 'suv', [6] = 'coupe', [7] = 'coupe', [4] = 'coupe' }
+describe = function(v)
+    local hash = modelHash(v.model)
+    v.label = label(hash)
+    local make = GetMakeNameFromVehicleModel(hash)
+    local makeText = make and make ~= '' and GetLabelText(make) or ''
+    v.brand = (makeText ~= 'NULL' and makeText) or make or ''
+    v.model = type(v.model) == 'string' and v.model:lower() or GetDisplayNameFromVehicleModel(hash):lower()
+    v.kind = KIND[GetVehicleClassFromName(hash)] or 'sedan'
+    v.speed = GetVehicleModelEstimatedMaxSpeed(hash) * 3.6
+    v.accel = GetVehicleModelAcceleration(hash)
+    v.brake = GetVehicleModelMaxBraking(hash)
+    v.seats = GetVehicleModelNumberOfSeats(hash)
+end
+
 local function freeSpot(g)
     for _, s in ipairs(g.spawns) do
         if not IsAnyVehicleNearPoint(s.x, s.y, s.z, 2.5) then return s end
@@ -64,9 +81,12 @@ local function openMenu(g)
     if open then return end
     local ok, list, fee = Callback.Await('pop_garage:list', g.id)
     if not ok then return Bridge.Notify(L(list or 'error'), 'error') end
-    for _, v in ipairs(list) do v.label = label(v.model) end
+    for _, v in ipairs(list) do describe(v) end
     open = g
-    SendNUIMessage({ action = 'open', data = { garage = g.label, list = list, fee = fee, locale = GetLocaleTable(),
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    local canStore = veh ~= 0 and GetPedInVehicleSeat(veh, -1) == ped
+    SendNUIMessage({ action = 'open', data = { garage = g.label, list = list, fee = fee, canStore = canStore, locale = GetLocaleTable(),
         rtl = Locales[Config.Locale] and Locales[Config.Locale]._rtl == true } })
     SetNuiFocus(true, true)
 end
@@ -103,8 +123,14 @@ RegisterNUICallback('take', function(data, cb)
     end)
 end)
 RegisterNUICallback('close', function(_, cb) cb('ok') closeMenu() end)
+RegisterNUICallback('store', function(_, cb)
+    cb('ok')
+    local g = open
+    closeMenu()
+    if g then CreateThread(function() store(g) end) end
+end)
 
-local function store(g)
+store = function(g)
     local ped = PlayerPedId()
     local veh = GetVehiclePedIsIn(ped, false)
     if veh == 0 or GetPedInVehicleSeat(veh, -1) ~= ped then return end

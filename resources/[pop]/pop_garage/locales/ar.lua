@@ -44,4 +44,12 @@ Locales['ar'] = {
     ui_body = 'الهيكل',
     ui_plate = 'اللوحة',
     ui_close = 'إغلاق',
+    ui_esc_a = 'اضغط',
+    ui_esc_b = 'للخروج',
+    ui_store_current = 'ركن المركبة الحالية',
+    ui_speed = 'السرعة القصوى',
+    ui_accel = 'التسارع',
+    ui_brake = 'الكبح',
+    ui_seats = 'المقاعد',
+    ui_desc = 'الوقود %s% · المحرك %s% · الهيكل %s%',
 }

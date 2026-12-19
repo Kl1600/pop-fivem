@@ -3,34 +3,40 @@
 <head>
 <meta charset="UTF-8">
 <title>POP Garage</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="stage.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="gar" id="gar">
-  <aside class="side">
-    <span class="kick" id="gname"></span>
-    <h1 data-locale="ui_title"></h1>
-    <p class="sub" data-locale="ui_sub"></p>
-    <span class="lbl" data-locale="ui_mine"></span>
-    <div class="list" id="list"></div>
-  </aside>
-  <section class="detail" id="detail">
-    <span class="state" id="dstate"></span>
-    <h2 id="dname"></h2>
-    <div class="plate"><small data-locale="ui_plate"></small><b id="dplate"></b></div>
-    <div class="bars">
-      <div><span data-locale="ui_fuel"></span><i><em id="bfuel"></em></i></div>
-      <div><span data-locale="ui_engine"></span><i><em id="beng"></em></i></div>
-      <div><span data-locale="ui_body"></span><i><em id="bbody"></em></i></div>
+<div id="stage">
+  <!-- Repris du concept « garage » du showcase : grand panneau en verre clair, véhicule au centre. -->
+  <section class="glass">
+    <header class="g-head">
+      <div><h1 id="gTitle"></h1><p data-locale="ui_sub"></p></div>
+      <div class="esc"><span data-locale="ui_esc_a"></span><b>ÉCHAP</b><span data-locale="ui_esc_b"></span></div>
+    </header>
+
+    <div class="info">
+      <p class="brand" id="vBrand"></p>
+      <h2 id="vName"></h2>
+      <p class="desc" id="vDesc"></p>
+      <div class="state"><span class="pill ok" id="vState"></span><span class="pill" id="vPlate"></span></div>
+      <button type="button" class="btn-main" id="out"></button>
+      <button type="button" class="btn-sub" id="store" data-locale="ui_store_current"></button>
     </div>
-    <div class="acts">
-      <button type="button" class="pill acc" id="take"></button>
-      <button type="button" class="pill" id="close" data-locale="ui_close"></button>
+
+    <div class="hero" id="hero"></div>
+
+    <ul class="specs" id="specs"></ul>
+
+    <div class="list">
+      <p class="l-label"><span data-locale="ui_mine"></span> <span id="count"></span></p>
+      <div class="cars" id="cars"></div>
     </div>
   </section>
-  <footer class="keys"><span><kbd>Échap</kbd><em data-locale="ui_close"></em></span></footer>
 </div>
+<script src="stage.js"></script>
+<script src="icons.js"></script>
 <script src="kit/pop.js"></script>
 <script src="app.js"></script>
 </body>

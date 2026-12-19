@@ -45,7 +45,7 @@ local function Open(def)
         local o = def.options[i]
         if type(o) == 'table' and type(o.label) == 'string' then
             opts[#opts + 1] = o
-            ui[#ui + 1] = { label = o.label:sub(1, 90), icon = o.icon }
+            ui[#ui + 1] = { label = o.label:sub(1, 90), dim = o.dim == true }
         end
     end
     if #opts == 0 then return nil end

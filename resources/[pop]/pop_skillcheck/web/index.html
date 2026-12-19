@@ -3,25 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <title>POP Skillcheck</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="stage.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="sc" class="sc" role="dialog" aria-live="polite">
-  <div class="dial">
+<div id="stage">
+  <div class="skill" id="sk">
     <svg viewBox="0 0 200 200" aria-hidden="true">
-      <circle class="track" cx="100" cy="100" r="80"/>
-      <path class="zone" id="zone"/>
-      <g id="needle"><line x1="100" y1="100" x2="100" y2="14"/><circle cx="100" cy="14" r="5"/></g>
-      <circle class="hub" cx="100" cy="100" r="7"/>
+      <circle cx="100" cy="100" r="80" class="s-bg"/>
+      <circle cx="100" cy="100" r="80" class="s-zone" id="zone"/>
+      <g id="needle"><line x1="100" y1="100" x2="100" y2="26" class="s-needle"/><circle cx="100" cy="24" r="7" class="s-dot"/></g>
     </svg>
-  </div>
-  <div class="txt">
-    <div class="tl"><span class="key" id="key">E</span><b id="title"></b></div>
-    <span id="hint"></span>
-    <div class="dots" id="dots"></div>
+    <span class="s-key" id="key">E</span>
+    <p class="s-hint"><span id="hint"></span> · <span id="score"></span></p>
   </div>
 </div>
+<script src="stage.js"></script>
 <script src="kit/pop.js"></script>
 <script src="app.js"></script>
 </body>

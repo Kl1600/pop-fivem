@@ -43,4 +43,12 @@ Locales['en'] = {
     ui_body = 'Body',
     ui_plate = 'Plate',
     ui_close = 'Close',
+    ui_esc_a = 'Press',
+    ui_esc_b = 'to leave',
+    ui_store_current = 'Store current vehicle',
+    ui_speed = 'Top speed',
+    ui_accel = 'Acceleration',
+    ui_brake = 'Braking',
+    ui_seats = 'Seats',
+    ui_desc = 'Fuel %s% · Engine %s% · Body %s%',
 }

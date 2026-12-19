@@ -43,4 +43,12 @@ Locales['fr'] = {
     ui_body = 'Carrosserie',
     ui_plate = 'Plaque',
     ui_close = 'Fermer',
+    ui_esc_a = 'Appuie sur',
+    ui_esc_b = 'pour quitter',
+    ui_store_current = 'Ranger le véhicule actuel',
+    ui_speed = 'Vitesse max',
+    ui_accel = 'Accélération',
+    ui_brake = 'Freinage',
+    ui_seats = 'Places',
+    ui_desc = 'Essence %s % · Moteur %s % · Carrosserie %s %',
 }

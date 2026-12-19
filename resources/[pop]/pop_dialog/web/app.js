@@ -1,33 +1,33 @@
-/* POP Dialog : choix au clic, aux chiffres 1 à 9, ou aux flèches + Entrée. Échap ferme sans choisir. */
+/* POP Dialog : concept « kit menthe » du showcase. Choix au clic, aux chiffres 1 à 9, aux flèches + Entrée. */
 (function () {
   'use strict';
+  fillIcons();
   var $ = function (id) { return document.getElementById(id); };
-  var box = $('dlg'), list = $('opts'), sel = 0, count = 0, open = false;
+  var box = $('choices'), sel = 0, count = 0, open = false;
 
-  function mark() { Array.prototype.forEach.call(list.children, function (n, i) { n.classList.toggle('sel', i === sel); }); }
+  function mark() { Array.prototype.forEach.call(box.children, function (n, i) { n.classList.toggle('is-on', i === sel); }); }
   function choose(i) { if (!open) return; open = false; Pop.post('choose', { index: i + 1 }); }
 
   Pop.on('open', function (m) {
     var d = m.data || {};
     document.documentElement.dir = d.rtl ? 'rtl' : 'ltr';
-    $('name').textContent = d.name || '';
-    $('role').textContent = d.role || '';
+    $('who').textContent = [d.name, d.role].filter(Boolean).join(' · ');
     $('text').textContent = d.text || '';
-    list.textContent = '';
+    box.textContent = '';
     (d.options || []).forEach(function (o, i) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'opt';
-      var k = document.createElement('kbd'); k.textContent = String(i + 1);
-      var t = document.createElement('span'); t.textContent = o.label;
-      b.appendChild(k); b.appendChild(t);
+      b.type = 'button';
+      b.className = 'choice' + (o.dim ? ' dim' : '');
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
+      b.appendChild(n); b.appendChild(document.createTextNode(o.label));
       b.addEventListener('click', function () { choose(i); });
       b.addEventListener('mouseenter', function () { sel = i; mark(); });
-      list.appendChild(b);
+      box.appendChild(b);
     });
     count = (d.options || []).length; sel = 0; mark(); open = true;
-    box.classList.add('on'); document.body.classList.add('on');
+    $('npc').classList.add('on');
   });
-  Pop.on('close', function () { open = false; box.classList.remove('on'); document.body.classList.remove('on'); });
+  Pop.on('close', function () { open = false; $('npc').classList.remove('on'); });
   window.addEventListener('keydown', function (e) {
     if (!open) return;
     var n = parseInt(e.key, 10);

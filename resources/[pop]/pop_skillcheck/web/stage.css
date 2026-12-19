@@ -1,0 +1,6 @@
+/* Base commune des concepts : scène fixe de 1920 x 1080, mise à l'échelle de l'écran. */
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+[hidden] { display: none !important; }
