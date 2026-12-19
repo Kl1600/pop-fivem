@@ -49,6 +49,7 @@ client_scripts {
   'client/drag.lua',
   'client/state.lua',
   'client/equipment.lua',
+  'client/backpack.lua',   -- sac visible dans le dos (idée de wasabi_backpack)
   'client/zones.lua',
   'client/malette_weapon.lua',
   'client/containers/carry.lua',

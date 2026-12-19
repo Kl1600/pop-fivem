@@ -194,3 +194,15 @@ Config.VehicleTrunks = {
   default = { slots = 60, maxWeight = 200.0 },
   ['ambulance'] = { slots = 80, maxWeight = 500.0 },
 }
+
+-- Sac à dos visible dans le dos quand le joueur porte un objet « sac » (idée et réglages
+-- repris de wasabi_backpack, script gratuit de wasabirobby). Seulement si le sac ne change
+-- pas déjà la tenue (component 5). false pour désactiver.
+Config.BackpackProp = {
+  items  = { backpack = true },          -- objets qui affichent le sac
+  model  = 'p_michael_backpack_s',
+  bone   = 24818,                         -- haut du dos
+  offset = vector3(0.07, -0.11, -0.05),
+  rot    = vector3(0.0, 90.0, 175.0),
+  hideInVehicle = true,
+}
