@@ -160,6 +160,13 @@ RegisterNUICallback('spawnVehicle', function(data, cb)
     end)
     cb({ ok = true })
 end)
+-- Démo du créateur : tourner la souris fait tourner ton perso (rien d'autre ne change)
+RegisterNUICallback('pedHeading', function(data, cb)
+    local ped = PlayerPedId()
+    SetEntityHeading(ped, GetEntityHeading(ped) + num(data.delta, -50, 50) * 0.5)
+    cb('ok')
+end)
+
 RegisterNUICallback('storeVehicle', function(_, cb)
     storeVehicle()
     cb('ok')
@@ -203,6 +210,33 @@ RegisterNetEvent('pop_showcase:client:open', function(allowed)
 end)
 
 -- ---------------- Callbacks NUI ----------------
+
+-- Vraies interfaces du serveur ouvertes depuis la liste (liste blanche).
+-- La liste se ferme, l'interface s'ouvre, puis la liste revient quand le joueur la ferme.
+local LAUNCH = {
+    inventory = {
+        resource = 'pop_inventory',
+        open = function() TriggerEvent('pop_inventory:client:openInventory') end,
+        isOpen = function() local ok, v = pcall(function() return exports.pop_inventory:IsInventoryOpen() end) return ok and v == true end,
+    },
+}
+
+RegisterNUICallback('launch', function(data, cb)
+    local l = LAUNCH[data and data.id]
+    if not l or GetResourceState(l.resource) ~= 'started' then return cb('error') end
+    cb('ok')
+    close()
+    CreateThread(function()
+        Wait(150) -- le focus NUI de la liste doit être relâché
+        l.open()
+        local t = GetGameTimer() + 2000
+        while not l.isOpen() and GetGameTimer() < t do Wait(50) end
+        if not l.isOpen() then return end
+        while l.isOpen() do Wait(250) end
+        Wait(150)
+        if not isOpen then open() end
+    end)
+end)
 
 RegisterNUICallback('close', function(_, cb)
     close()

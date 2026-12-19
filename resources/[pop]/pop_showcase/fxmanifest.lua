@@ -13,7 +13,7 @@ server_script 'server/main.lua'
 ui_page 'web/index.html'
 
 files {
-    'web/index.html',
+    'web/index.html','web/prod/*.html',
     'web/*.css',
     'web/*.js',
     'web/thumbs/*.jpg',

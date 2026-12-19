@@ -50,7 +50,7 @@ window.SHOWCASE = (function () {
   var SIGNAL = 'Signal · couleurs pleines', ACIDE = 'Acide · vert citron';
 
   return {
-    pedcam: { inventory: true, charcreator: true },
+    pedcam: { charcreator: true },
     entries: [
       { id: 'ems-pager', group: 'prod', resource: 'pop_ems', path: 'web/index.html',
         title: 'POP EMS · Bipeur', job: 'pop_ems', da: 'POP · verre sombre',
@@ -87,14 +87,17 @@ window.SHOWCASE = (function () {
         tags: ['Focus souris', 'Intl.NumberFormat', 'RTL', 'Stats et véhicule 3D : à la vraie concession'], interactive: true, localeMode: 'shop',
         messages: [shopOpen] },
 
-      { id: 'charcreator', group: 'prod', resource: 'pop_charcreator', path: 'html/index.html',
+      { id: 'inventory', group: 'prod', resource: 'pop_inventory', launch: 'inventory',
+        title: 'POP Inventory', job: 'pop_inventory', da: 'Base serveur',
+        desc: 'Le vrai inventaire du serveur, avec tes vrais objets. Ferme-le (Échap ou I) pour revenir à la liste.',
+        tags: ['Inventaire réel', 'Tes objets'], nolang: true },
+
+      { id: 'charcreator', group: 'prod', resource: 'pop_charcreator', path: 'html/index.html', page: 'prod/charcreator.html',
         title: 'POP Charcreator · Création', job: 'pop_charcreator', da: 'Base serveur',
         desc: 'Le vrai créateur de personnage du serveur : identité, genre, visage, cheveux, taille. Ton personnage est filmé au centre pendant la démo.',
-        tags: ['Affichage seul en démo', 'Français uniquement'], nolang: true, locked: true,
+        tags: ['Catégories cliquables', 'Rien n’est enregistré en démo', 'Français uniquement'], nolang: true,
         messages: [ { action: 'openCreator', mode80s: false, enableHeight: true } ] },
 
-      concept('inventory', 'concepts/inventory/index.html', 'POP Inventory', 'Atelier · orange brûlé',
-        'Poches, équipement et coffre sur un seul écran. Au centre, ton vrai personnage filmé en jeu (silhouette homme ou femme hors jeu). Glisser-déposer, fiche objet, barre rapide.', ['Glisser-déposer', 'Caméra sur le personnage', 'Lato'], true),
       concept('pause', 'concepts/pause/index.html', 'POP Pause', 'Atlas · noir et jaune',
         'Menu pause sobre : onglets Carte, Personnage, Missions, Paramètres. Noir mat, filets fins, un seul jaune pour l’action, aucune lueur.', ['Q / E', 'Barlow Condensed'], true),
       concept('barber', 'concepts/barber/index.html', 'POP Barber', 'Noir et rouge',

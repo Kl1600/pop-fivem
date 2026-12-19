@@ -20,6 +20,7 @@ Config.HideRadar = true
 -- Scripts POP dont on peut afficher la vraie NUI. Le fichier de langue est lu
 -- dans <ressource>/locales/<langue>.lua (repli sur en).
 Config.Resources = {
+    'pop_inventory',
     'pop_ems',
     'pop_mechanic',
     'pop_impound',

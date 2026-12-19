@@ -55,11 +55,13 @@
 
   function frameUrl(entry) {
     if (entry.group === 'concept') return entry.path;
+    // Démo locale d'une vraie NUI (appels interceptés, rien n'est enregistré)
+    if (entry.page) return entry.page;
     // En jeu : la NUI d'une autre ressource se charge par son adresse cfx-nui.
     return IN_GAME ? 'https://cfx-nui-' + entry.resource + '/' + entry.path : '../../' + entry.resource + '/' + entry.path;
   }
 
-  var GAME_CALLS = { map: true, mapZoom: true, waypoint: true, spawnVehicle: true, storeVehicle: true };
+  var GAME_CALLS = { map: true, mapZoom: true, waypoint: true, spawnVehicle: true, storeVehicle: true, pedHeading: true };
 
   /* ---------------- Liste ---------------- */
 
@@ -152,6 +154,8 @@
   function show() {
     var e = visible()[state.index];
     if (!e || !isAvailable(e)) return;
+    // Vraie interface du serveur : la liste se ferme, l'interface s'ouvre, et la liste revient à sa fermeture.
+    if (e.launch) { if (IN_GAME) post('launch', { id: e.launch }); return; }
     state.current = e;
     // Comme en jeu : la souris agit sur l'interface, sauf pour celles qui modifieraient le vrai personnage.
     $('stage').classList.toggle('is-locked', !!e.locked);
