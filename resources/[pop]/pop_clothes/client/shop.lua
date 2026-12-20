@@ -84,6 +84,7 @@ local function OpenShopMenu(shop)
             currentGender = gender,
             isCreator = Clothes.openedFromCreator,
             mode80s = Config.Mode80s,
+            locale = GetLocaleTable(),
         })
         Clothes.inMenu = true
         Clothes.camHeading = GetEntityHeading(ped) + 180.0
@@ -112,6 +113,11 @@ local function OpenShopMenu(shop)
     end
 end
 
+-- pop_v3dui facultatif : sans lui, pas de prompt 3D mais la touche E ouvre toujours le magasin.
+local function hasV3dui()
+    return GetResourceState('pop_v3dui') == 'started'
+end
+
 -- NOTE: les blips des shops (vêtements / barbier / tatoueur) sont
 -- entièrement définis dans pop_management/config.lua (Config.Blips).
 -- Aucun blip n'est créé ici.
@@ -130,7 +136,7 @@ Citizen.CreateThread(function()
 
             if closestShop and closestDist < 2.5 then
                 sleep = 0
-                if not activePrompt then
+                if not activePrompt and hasV3dui() then
                     activePrompt = exports['pop_v3dui']:Create({
                         coords = closestShop.coords + vector3(0, 0, 1.0),
                         type = "prompt",

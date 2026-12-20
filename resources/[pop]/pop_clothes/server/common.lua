@@ -2,8 +2,8 @@
 
 Clothes = {}
 
--- ESX direct : variables joueur ('tattoos'), identifier. À passer par le bridge au moment du multi-framework.
-Clothes.ESX = exports['es_extended']:getSharedObject()
+-- Appels ESX directs (tatouages : variable joueur + colonne users.tattoos ; taxe : compte société)
+-- regroupés en bas de ce fichier.
 
 -- Tatouages autorisés : "collection|hash" lus dans tattoos.json (refuse les tatouages hors liste).
 Clothes.AllowedTattoos = {}
@@ -18,8 +18,11 @@ function Clothes.Notify(src, message)
     })
 end
 
+-- ESX direct : la taxe va sur le compte société (esx_addonaccount / table addon_account_data).
+-- Hors ESX, ce compte n'existe pas : la taxe n'est versée nulle part.
 local function payTax(taxAmount)
     if taxAmount <= 0 then return end
+    if Bridge.Framework ~= 'esx' then return end
     local accountUsName = Config.GouvUSAccount or 'society_gouv'
     -- Sans esx_addonaccount, l'event n'a pas de réponse : écriture directe en base.
     if GetResourceState('esx_addonaccount') ~= 'started' then
@@ -83,3 +86,77 @@ function Clothes.ChargePlayer(src, totalCost, method)
     end
     return false, method, 0
 end
+
+------------------------------------------------------------------------
+-- Framework direct (ESX) : tatouages du joueur. Le Bridge n'a pas de stockage par joueur :
+--  * ESX : variable joueur xPlayer 'tattoos' + colonne users.tattoos (créée au démarrage) ;
+--  * autres frameworks : gardés en mémoire jusqu'à la déconnexion (pas de table users).
+------------------------------------------------------------------------
+local esxObject = nil
+local memoryTattoos = {}
+
+local function getXPlayer(src)
+    if Bridge.Framework ~= 'esx' then return nil end
+    if not esxObject then
+        local ok, obj = pcall(function() return exports['es_extended']:getSharedObject() end)
+        if not ok or not obj then return nil end
+        esxObject = obj
+    end
+    return esxObject.GetPlayerFromId(src)
+end
+
+function Clothes.UsesUsersTable()
+    return Bridge.Framework == 'esx'
+end
+
+-- Tatouages en mémoire (nil = pas encore chargés).
+function Clothes.GetTattoos(src)
+    local xPlayer = getXPlayer(src)
+    if xPlayer then return xPlayer.get('tattoos') end
+    return memoryTattoos[src]
+end
+
+-- Charge les tatouages (mémoire, sinon base) puis cb(tattoos).
+function Clothes.LoadTattoos(src, cb)
+    if not Bridge.GetPlayer(src) then return end
+    local mem = Clothes.GetTattoos(src)
+    if mem then return cb(mem) end
+    local xPlayer = getXPlayer(src)
+    if not xPlayer then
+        memoryTattoos[src] = {}
+        return cb({})
+    end
+    if MySQL then
+        MySQL.query('SELECT tattoos FROM users WHERE identifier = ?', {xPlayer.identifier}, function(result)
+            local tattoos = {}
+            if result and result[1] and result[1].tattoos then
+                tattoos = json.decode(result[1].tattoos) or {}
+            end
+            xPlayer.set('tattoos', tattoos)
+            cb(tattoos)
+        end)
+    else
+        xPlayer.set('tattoos', {})
+        cb({})
+    end
+end
+
+-- Enregistre les tatouages (mémoire + base).
+function Clothes.SaveTattoos(src, tattoos)
+    local xPlayer = getXPlayer(src)
+    if not xPlayer then
+        if Bridge.GetPlayer(src) then memoryTattoos[src] = tattoos end
+        return
+    end
+    xPlayer.set('tattoos', tattoos)
+    if MySQL then
+        MySQL.update('UPDATE users SET tattoos = ? WHERE identifier = ?', {
+            next(tattoos) == nil and '[]' or json.encode(tattoos),
+            xPlayer.identifier
+        })
+    end
+end
+
+AddEventHandler('playerDropped', function()
+    memoryTattoos[source] = nil
+end)

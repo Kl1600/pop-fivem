@@ -17,6 +17,15 @@ local function ApplyCreatorPose(ped)
 end
 CharCreator.ApplyCreatorPose = ApplyCreatorPose
 
+-- Noms des lieux d'apparition affichés sur les cartes « Région » (Config.SpawnPoints[clé].label).
+function CharCreator.SpawnLabels()
+    local labels = {}
+    for key, point in pairs(Config.SpawnPoints or {}) do
+        if type(point) == 'table' and point.label then labels[key] = point.label end
+    end
+    return labels
+end
+
 exports('ApplyCreatorPose', function()
     ApplyCreatorPose(PlayerPedId())
 end)
@@ -92,6 +101,8 @@ local function OpenCreator()
         mode80s = Config and Config.Mode80s or false,
         birthDate = Config and Config.BirthDate or nil,
         enableHeight = Config and (Config.EnableHeight ~= false) or false,
+        locale = GetLocaleTable(),
+        spawnLabels = CharCreator.SpawnLabels(),
     })
     DisplayRadar(false)
 
@@ -152,6 +163,8 @@ AddEventHandler('pop_charcreator:reopen', function()
             mode80s = Config and Config.Mode80s or false,
             birthDate = Config and Config.BirthDate or nil,
             enableHeight = Config and (Config.EnableHeight ~= false) or false,
+            locale = GetLocaleTable(),
+            spawnLabels = CharCreator.SpawnLabels(),
         })
 
         -- Restore Camera
@@ -310,3 +323,6 @@ AddEventHandler('vfw:loading:playerClickedJoin', function()
         OpenCreator()
     end
 end)
+
+-- Aide de la commande admin /charcreator dans le chat (la commande est enregistrée côté serveur).
+TriggerEvent('chat:addSuggestion', '/charcreator', L('cmd_charcreator'))

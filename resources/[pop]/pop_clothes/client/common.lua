@@ -42,3 +42,12 @@ function Clothes.ReadWornClothes(ped)
         ears_1    = GetPedPropIndex(ped, 2), ears_2    = GetPedPropTextureIndex(ped, 2),
     }
 end
+
+------------------------------------------------------------------------
+-- Framework direct (ESX) : sauvegarde du skin du barbier par esx_skin (le Bridge n'a pas
+-- d'équivalent). Sans esx_skin, rien n'est envoyé.
+------------------------------------------------------------------------
+function Clothes.SaveSkin(skin)
+    if GetResourceState('esx_skin') ~= 'started' then return end
+    TriggerServerEvent('esx_skin:save', skin)
+end

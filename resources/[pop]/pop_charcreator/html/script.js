@@ -3,6 +3,32 @@ if (typeof window.GetParentResourceName !== 'function') {
     window.GetParentResourceName = function () { return 'pop_charcreator'; };
 }
 
+// Textes : table de langue envoyée par le Lua (GetLocaleTable) avec openCreator.
+// Sans elle (démo pop_showcase, page hors jeu), le français d'origine reste affiché.
+let LOCALE = null;
+function t(key, fallback) {
+    return (LOCALE && key && typeof LOCALE[key] === 'string') ? LOCALE[key] : fallback;
+}
+function applyLocale(table) {
+    if (!table || typeof table !== 'object') return;
+    LOCALE = table;
+    document.documentElement.dir = table._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'), el.textContent);
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        el.placeholder = t(el.getAttribute('data-i18n-ph'), el.placeholder);
+    });
+}
+// Noms des lieux d'apparition : Config.SpawnPoints[clé].label (config.lua).
+function applySpawnLabels(labels) {
+    if (!labels || typeof labels !== 'object') return;
+    document.querySelectorAll('[data-spawn-label]').forEach(el => {
+        const v = labels[el.getAttribute('data-spawn-label')];
+        if (typeof v === 'string' && v !== '') el.textContent = v;
+    });
+}
+
 const GTA_HAIR_COLORS = [
     '#0a0a0a','#161005','#271408','#3d2010','#5c3318','#73411f','#8a5028','#9e6b35',
     '#b8893e','#cca855','#ddc477','#ede8a8','#f5f5e0','#c8a060','#a07040','#6b2a1a',
@@ -16,18 +42,18 @@ const GTA_HAIR_COLORS = [
 
 const Config = {
     categories: [
-        { id: "gender", label: "GENRE", icon: "fa-solid fa-venus-mars", type: "form" },
-        { id: "genetics", label: "GÉNÉTIQUE", icon: "fa-solid fa-dna", type: "sliders" },
-        { id: "features", label: "VISAGE", icon: "fa-solid fa-face-smile", type: "faceFeatures" },
-        { id: "hair", label: "COIFFURE", icon: "fa-solid fa-scissors", type: "sliders" },
-        { id: "beard", label: "BARBE", icon: "fa-solid fa-user-ninja", type: "sliders" },
-        { id: "clothes", label: "VÊTEMENTS", icon: "fa-solid fa-shirt", type: "action" },
-        { id: "tattoos", label: "TATOUAGES", icon: "fa-solid fa-paintbrush", type: "action" },
-        { id: "arms", label: "BRAS", icon: "fa-solid fa-hand", type: "sliders" },
+        { id: "gender", label: "GENRE", key: "cat_gender", icon: "fa-solid fa-venus-mars", type: "form" },
+        { id: "genetics", label: "GÉNÉTIQUE", key: "cat_genetics", icon: "fa-solid fa-dna", type: "sliders" },
+        { id: "features", label: "VISAGE", key: "cat_features", icon: "fa-solid fa-face-smile", type: "faceFeatures" },
+        { id: "hair", label: "COIFFURE", key: "cat_hair", icon: "fa-solid fa-scissors", type: "sliders" },
+        { id: "beard", label: "BARBE", key: "cat_beard", icon: "fa-solid fa-user-ninja", type: "sliders" },
+        { id: "clothes", label: "VÊTEMENTS", key: "cat_clothes", icon: "fa-solid fa-shirt", type: "action" },
+        { id: "tattoos", label: "TATOUAGES", key: "cat_tattoos", icon: "fa-solid fa-paintbrush", type: "action" },
+        { id: "arms", label: "BRAS", key: "cat_arms", icon: "fa-solid fa-hand", type: "sliders" },
         // Onglet PEDS retiré : seuls les modèles freemode sont acceptés par le serveur
-        { id: "size", label: "TAILLE", icon: "fa-solid fa-ruler-vertical", type: "sliders" },
-        { id: "region", label: "RÉGION", icon: "fa-solid fa-earth-americas", type: "region" },
-        { id: "save", label: "SAUVEGARDER", icon: "fa-solid fa-check", type: "action" }
+        { id: "size", label: "TAILLE", key: "cat_size", icon: "fa-solid fa-ruler-vertical", type: "sliders" },
+        { id: "region", label: "RÉGION", key: "cat_region", icon: "fa-solid fa-earth-americas", type: "region" },
+        { id: "save", label: "SAUVEGARDER", key: "cat_save", icon: "fa-solid fa-check", type: "action" }
     ],
     peds: [
         // --- PROTAGONISTS & MAIN CHARACTERS ---
@@ -138,42 +164,42 @@ const Config = {
         { label: "Jésus", model: "u_m_y_impartial" }
     ],
     genetics: [
-        { label: "PÈRE", id: "mom", min: 0, max: 45 },
-        { label: "MÈRE", id: "dad", min: 0, max: 45 },
-        { label: "RESSEMBLANCE", id: "face_md_weight", min: 0, max: 100 },
-        { label: "COULEUR DE PEAU", id: "skin_md_weight", min: 0, max: 100 }
+        { label: "PÈRE", key: "gen_father", id: "mom", min: 0, max: 45 },
+        { label: "MÈRE", key: "gen_mother", id: "dad", min: 0, max: 45 },
+        { label: "RESSEMBLANCE", key: "gen_resemblance", id: "face_md_weight", min: 0, max: 100 },
+        { label: "COULEUR DE PEAU", key: "gen_skin", id: "skin_md_weight", min: 0, max: 100 }
     ],
     size: [
-        { label: "TAILLE", id: "height", min: 1, max: 3 }
+        { label: "TAILLE", key: "cat_size", id: "height", min: 1, max: 3 }
     ],
     features: [
-        { label: "NEZ", x: { id: "nose_1", min: -10, max: 10, labelMin: "Étroit", labelMax: "Large" }, y: { id: "nose_2", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas" } },
-        { label: "PROFIL NEZ", x: { id: "nose_3", min: -10, max: 10, labelMin: "Court", labelMax: "Long" }, y: { id: "nose_4", min: -10, max: 10, labelMin: "Courbé", labelMax: "Droit" } },
-        { label: "BOUT NEZ", x: { id: "nose_5", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas" }, y: { id: "nose_6", min: -10, max: 10, labelMin: "Gauche", labelMax: "Droite" } },
-        { label: "SOURCILS", x: { id: "eyebrows_5", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas" }, y: { id: "eyebrows_6", min: -10, max: 10, labelMin: "Profond", labelMax: "Saillant" } },
-        { label: "POMMETTES", x: { id: "cheeks_1", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas" }, y: { id: "cheeks_2", min: -10, max: 10, labelMin: "Creuses", labelMax: "Bombées" } },
-        { label: "JOUES", x: { id: "cheeks_3", min: -10, max: 10, labelMin: "Minces", labelMax: "Larges" }, y: null },
-        { label: "YEUX & LÈVRES", x: { id: "eyes_1", min: -10, max: 10, labelMin: "Ouverts", labelMax: "Fermés" }, y: { id: "lips_1", min: -10, max: 10, labelMin: "Fines", labelMax: "Épaisses" } },
-        { label: "MÂCHOIRE", x: { id: "jaw_1", min: -10, max: 10, labelMin: "Étroite", labelMax: "Large" }, y: { id: "jaw_2", min: -10, max: 10, labelMin: "Ronde", labelMax: "Carrée" } },
-        { label: "MENTON", x: { id: "chin_1", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas" }, y: { id: "chin_2", min: -10, max: 10, labelMin: "Court", labelMax: "Long" } },
-        { label: "FORME MENTON", x: { id: "chin_3", min: -10, max: 10, labelMin: "Étroit", labelMax: "Large" }, y: { id: "chin_4", min: -10, max: 10, labelMin: "Rond", labelMax: "Creux" } }
+        { label: "NEZ", key: "face_nose", x: { id: "nose_1", min: -10, max: 10, labelMin: "Étroit", labelMax: "Large", keyMin: "ax_narrow", keyMax: "ax_wide" }, y: { id: "nose_2", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas", keyMin: "ax_up", keyMax: "ax_down" } },
+        { label: "PROFIL NEZ", key: "face_nose_profile", x: { id: "nose_3", min: -10, max: 10, labelMin: "Court", labelMax: "Long", keyMin: "ax_short", keyMax: "ax_long" }, y: { id: "nose_4", min: -10, max: 10, labelMin: "Courbé", labelMax: "Droit", keyMin: "ax_curved", keyMax: "ax_straight" } },
+        { label: "BOUT NEZ", key: "face_nose_tip", x: { id: "nose_5", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas", keyMin: "ax_up", keyMax: "ax_down" }, y: { id: "nose_6", min: -10, max: 10, labelMin: "Gauche", labelMax: "Droite", keyMin: "ax_left", keyMax: "ax_right" } },
+        { label: "SOURCILS", key: "face_eyebrows", x: { id: "eyebrows_5", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas", keyMin: "ax_up", keyMax: "ax_down" }, y: { id: "eyebrows_6", min: -10, max: 10, labelMin: "Profond", labelMax: "Saillant", keyMin: "ax_deep", keyMax: "ax_prominent" } },
+        { label: "POMMETTES", key: "face_cheekbones", x: { id: "cheeks_1", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas", keyMin: "ax_up", keyMax: "ax_down" }, y: { id: "cheeks_2", min: -10, max: 10, labelMin: "Creuses", labelMax: "Bombées", keyMin: "ax_hollow_pl", keyMax: "ax_full_pl" } },
+        { label: "JOUES", key: "face_cheeks", x: { id: "cheeks_3", min: -10, max: 10, labelMin: "Minces", labelMax: "Larges", keyMin: "ax_thin_pl", keyMax: "ax_wide_pl" }, y: null },
+        { label: "YEUX & LÈVRES", key: "face_eyes_lips", x: { id: "eyes_1", min: -10, max: 10, labelMin: "Ouverts", labelMax: "Fermés", keyMin: "ax_open_pl", keyMax: "ax_closed_pl" }, y: { id: "lips_1", min: -10, max: 10, labelMin: "Fines", labelMax: "Épaisses", keyMin: "ax_thin_f_pl", keyMax: "ax_thick_f_pl" } },
+        { label: "MÂCHOIRE", key: "face_jaw", x: { id: "jaw_1", min: -10, max: 10, labelMin: "Étroite", labelMax: "Large", keyMin: "ax_narrow_f", keyMax: "ax_wide" }, y: { id: "jaw_2", min: -10, max: 10, labelMin: "Ronde", labelMax: "Carrée", keyMin: "ax_round_f", keyMax: "ax_square_f" } },
+        { label: "MENTON", key: "face_chin", x: { id: "chin_1", min: -10, max: 10, labelMin: "Haut", labelMax: "Bas", keyMin: "ax_up", keyMax: "ax_down" }, y: { id: "chin_2", min: -10, max: 10, labelMin: "Court", labelMax: "Long", keyMin: "ax_short", keyMax: "ax_long" } },
+        { label: "FORME MENTON", key: "face_chin_shape", x: { id: "chin_3", min: -10, max: 10, labelMin: "Étroit", labelMax: "Large", keyMin: "ax_narrow", keyMax: "ax_wide" }, y: { id: "chin_4", min: -10, max: 10, labelMin: "Rond", labelMax: "Creux", keyMin: "ax_round", keyMax: "ax_hollow" } }
     ],
     hair: [
-        { label: "COUPES", id: "hair_1", min: 0, max: 150 },
-        { label: "COULEUR (BASE)", id: "hair_color_1", min: 0, max: 63, colorPicker: true },
-        { label: "COULEUR (MÈCHES)", id: "hair_color_2", min: 0, max: 63, colorPicker: true },
-        { label: "STYLE SOURCILS", id: "eyebrows_1", min: 0, max: 33 },
-        { label: "OPACITÉ SOURCILS", id: "eyebrows_2", min: 0, max: 10 }
+        { label: "COUPES", key: "hair_cuts", id: "hair_1", min: 0, max: 150 },
+        { label: "COULEUR (BASE)", key: "hair_color_base", id: "hair_color_1", min: 0, max: 63, colorPicker: true },
+        { label: "COULEUR (MÈCHES)", key: "hair_color_highlights", id: "hair_color_2", min: 0, max: 63, colorPicker: true },
+        { label: "STYLE SOURCILS", key: "brow_style", id: "eyebrows_1", min: 0, max: 33 },
+        { label: "OPACITÉ SOURCILS", key: "brow_opacity", id: "eyebrows_2", min: 0, max: 10 }
     ],
     beard: [
-        { label: "STYLE BARBE", id: "beard_1", min: -1, max: 28 },
-        { label: "OPACITÉ BARBE", id: "beard_2", min: 0, max: 10 },
-        { label: "COULEUR BARBE", id: "beard_3", min: 0, max: 63, colorPicker: true },
-        { label: "COULEUR SOURCILS", id: "eyebrows_3", min: 0, max: 63, colorPicker: true }
+        { label: "STYLE BARBE", key: "beard_style", id: "beard_1", min: -1, max: 28 },
+        { label: "OPACITÉ BARBE", key: "beard_opacity", id: "beard_2", min: 0, max: 10 },
+        { label: "COULEUR BARBE", key: "beard_color", id: "beard_3", min: 0, max: 63, colorPicker: true },
+        { label: "COULEUR SOURCILS", key: "brow_color", id: "eyebrows_3", min: 0, max: 63, colorPicker: true }
     ],
     arms: [
-        { label: "STYLE BRAS / GANTS", id: "arms", min: 0, max: 200 },
-        { label: "COULEUR BRAS", id: "arms_2", min: 0, max: 20 }
+        { label: "STYLE BRAS / GANTS", key: "arms_style", id: "arms", min: 0, max: 200 },
+        { label: "COULEUR BRAS", key: "arms_color", id: "arms_2", min: 0, max: 20 }
     ],
     parentImages: {
         0: "https://static.wikia.nocookie.net/gtawiki/images/0/0b/CharacterCreator-GTAO-Parent-Male-Benjamin.png",
@@ -316,7 +342,7 @@ function switchCategory(id) {
         else el.classList.remove('active');
     });
 
-    document.getElementById('category-title').innerText = cat.label;
+    document.getElementById('category-title').innerText = t(cat.key, cat.label);
 
     const sectionGender = document.getElementById('section-gender');
     if (sectionGender) sectionGender.style.display = (cat.type === 'form' ? 'block' : 'none');
@@ -362,9 +388,9 @@ function renderRuler() {
         <div class="ruler-container">
             <div class="ruler-track"></div>
             <div class="ruler-indicator" id="ruler-indicator"></div>
-            <div class="ruler-mark" data-val="3" data-label="Grande"></div>
-            <div class="ruler-mark" data-val="2" data-label="Moyenne"></div>
-            <div class="ruler-mark" data-val="1" data-label="Petite"></div>
+            <div class="ruler-mark" data-val="3" data-label="${t('size_tall', 'Grande')}"></div>
+            <div class="ruler-mark" data-val="2" data-label="${t('size_medium', 'Moyenne')}"></div>
+            <div class="ruler-mark" data-val="1" data-label="${t('size_small', 'Petite')}"></div>
         </div>
     `;
 
@@ -465,13 +491,13 @@ function renderSliders(items) {
                 <div class="parent-img-wrap">
                     <img id="img-dad" src="${Config.parentImages[dadId] || ''}" class="parent-img" onerror="this.src='https://ui-avatars.com/api/?name=P&background=5695C8&color=fff'">
                 </div>
-                <span class="parent-label">PÈRE</span>
+                <span class="parent-label">${t('gen_father', 'PÈRE')}</span>
             </div>
             <div class="parent-box">
                 <div class="parent-img-wrap">
                     <img id="img-mom" src="${Config.parentImages[momId] || ''}" class="parent-img" onerror="this.src='https://ui-avatars.com/api/?name=M&background=8e44ad&color=fff'">
                 </div>
-                <span class="parent-label">MÈRE</span>
+                <span class="parent-label">${t('gen_mother', 'MÈRE')}</span>
             </div>
         `;
         
@@ -494,7 +520,7 @@ function renderSliders(items) {
             div.className = 'range-group color-picker-wrap';
             div.innerHTML = `
                 <div class="range-header">
-                    <label>${item.label}</label>
+                    <label>${t(item.key, item.label)}</label>
                     <span class="color-swatch-preview" id="preview-${item.id}" style="background:${GTA_HAIR_COLORS[val] || '#000'}"></span>
                 </div>
                 <div class="color-swatch-grid" id="swatches-${item.id}"></div>
@@ -524,13 +550,13 @@ function renderSliders(items) {
 
         let displayVal = val;
         if (item.id === 'height') {
-            displayVal = val === 1 ? "Petite" : val === 2 ? "Moyenne" : "Grande";
+            displayVal = val === 1 ? t('size_small', "Petite") : val === 2 ? t('size_medium', "Moyenne") : t('size_tall', "Grande");
         }
 
         div.className = 'range-group';
         div.innerHTML = `
             <div class="range-header">
-                <label>${item.label}</label>
+                <label>${t(item.key, item.label)}</label>
                 <span class="val" id="val-${item.id}">${displayVal}</span>
             </div>
             <input type="range" id="${item.id}" min="${item.min}" max="${maximum}" value="${val}">
@@ -541,7 +567,7 @@ function renderSliders(items) {
 
             let dVal = v;
             if (item.id === 'height') {
-                dVal = v === 1 ? "Petite" : v === 2 ? "Moyenne" : "Grande";
+                dVal = v === 1 ? t('size_small', "Petite") : v === 2 ? t('size_medium', "Moyenne") : t('size_tall', "Grande");
             }
 
             document.getElementById(`val-${item.id}`).innerText = dVal;
@@ -572,10 +598,10 @@ function renderFaceGrids(items) {
         const div = document.createElement('div');
         div.className = 'face-grid-item';
         div.innerHTML = `
-            <div class="face-grid-label">${group.label}</div>
+            <div class="face-grid-label">${t(group.key, group.label)}</div>
             <div class="face-grid" id="grid-${group.x.id}">
-                ${group.x ? `<div class="face-grid-axis-label axis-left">${group.x.labelMin}</div><div class="face-grid-axis-label axis-right">${group.x.labelMax}</div>` : ''}
-                ${group.y ? `<div class="face-grid-axis-label axis-top">${group.y.labelMin}</div><div class="face-grid-axis-label axis-bottom">${group.y.labelMax}</div>` : ''}
+                ${group.x ? `<div class="face-grid-axis-label axis-left">${t(group.x.keyMin, group.x.labelMin)}</div><div class="face-grid-axis-label axis-right">${t(group.x.keyMax, group.x.labelMax)}</div>` : ''}
+                ${group.y ? `<div class="face-grid-axis-label axis-top">${t(group.y.keyMin, group.y.labelMin)}</div><div class="face-grid-axis-label axis-bottom">${t(group.y.keyMax, group.y.labelMax)}</div>` : ''}
                 <div class="face-grid-cursor" id="cursor-${group.x.id}"></div>
             </div>
         `;
@@ -727,17 +753,19 @@ function formatBirthDate(raw) {
 // Renvoie null si la date est valide, sinon un message d'erreur.
 function validateBirthDate(value) {
     const m = (value || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!m) return "Date de naissance invalide (JJ/MM/AAAA).";
+    if (!m) return t('dob_invalid', "Date de naissance invalide (JJ/MM/AAAA).");
     const day = parseInt(m[1], 10), month = parseInt(m[2], 10), year = parseInt(m[3], 10);
     const date = new Date(year, month - 1, day);
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-        return "Cette date n'existe pas.";
+        return t('dob_not_exist', "Cette date n'existe pas.");
     }
     return null;
 }
 
 window.addEventListener('message', (event) => {
     if (event.data.action === 'openCreator') {
+        applyLocale(event.data.locale);
+        applySpawnLabels(event.data.spawnLabels);
         document.getElementById('app').style.display = 'block';
         document.body.classList.toggle('theme-80s', !!event.data.mode80s);
         applyBirthDateRule(event.data.birthDate);

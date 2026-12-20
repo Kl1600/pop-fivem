@@ -30,8 +30,7 @@ AddEventHandler('clothes:buy_all', function(data)
     local cart = type(data.cart) == 'table' and data.cart or {}
     local shopType = data.type or 'clothing'
     if not Clothes.SHOP_TYPES[shopType] then return end
-    local xPlayer = Clothes.ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
+    if not Bridge.GetPlayer(src) then return end
     for category, selection in pairs(cart) do
         if type(selection) ~= 'table' or type(category) ~= 'string' then return end
         -- Valeurs typées : index de -1 à 2000, texture de 0 à 255
@@ -101,7 +100,7 @@ AddEventHandler('clothes:buy_all', function(data)
             end
         end
 
-        local existing = xPlayer.get('tattoos') or {}
+        local existing = Clothes.GetTattoos(src) or {}
         local merged = {}
         local replacedZones = {}
         for _, t in ipairs(newTattoos) do
@@ -113,14 +112,7 @@ AddEventHandler('clothes:buy_all', function(data)
                 merged[#merged + 1] = t
             end
         end
-        xPlayer.set('tattoos', merged)
-
-        if MySQL then
-            MySQL.update('UPDATE users SET tattoos = ? WHERE identifier = ?', {
-                json.encode(merged),
-                xPlayer.identifier
-            })
-        end
+        Clothes.SaveTattoos(src, merged)
     end
 
     local msg = L('purchase_cash', finalCost)

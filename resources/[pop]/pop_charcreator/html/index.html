@@ -22,7 +22,7 @@
         <div class="divider-h"></div>
 
         <!-- Titles -->
-        <div class="app-title">CRÉATION DE PERSONNAGE</div>
+        <div class="app-title" data-i18n="app_title">CRÉATION DE PERSONNAGE</div>
         <h1 id="category-title" class="category-title">GENRE</h1>
 
         <!-- Left Navigation Sidebar (Icons Only) -->
@@ -37,20 +37,20 @@
                 <!-- Gender & Identity Form -->
                 <div class="section-content" id="section-gender">
                     <div class="form-group">
-                        <label>PRÉNOM</label>
-                        <input type="text" id="firstname" placeholder="Ex: John" class="custom-input" autocomplete="off" maxlength="20">
+                        <label data-i18n="lbl_firstname">PRÉNOM</label>
+                        <input type="text" id="firstname" placeholder="Ex: John" data-i18n-ph="ph_firstname" class="custom-input" autocomplete="off" maxlength="20">
                     </div>
                     <div class="form-group" style="margin-top: 15px;">
-                        <label>NOM</label>
-                        <input type="text" id="lastname" placeholder="Ex: Doe" class="custom-input" autocomplete="off" maxlength="20">
+                        <label data-i18n="lbl_lastname">NOM</label>
+                        <input type="text" id="lastname" placeholder="Ex: Doe" data-i18n-ph="ph_lastname" class="custom-input" autocomplete="off" maxlength="20">
                     </div>
                     <div class="form-group" style="margin-top: 15px;">
-                        <label>DATE DE NAISSANCE</label>
-                        <input type="text" id="dateofbirth" placeholder="JJ/MM/AAAA" class="custom-input" autocomplete="off" maxlength="10">
+                        <label data-i18n="lbl_dob">DATE DE NAISSANCE</label>
+                        <input type="text" id="dateofbirth" placeholder="JJ/MM/AAAA" data-i18n-ph="ph_dob" class="custom-input" autocomplete="off" maxlength="10">
                         <div id="dateofbirth-error" class="field-error"></div>
                     </div>
                     <div class="form-group" style="margin-top: 25px;">
-                        <label>GENRE</label>
+                        <label data-i18n="cat_gender">GENRE</label>
                         <div class="gender-selector">
                             <div class="gender-btn active" data-gender="male">
                                 <span class="material-symbols-outlined">male</span>
@@ -63,7 +63,7 @@
                             </div>
                         </div>
                         <div id="gender-info" class="info-message" style="display: none;">
-                            <i class="fas fa-circle-info"></i> Le hasard choisira votre sexe biologique (Homme/Femme)
+                            <i class="fas fa-circle-info"></i> <span data-i18n="gender_random_info">Le hasard choisira votre sexe biologique (Homme/Femme)</span>
                         </div>
                     </div>
                 </div>
@@ -98,8 +98,8 @@
                                 </svg>
                             </div>
                             <div class="region-info">
-                                <div class="region-name">Los Santos</div>
-                                <div class="region-sub"><i class="fas fa-location-dot"></i> Ville du sud</div>
+                                <div class="region-name" data-spawn-label="losantos">Los Santos</div>
+                                <div class="region-sub"><i class="fas fa-location-dot"></i> <span data-i18n="region_south">Ville du sud</span></div>
                             </div>
                             <div class="region-check"><i class="fas fa-check"></i></div>
                         </div>
@@ -120,8 +120,8 @@
                                 </svg>
                             </div>
                             <div class="region-info">
-                                <div class="region-name">Nuevo Paso</div>
-                                <div class="region-sub"><i class="fas fa-location-dot"></i> Ville du nord</div>
+                                <div class="region-name" data-spawn-label="nuevopaso">Nuevo Paso</div>
+                                <div class="region-sub"><i class="fas fa-location-dot"></i> <span data-i18n="region_north">Ville du nord</span></div>
                             </div>
                             <div class="region-check"><i class="fas fa-check"></i></div>
                         </div>
@@ -162,18 +162,18 @@
 
         <!-- Controls Helper -->
         <div class="controls-helper">
-            <div class="key"><i class="fas fa-mouse"></i> GAUCHE</div> <span class="action">TOURNER</span>
-            <div class="key"><i class="fas fa-mouse"></i> DROITE</div> <span class="action">MONTER / DESCENDRE</span>
-            <div class="key"><i class="fas fa-mouse"></i> MOLETTE</div> <span class="action">ZOOM</span>
+            <div class="key"><i class="fas fa-mouse"></i> <span data-i18n="key_left">GAUCHE</span></div> <span class="action" data-i18n="act_rotate">TOURNER</span>
+            <div class="key"><i class="fas fa-mouse"></i> <span data-i18n="key_right">DROITE</span></div> <span class="action" data-i18n="act_updown">MONTER / DESCENDRE</span>
+            <div class="key"><i class="fas fa-mouse"></i> <span data-i18n="key_wheel">MOLETTE</span></div> <span class="action" data-i18n="act_zoom">ZOOM</span>
         </div>
 
         <!-- Confirmation Modal -->
         <div id="confirm-modal" class="confirm-overlay" style="display: none;">
             <div class="confirm-card">
-                <p class="confirm-desc">Confirmer et rejoindre le serveur ?</p>
+                <p class="confirm-desc" data-i18n="confirm_join">Confirmer et rejoindre le serveur ?</p>
                 <div class="confirm-actions">
-                    <button class="confirm-btn" id="confirm-yes">CONFIRMER</button>
-                    <button class="confirm-btn" id="confirm-no">ANNULER</button>
+                    <button class="confirm-btn" id="confirm-yes" data-i18n="btn_confirm">CONFIRMER</button>
+                    <button class="confirm-btn" id="confirm-no" data-i18n="btn_cancel">ANNULER</button>
                 </div>
             </div>
         </div>

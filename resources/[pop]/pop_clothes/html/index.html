@@ -218,8 +218,8 @@
         <div class="bg-gradient"></div>
         <div class="divider-v"></div>
         <div class="divider-h"></div>
-        <div class="app-title" id="app-title">MAGASIN</div>
-        <div class="category-title" id="category-title">CATÉGORIE</div>
+        <div class="app-title" id="app-title" data-i18n="ui_shop">MAGASIN</div>
+        <div class="category-title" id="category-title" data-i18n="ui_category">CATÉGORIE</div>
 
         <div class="scroll-container" id="category-list"></div>
 
@@ -227,24 +227,24 @@
             <div id="grid-container"></div>
         </div>
 
-        <div class="variations-title" id="slider-title">Variations</div>
+        <div class="variations-title" id="slider-title" data-i18n="ui_variations_default">Variations</div>
         <div class="variations-count" id="variations-count">01 / 01</div>
         <input type="range" min="0" max="0" value="0" class="variations-bar" id="variations-slider" oninput="updateVariation(this.value)">
 
         <div class="currency-selector" id="currency-selector" style="display: none;">
-            <div class="currency-label">Paiement :</div>
+            <div class="currency-label" data-i18n="pay_label">Paiement :</div>
             <div class="currency-options-wrapper">
-                <div class="currency-option active" data-currency="cash" onclick="selectCurrency('cash')">ESPÈCES</div>
-                <div class="currency-option" data-currency="bank" onclick="selectCurrency('bank')">CARTE</div>
+                <div class="currency-option active" data-currency="cash" onclick="selectCurrency('cash')" data-i18n="pay_cash">ESPÈCES</div>
+                <div class="currency-option" data-currency="bank" onclick="selectCurrency('bank')" data-i18n="pay_card">CARTE</div>
             </div>
         </div>
 
         <div class="buy-btn" onclick="buyItems()">
             <div class="buy-bg"></div>
-            <div class="buy-text">ACHETER</div>
+            <div class="buy-text" data-i18n="btn_buy">ACHETER</div>
         </div>
 
-        <div id="return-btn" onclick="returnToCreator()">◄ RETOUR</div>
+        <div id="return-btn" onclick="returnToCreator()">◄ <span data-i18n="btn_return">RETOUR</span></div>
     </div>
 
     <script>
@@ -258,38 +258,53 @@
         let selectedCurrency = 'cash';
         let pesosRate = 20;
 
+        // Textes : table de langue envoyée par le Lua (GetLocaleTable) avec 'open'.
+        // Sans elle, le français d'origine reste affiché.
+        let LOCALE = null;
+        function t(key, fallback) {
+            return (LOCALE && key && typeof LOCALE[key] === 'string') ? LOCALE[key] : fallback;
+        }
+        function applyLocale(table) {
+            if (!table || typeof table !== 'object') return;
+            LOCALE = table;
+            document.documentElement.dir = table._rtl ? 'rtl' : 'ltr';
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t(el.getAttribute('data-i18n'), el.textContent);
+            });
+        }
+
         const categoryMapping = {
             // Clothes
-            'Masks': { icon: 'fas fa-mask', type: 'clothing', comp: 1, label: 'MASQUES' },
-            'Hats': { icon: 'fas fa-hat-cowboy', type: 'prop', comp: 0, label: 'CHAPEAUX' },
-            'Glasses': { icon: 'fas fa-glasses', type: 'prop', comp: 1, label: 'LUNETTES' },
-            'Ears': { icon: 'fas fa-ear-listen', type: 'prop', comp: 2, label: 'BOUCLES' },
-            'Accessories': { icon: 'fas fa-user-tie', type: 'clothing', comp: 7, label: 'ACCESSOIRES' },
-            'Undershirts': { icon: 'fas fa-shirt', type: 'clothing', comp: 8, label: 'SOUS-VÊTEMENTS' },
-            'Tops': { icon: 'fas fa-shirt', type: 'clothing', comp: 11, label: 'HAUTS' },
-            'Legs': { icon: 'fas fa-socks', type: 'clothing', comp: 4, label: 'PANTALONS' },
-            'Shoes': { icon: 'fas fa-shoe-prints', type: 'clothing', comp: 6, label: 'CHAUSSURES' },
-            'Bags': { icon: 'fas fa-bag-shopping', type: 'clothing', comp: 5, label: 'SACS' },
-            'Watches': { icon: 'fas fa-clock', type: 'prop', comp: 6, label: 'MONTRES' },
-            'Bracelets': { icon: 'fas fa-ring', type: 'prop', comp: 7, label: 'BRACELETS' },
-            'Torsos': { icon: 'fas fa-user', type: 'clothing', comp: 3, label: 'BRAS' },
-            'Body Armors': { icon: 'fas fa-shield-halved', type: 'clothing', comp: 9, label: 'GILETS' },
-            'Decals': { icon: 'fas fa-layer-group', type: 'clothing', comp: 10, label: 'DÉCALS' },
+            'Masks': { icon: 'fas fa-mask', type: 'clothing', comp: 1, label: 'MASQUES', key: 'cat_masks' },
+            'Hats': { icon: 'fas fa-hat-cowboy', type: 'prop', comp: 0, label: 'CHAPEAUX', key: 'cat_hats' },
+            'Glasses': { icon: 'fas fa-glasses', type: 'prop', comp: 1, label: 'LUNETTES', key: 'cat_glasses' },
+            'Ears': { icon: 'fas fa-ear-listen', type: 'prop', comp: 2, label: 'BOUCLES', key: 'cat_ears' },
+            'Accessories': { icon: 'fas fa-user-tie', type: 'clothing', comp: 7, label: 'ACCESSOIRES', key: 'cat_accessories' },
+            'Undershirts': { icon: 'fas fa-shirt', type: 'clothing', comp: 8, label: 'SOUS-VÊTEMENTS', key: 'cat_undershirts' },
+            'Tops': { icon: 'fas fa-shirt', type: 'clothing', comp: 11, label: 'HAUTS', key: 'cat_tops' },
+            'Legs': { icon: 'fas fa-socks', type: 'clothing', comp: 4, label: 'PANTALONS', key: 'cat_legs' },
+            'Shoes': { icon: 'fas fa-shoe-prints', type: 'clothing', comp: 6, label: 'CHAUSSURES', key: 'cat_shoes' },
+            'Bags': { icon: 'fas fa-bag-shopping', type: 'clothing', comp: 5, label: 'SACS', key: 'cat_bags' },
+            'Watches': { icon: 'fas fa-clock', type: 'prop', comp: 6, label: 'MONTRES', key: 'cat_watches' },
+            'Bracelets': { icon: 'fas fa-ring', type: 'prop', comp: 7, label: 'BRACELETS', key: 'cat_bracelets' },
+            'Torsos': { icon: 'fas fa-user', type: 'clothing', comp: 3, label: 'BRAS', key: 'cat_torsos' },
+            'Body Armors': { icon: 'fas fa-shield-halved', type: 'clothing', comp: 9, label: 'GILETS', key: 'cat_armors' },
+            'Decals': { icon: 'fas fa-layer-group', type: 'clothing', comp: 10, label: 'DÉCALS', key: 'cat_decals' },
             // Barber
-            'Hair': { icon: 'fas fa-scissors', type: 'clothing', comp: 2, label: 'COIFFURE' },
-            'Beard': { icon: 'fas fa-user-ninja', type: 'overlay', comp: 1, label: 'BARBE' },
-            'Eyebrows': { icon: 'fas fa-eye', type: 'overlay', comp: 2, label: 'SOURCILS' },
-            'ChestHair': { icon: 'fas fa-person', type: 'overlay', comp: 10, label: 'TORSE' },
-            'Makeup': { icon: 'fas fa-paint-brush', type: 'overlay', comp: 4, label: 'MAQUILLAGE' },
-            'Lipstick': { icon: 'fas fa-face-kiss', type: 'overlay', comp: 8, label: 'ROUGE À LÈVRES' },
-            'Blush': { icon: 'fas fa-wand-magic-sparkles', type: 'overlay', comp: 5, label: 'BLUSH' },
+            'Hair': { icon: 'fas fa-scissors', type: 'clothing', comp: 2, label: 'COIFFURE', key: 'cat_hair' },
+            'Beard': { icon: 'fas fa-user-ninja', type: 'overlay', comp: 1, label: 'BARBE', key: 'cat_beard' },
+            'Eyebrows': { icon: 'fas fa-eye', type: 'overlay', comp: 2, label: 'SOURCILS', key: 'cat_eyebrows' },
+            'ChestHair': { icon: 'fas fa-person', type: 'overlay', comp: 10, label: 'TORSE', key: 'cat_chesthair' },
+            'Makeup': { icon: 'fas fa-paint-brush', type: 'overlay', comp: 4, label: 'MAQUILLAGE', key: 'cat_makeup' },
+            'Lipstick': { icon: 'fas fa-face-kiss', type: 'overlay', comp: 8, label: 'ROUGE À LÈVRES', key: 'cat_lipstick' },
+            'Blush': { icon: 'fas fa-wand-magic-sparkles', type: 'overlay', comp: 5, label: 'BLUSH', key: 'cat_blush' },
             // Tattoos
-            'Head': { icon: 'fas fa-user', type: 'tattoo', label: 'TÊTE' },
-            'Torso': { icon: 'fas fa-vest', type: 'tattoo', label: 'TORSE' },
-            'LeftArm': { icon: 'fas fa-hand-fist', type: 'tattoo', label: 'BRAS GAUCHE' },
-            'RightArm': { icon: 'fas fa-hand-fist', type: 'tattoo', label: 'BRAS DROIT' },
-            'LeftLeg': { icon: 'fas fa-walking', type: 'tattoo', label: 'JAMBE GAUCHE' },
-            'RightLeg': { icon: 'fas fa-walking', type: 'tattoo', label: 'JAMBE DROITE' }
+            'Head': { icon: 'fas fa-user', type: 'tattoo', label: 'TÊTE', key: 'cat_head' },
+            'Torso': { icon: 'fas fa-vest', type: 'tattoo', label: 'TORSE', key: 'cat_torso' },
+            'LeftArm': { icon: 'fas fa-hand-fist', type: 'tattoo', label: 'BRAS GAUCHE', key: 'cat_leftarm' },
+            'RightArm': { icon: 'fas fa-hand-fist', type: 'tattoo', label: 'BRAS DROIT', key: 'cat_rightarm' },
+            'LeftLeg': { icon: 'fas fa-walking', type: 'tattoo', label: 'JAMBE GAUCHE', key: 'cat_leftleg' },
+            'RightLeg': { icon: 'fas fa-walking', type: 'tattoo', label: 'JAMBE DROITE', key: 'cat_rightleg' }
         };
 
         function initCategories(categories) {
@@ -304,7 +319,7 @@
                 div.onclick = () => {
                     document.querySelectorAll('.category-item').forEach(i => i.classList.remove('active'));
                     div.classList.add('active');
-                    document.getElementById('category-title').innerText = info.label;
+                    document.getElementById('category-title').innerText = t(info.key, info.label);
                     currentCategory = cat;
                     loadItems(cat, info);
 
@@ -592,6 +607,7 @@
         window.addEventListener('message', (event) => {
             const data = event.data;
             if (data.action === 'open') {
+                applyLocale(data.locale);
                 shopType = data.shopType || 'clothing';
                 currentGender = data.currentGender || 'male';
                 GlobalCounts = data.counts || {};
@@ -604,7 +620,7 @@
                     document.querySelector('.buy-btn').style.display = 'none';
                     const retBtn = document.getElementById('return-btn');
                     retBtn.style.display = 'block';
-                    retBtn.textContent = shopType === 'tattoo' ? '◄ ENREGISTRER ET RETOURNER' : '◄ RETOUR';
+                    retBtn.textContent = '◄ ' + (shopType === 'tattoo' ? t('btn_save_return', 'ENREGISTRER ET RETOURNER') : t('btn_return', 'RETOUR'));
                     document.getElementById('currency-selector').style.display = 'none';
                 } else {
                     document.querySelector('.buy-btn').style.display = 'block';
@@ -615,8 +631,8 @@
                 }
                 
                 document.getElementById('app').style.display = 'block';
-                document.getElementById('app-title').innerText = shopType === 'clothing' ? 'MAGASIN DE VÊTEMENTS' : (shopType === 'barber' ? 'BARBIER / SALON' : 'TATTOO STUDIO');
-                document.getElementById('slider-title').innerText = shopType === 'barber' ? 'COULEURS' : 'VARIATIONS';
+                document.getElementById('app-title').innerText = shopType === 'clothing' ? t('title_clothing', 'MAGASIN DE VÊTEMENTS') : (shopType === 'barber' ? t('title_barber', 'BARBIER / SALON') : t('title_tattoo', 'TATTOO STUDIO'));
+                document.getElementById('slider-title').innerText = shopType === 'barber' ? t('slider_colors', 'COULEURS') : t('slider_variations', 'VARIATIONS');
                 initCategories(data.categories);
                 const first = document.querySelector('.category-item');
                 if (first) first.click();

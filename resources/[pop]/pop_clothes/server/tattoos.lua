@@ -1,4 +1,4 @@
--- Liste des tatouages (tattoos.json), tatouages du joueur (variable ESX + colonne users.tattoos).
+-- Liste des tatouages (tattoos.json), tatouages du joueur (stockage : server/common.lua).
 
 local tattooListRaw = nil
 
@@ -33,40 +33,22 @@ end)
 RegisterNetEvent('clothes:requestTattoos')
 AddEventHandler('clothes:requestTattoos', function()
     local src = source
-    local xPlayer = Clothes.ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
-
-    local memTattoos = xPlayer.get('tattoos')
-    if memTattoos then
-        TriggerClientEvent('clothes:applyTattoos', src, memTattoos)
-    else
-        if MySQL then
-            MySQL.query('SELECT tattoos FROM users WHERE identifier = ?', {xPlayer.identifier}, function(result)
-                local tattoos = {}
-                if result and result[1] and result[1].tattoos then
-                    tattoos = json.decode(result[1].tattoos) or {}
-                end
-                xPlayer.set('tattoos', tattoos)
-                TriggerClientEvent('clothes:applyTattoos', src, tattoos)
-            end)
-        else
-            xPlayer.set('tattoos', {})
-            TriggerClientEvent('clothes:applyTattoos', src, {})
-        end
-    end
+    Clothes.LoadTattoos(src, function(tattoos)
+        TriggerClientEvent('clothes:applyTattoos', src, tattoos)
+    end)
 end)
 
 RegisterNetEvent('clothes:clearTattoos')
 AddEventHandler('clothes:clearTattoos', function()
     local src = source
-    local xPlayer = Clothes.ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
-    xPlayer.set('tattoos', {})
-    MySQL.update('UPDATE users SET tattoos = ? WHERE identifier = ?', { '[]', xPlayer.identifier })
+    if not Bridge.GetPlayer(src) then return end
+    Clothes.SaveTattoos(src, {})
     TriggerClientEvent('clothes:applyTattoos', src, {})
 end)
 
+-- ESX direct : colonne users.tattoos (table users d'ESX seulement).
 CreateThread(function()
+    if not Clothes.UsesUsersTable() then return end
     while not MySQL do Wait(500) end
     MySQL.query('SHOW COLUMNS FROM users LIKE "tattoos"', {}, function(result)
         if not result or #result == 0 then

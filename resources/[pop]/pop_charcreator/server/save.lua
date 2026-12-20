@@ -6,8 +6,8 @@ local inCreatorInstance = CharCreator.inCreatorInstance
 
 RegisterNetEvent('pop_charcreator:save', function(skin, firstname, lastname, dateofbirth, spawnLocation, chosenClothes)
     local src = source
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer or saving[src] then return end
+    local identifier = Bridge.GetIdentifier(src)
+    if not identifier or saving[src] then return end
     if type(skin) ~= 'table' then return end
     if chosenClothes ~= nil and type(chosenClothes) ~= 'table' then return end
     if not CharCreator.isValidSkin(src, skin) or not CharCreator.isValidClothes(chosenClothes) then
@@ -17,9 +17,12 @@ RegisterNetEvent('pop_charcreator:save', function(skin, firstname, lastname, dat
         return
     end
 
+    -- Hors ESX (pas de table users) : rien n'est enregistré ni donné (voir server/common.lua).
+    if not CharCreator.isESX() then return end
+
     saving[src] = true
-    local row = MySQL.single.await('SELECT firstname FROM users WHERE identifier = ?', { xPlayer.identifier })
-    local alreadyCreated = row and row.firstname and row.firstname ~= ''
+    local _, firstnameInDb = CharCreator.awaitFirstname(identifier)
+    local alreadyCreated = firstnameInDb and firstnameInDb ~= ''
     if alreadyCreated and not adminReopen[src] then
         saving[src] = nil
         return
@@ -39,25 +42,8 @@ RegisterNetEvent('pop_charcreator:save', function(skin, firstname, lastname, dat
     local sex = (skin and skin.sex == 1) and "f" or "m"
     local height = (skin and tonumber(skin.height)) or 100
 
-    -- Instantly update ESX Memory Cache so other scripts (like HUDs) see the new name
-    xPlayer.set('firstName', fn)
-    xPlayer.set('lastName', ln)
-
-    local fullName = string.format('%s %s', fn, ln)
-    if xPlayer.setName then
-        xPlayer.setName(fullName)
-    end
-    -- Some older ESX versions use these exact string cases:
-    xPlayer.set('firstname', fn)
-    xPlayer.set('lastname', ln)
-    xPlayer.set('dateofbirth', dob)
-    xPlayer.set('sex', sex)
-    xPlayer.set('height', height)
-
-    -- 1. Asynchronously save skin, name and identity (dateofbirth/sex/height)
-    MySQL.update('UPDATE users SET skin = ?, firstname = ?, lastname = ?, dateofbirth = ?, sex = ?, height = ? WHERE identifier = ?', {
-        json.encode(skin), fn, ln, dob, sex, height, xPlayer.identifier
-    })
+    -- 1. Cache mémoire du framework + sauvegarde du skin, du nom et de l'identité (ESX direct, server/common.lua)
+    CharCreator.saveIdentity(src, identifier, skin, fn, ln, dob, sex, height)
 
     -- Réédition admin : on met seulement à jour l'apparence/identité, sans redonner le kit.
     if isReedit then

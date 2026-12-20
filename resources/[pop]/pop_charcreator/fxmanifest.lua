@@ -25,7 +25,6 @@ files {
 }
 
 shared_scripts {
-    '@es_extended/imports.lua', -- ESX direct : globale ESX utilisée côté serveur (xPlayer, commande admin)
     'config.lua',
     'shared/*.lua',
     'locales/*.lua',

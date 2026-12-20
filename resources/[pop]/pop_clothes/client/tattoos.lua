@@ -75,7 +75,7 @@ AddEventHandler('playerSpawned', function()
     end)
 end)
 
-AddEventHandler('esx:playerLoaded', function()
+Bridge.OnPlayerLoaded(function()
     Citizen.SetTimeout(3000, function()
         TriggerServerEvent('clothes:requestTattoos')
     end)

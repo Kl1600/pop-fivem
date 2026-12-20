@@ -18,9 +18,7 @@ RegisterNetEvent('pop_charcreator:server:enterInstance', function()
     -- Instance réservée à une vraie création : perso sans prénom, ou créateur rouvert
     -- par un admin (sinon n'importe qui s'isolait et avait les tatouages gratuits).
     if adminReopen[src] then return enter() end
-    local xPlayer = ESX and ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
-    MySQL.scalar('SELECT firstname FROM users WHERE identifier = ?', { xPlayer.identifier }, function(firstname)
+    CharCreator.fetchFirstname(Bridge.GetIdentifier(src), function(firstname)
         if firstname == nil or firstname == '' then enter() end
     end)
 end)
@@ -34,10 +32,10 @@ end)
 
 -- Décision serveur : le créateur s'ouvre tant que le personnage n'a pas de prénom
 -- en base (joueur qui a quitté pendant la création, pas seulement isNew).
-AddEventHandler('esx:playerLoaded', function(playerId, xPlayer)
+Bridge.OnPlayerLoaded(function(playerId)
     local src = tonumber(playerId)
-    if not src or not xPlayer or not xPlayer.identifier then return end
-    MySQL.scalar('SELECT firstname FROM users WHERE identifier = ?', { xPlayer.identifier }, function(firstname)
+    if not src then return end
+    CharCreator.fetchFirstname(Bridge.GetIdentifier(src), function(firstname)
         if firstname == nil or firstname == '' then
             TriggerClientEvent('pop_charcreator:client:needCreator', src)
         end
@@ -49,8 +47,13 @@ AddEventHandler('playerDropped', function()
     adminReopen[src], saving[src], inCreatorInstance[src] = nil, nil, nil
 end)
 
--- Commande admin (ESX direct) : ouvrir le créateur (autorise une réédition du personnage)
-ESX.RegisterCommand('charcreator', 'admin', function(xPlayer, args, showError)
-    adminReopen[xPlayer.source] = true
-    xPlayer.triggerEvent('pop_charcreator:open')
-end, false, {help = L('cmd_charcreator')})
+-- Commande admin : ouvrir le créateur (autorise une réédition du personnage).
+-- Admin = ACE pop.admin ou groupe admin du framework (Bridge.IsAdmin).
+RegisterCommand('charcreator', function(src)
+    if src == 0 then return end
+    if not Bridge.IsAdmin(src) then
+        return Bridge.Notify(src, L('no_permission'), 'error')
+    end
+    adminReopen[src] = true
+    TriggerClientEvent('pop_charcreator:open', src)
+end, false)

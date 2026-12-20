@@ -138,7 +138,7 @@ RegisterNUICallback('buy', function(data, cb)
     if Clothes.demo then
         -- Démo : aucun achat, on ferme et la tenue d'origine revient
         BeginTextCommandThefeedPost('STRING')
-        AddTextComponentSubstringPlayerName('Démo : aucun achat, ta tenue reste la même.')
+        AddTextComponentSubstringPlayerName(L('demo_no_purchase'))
         EndTextCommandThefeedPostTicker(false, false)
         SendNUIMessage({ action = 'close' })
         return cb('ok')
@@ -153,7 +153,7 @@ AddEventHandler('clothes:purchaseSuccess', function(shopType)
     if shopType == 'barber' then
         Clothes.CommitBarberToSkin()
         TriggerEvent('skinchanger:getSkin', function(skin)
-            TriggerServerEvent('esx_skin:save', skin)
+            Clothes.SaveSkin(skin)
             Clothes.originalSkin = skin
         end)
     elseif shopType == 'tattoo' then
