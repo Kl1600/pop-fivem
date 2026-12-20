@@ -4,6 +4,22 @@ Config = {}
 Config.Locale = 'fr'
 
 -- =====================================================================
+--  COMMON POP SETTINGS (réglages communs POP, lus par bridge/, ne pas supprimer)
+-- =====================================================================
+Config.Debug     = false
+Config.Framework = 'auto'   -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto'   -- 'pop_inventory' | 'ox_inventory' | 'qs-inventory' | 'qb-inventory' | 'ps-inventory' | 'framework' | 'none'
+Config.Target    = 'auto'   -- 'ox_target' | 'qb-target' | 'prompt'
+Config.Notify    = 'auto'   -- 'framework' | 'ox_lib' | 'pop' | 'native'
+Config.AccentColor = '#5d90ec'
+Config.CashItem  = 'cash'   -- cash item when pop_inventory runs (objet argent liquide avec pop_inventory)
+Config.Keys = {
+    Interact = { control = 38, label = 'E' },
+    Cancel   = { control = 73, label = 'X' },
+}
+Config.CallbackRateLimit = 10
+
+-- =====================================================================
 --  ACCÈS / PERMISSIONS
 -- =====================================================================
 -- Groupes ESX autorisés à ouvrir le menu.
@@ -84,7 +100,8 @@ Config.MenuStyle = 'list'
 -- ou de la convar serveur `pop_admin_owners` (liste séparée par des virgules, à mettre dans server.cfg).
 Config.FullAccessAce = 'pop_admin.full'
 
--- Les groupes ESX existants reçoivent ce rôle tant qu'aucun rôle n'a été attribué dans le menu.
+-- Les groupes existants (ESX, permission qb-core, ou ACE group.<nom> avec Qbox / standalone) reçoivent ce rôle
+-- tant qu'aucun rôle n'a été attribué dans le menu. qb-core 'god' compte comme 'superadmin'.
 Config.GroupRoles = { owner = 'founder', superadmin = 'director', admin = 'admin', mod = 'moderator' }
 
 -- Permissions disponibles (clé, libellé). Le libellé affiché vient de locales/ (clé perm_<permission>, points remplacés par _) ;

@@ -1,5 +1,4 @@
 -- luacheck: globals Need GetTimeWeatherState Roles Staff Sanctions Discord FW
-local ESX = exports['es_extended']:getSharedObject()
 local resName = GetCurrentResourceName()
 
 -- =====================================================================
@@ -57,13 +56,10 @@ end
 
 loadStaffChars()
 
--- Identifiant principal (license:) servant de clé de stockage.
+-- Identifiant principal servant de clé de stockage (identifiant du framework, sinon license:).
 local function getMainIdentifier(src)
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if xPlayer and xPlayer.getIdentifier then
-        local id = xPlayer.getIdentifier()
-        if id and id ~= '' then return id end
-    end
+    local fwId = Bridge.GetIdentifier(src)
+    if fwId and fwId ~= '' then return fwId end
     for _, id in ipairs(GetPlayerIdentifiers(src) or {}) do
         if string.sub(id, 1, 8) == 'license:' then return id end
     end
@@ -101,7 +97,6 @@ RegisterNetEvent('pop_admin:chars:save', function(payload)
     local id = getMainIdentifier(src)
     if not id then notify(src, L('ident_not_found'), 'error'); return end
 
-    local xPlayer = ESX.GetPlayerFromId(src)
     local label = tostring(payload.label or ''):gsub('^%s+', ''):gsub('%s+$', '')
     label = label:sub(1, 40)
     if label == '' then label = L('char_default_label', os.date('%d/%m %H:%M')) end
@@ -115,7 +110,7 @@ RegisterNetEvent('pop_admin:chars:save', function(payload)
     staffChars[id][#staffChars[id] + 1] = {
         id      = nextId,
         label   = label,
-        name    = xPlayer and xPlayer.getName() or nil,
+        name    = Bridge.GetName(src),
         sex     = payload.skin.sex,
         skin    = payload.skin,
         savedAt = os.time(),
@@ -301,7 +296,7 @@ RegisterNetEvent('pop_admin:requestAccess', function(openAfter)
     if admin then TriggerClientEvent('pop_admin:duty:state', src, Staff.OnDuty(src)) end
 end)
 
--- Changement de groupe (menu admin, /setgroup ESX, txAdmin...) : on met à jour
+-- Changement de groupe ESX (menu admin, /setgroup, txAdmin...) : on met à jour
 -- l'accès du joueur tout de suite, sans qu'il ait à se reconnecter.
 AddEventHandler('esx:setGroup', function(playerId)
     playerId = tonumber(playerId)
@@ -319,20 +314,18 @@ RegisterNetEvent('pop_admin:requestPlayers', function()
     local src = source
     if not Need(src, 'players.view') then return end
     local list = {}
-    local xPlayers = ESX.GetExtendedPlayers()
-    for i = 1, #xPlayers do
-        local xPlayer = xPlayers[i]
-        local id = xPlayer.source
+    for _, id in ipairs(Bridge.GetPlayers()) do
+        id = tonumber(id)
         local ped = GetPlayerPed(id)
         local coords = ped and GetEntityCoords(ped) or vector3(0, 0, 0)
-        local job = xPlayer.getJob()
+        local job = Bridge.GetJob(id) or {}
         list[#list + 1] = {
             id        = id,
-            name      = xPlayer.getName(),
+            name      = Bridge.GetName(id) or FW.PlayerName(id),
             job       = job.name,
             jobLabel  = job.label,
-            grade     = job.grade_label,
-            group     = xPlayer.getGroup(),
+            grade     = job.gradeLabel,
+            group     = FW.GetGroup(id),
             ping      = GetPlayerPing(id),
             x = coords.x, y = coords.y, z = coords.z,
         }
@@ -344,10 +337,11 @@ end)
 -- =====================================================================
 --  ACTIONS SUR JOUEUR
 -- =====================================================================
+-- ID serveur de la cible si son personnage est chargé, sinon nil.
 local function getTarget(data)
     local id = tonumber(data.target)
-    if not id then return nil end
-    return ESX.GetPlayerFromId(id)
+    if not id or not Bridge.GetPlayer(id) then return nil end
+    return id
 end
 
 -- Hiérarchie : on ne sanctionne pas un joueur de niveau supérieur ou égal (sauf console / accès total).
@@ -427,167 +421,142 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         money = 'players.money', setjob = 'players.job', setgroup = 'roles.assign', info = 'players.info', giveitem = 'players.items' }
     if not Need(src, ACTION_PERM[action] or 'roles.manage') then return end
 
-    -- Sanctions : indépendantes d'ESX (license Rockstar).
+    -- Sanctions : indépendantes du framework (license Rockstar).
     if action == 'warn' or action == 'kick' or action == 'ban' then
         sanction(src, action, data)
         return
     end
 
-    local xAdmin = ESX.GetPlayerFromId(src)
-    local xTarget = getTarget(data)
+    local tid = getTarget(data)
+    if not tid then return end
+    local tname = Bridge.GetName(tid) or FW.PlayerName(tid)
 
     if action == 'goto' then
-        if not xTarget then return end
-        local c = xTarget.getCoords(true)
-        SetPlayerRoutingBucket(src, GetPlayerRoutingBucket(xTarget.source))
-        xAdmin.setCoords(c)
-        notify(src, L('goto_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_goto', xTarget.getName()))
+        local c = GetEntityCoords(GetPlayerPed(tid))
+        SetPlayerRoutingBucket(src, GetPlayerRoutingBucket(tid))
+        FW.SetCoords(src, c)
+        notify(src, L('goto_done', tname), 'success')
+        staffLog(src, L('slog_goto', tname))
 
     elseif action == 'bring' then
-        if not xTarget then return end
-        local c = xAdmin.getCoords(true)
-        SetPlayerRoutingBucket(xTarget.source, GetPlayerRoutingBucket(src))
-        xTarget.setCoords(c)
-        notify(src, L('bring_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_bring', xTarget.getName()))
+        local c = GetEntityCoords(GetPlayerPed(src))
+        SetPlayerRoutingBucket(tid, GetPlayerRoutingBucket(src))
+        FW.SetCoords(tid, c)
+        notify(src, L('bring_done', tname), 'success')
+        staffLog(src, L('slog_bring', tname))
 
     elseif action == 'freeze' then
-        if not xTarget then return end
-        xTarget.triggerEvent('esx:freezePlayer', 'freeze')
-        notify(src, L('freeze_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_freeze', xTarget.getName()))
+        FW.Freeze(tid, 'freeze')
+        notify(src, L('freeze_done', tname), 'success')
+        staffLog(src, L('slog_freeze', tname))
 
     elseif action == 'unfreeze' then
-        if not xTarget then return end
-        xTarget.triggerEvent('esx:freezePlayer', 'unfreeze')
-        notify(src, L('unfreeze_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_unfreeze', xTarget.getName()))
+        FW.Freeze(tid, 'unfreeze')
+        notify(src, L('unfreeze_done', tname), 'success')
+        staffLog(src, L('slog_unfreeze', tname))
 
     elseif action == 'heal' then
-        if not xTarget then return end
-        TriggerClientEvent('pop_admin:heal', xTarget.source)
-        notify(src, L('heal_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_heal', xTarget.getName()))
+        TriggerClientEvent('pop_admin:heal', tid)
+        notify(src, L('heal_done', tname), 'success')
+        staffLog(src, L('slog_heal', tname))
 
     elseif action == 'revive' then
-        if not xTarget then return end
-        TriggerClientEvent('pop_admin:revive', xTarget.source)
-        notify(src, L('revive_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_revive', xTarget.getName()))
+        TriggerClientEvent('pop_admin:revive', tid)
+        notify(src, L('revive_done', tname), 'success')
+        staffLog(src, L('slog_revive', tname))
 
     elseif action == 'kill' then
-        if not xTarget then return end
-        xTarget.triggerEvent('esx:killPlayer')
-        notify(src, L('kill_done', xTarget.getName()), 'success')
-        staffLog(src, L('slog_kill', xTarget.getName()))
+        FW.Kill(tid)
+        notify(src, L('kill_done', tname), 'success')
+        staffLog(src, L('slog_kill', tname))
 
     elseif action == 'money' then
-        if not xTarget then return end
         local account = tostring(data.account or 'money')
         local amount = math.floor(tonumber(data.amount) or 0)
         if amount == 0 then return end
-        -- Le cash est un objet de l'inventaire (pop_inventory), pas le compte ESX « money ».
-        if account == 'money' and GetResourceState('pop_inventory') == 'started' then
-            local ok
-            if amount > 0 then
-                ok = exports['pop_inventory']:GiveItem(xTarget.source, 'cash', amount)
-            else
-                ok = exports['pop_inventory']:removeItem(xTarget.source, 'cash', -amount)
-            end
-            notify(src, ok and ('%s : %s%s$ (cash)'):format(xTarget.getName(), amount > 0 and '+' or '', amount) or L('cash_not_enough'), ok and 'success' or 'error')
+        -- Comptes du menu (money / bank / black_money) → comptes du Bridge (cash / bank / black).
+        local bridgeAccount = ({ money = 'cash', bank = 'bank', black_money = 'black' })[account]
+        if not bridgeAccount then notify(src, L('invalid_account'), 'error'); return end
+        local ok
+        if amount > 0 then
+            ok = Bridge.AddMoney(tid, bridgeAccount, amount, 'pop_admin')
+        else
+            ok = Bridge.RemoveMoney(tid, bridgeAccount, -amount, 'pop_admin')
+        end
+        -- Avec pop_inventory, le cash est un objet de l'inventaire (géré par le Bridge).
+        if bridgeAccount == 'cash' and Bridge.Inventory == 'pop_inventory' then
+            notify(src, ok and ('%s : %s%s$ (cash)'):format(tname, amount > 0 and '+' or '', amount) or L('cash_not_enough'), ok and 'success' or 'error')
             if ok then
-                staffLog(src, L(amount > 0 and 'slog_cash_give' or 'slog_cash_take', math.abs(amount), xTarget.getName()))
-                moneyLog(src, Discord.Who(xTarget.source), 'cash', amount)
+                staffLog(src, L(amount > 0 and 'slog_cash_give' or 'slog_cash_take', math.abs(amount), tname))
+                moneyLog(src, Discord.Who(tid), 'cash', amount)
             end
             return
         end
-        if not xTarget.getAccount(account) then notify(src, L('invalid_account'), 'error'); return end
-        if amount > 0 then
-            xTarget.addAccountMoney(account, amount, 'pop_admin')
-        else
-            xTarget.removeAccountMoney(account, -amount, 'pop_admin')
-        end
-        notify(src, ('%s : %s%s%s'):format(xTarget.getName(), amount > 0 and '+' or '', amount, account), 'success')
-        staffLog(src, L(amount > 0 and 'slog_money_give' or 'slog_money_take', math.abs(amount), account, xTarget.getName()))
-        moneyLog(src, Discord.Who(xTarget.source), account, amount)
+        if not ok then notify(src, L('money_failed'), 'error'); return end
+        notify(src, ('%s : %s%s%s'):format(tname, amount > 0 and '+' or '', amount, account), 'success')
+        staffLog(src, L(amount > 0 and 'slog_money_give' or 'slog_money_take', math.abs(amount), account, tname))
+        moneyLog(src, Discord.Who(tid), account, amount)
 
     elseif action == 'setjob' then
-        if not xTarget then return end
+        if Bridge.Framework == 'standalone' then notify(src, L('fw_unsupported'), 'error'); return end
         local job = tostring(data.job or '')
         local grade = tonumber(data.grade) or 0
-        if not ESX.DoesJobExist(job, grade) then
+        if not FW.JobExists(job, grade) then
             notify(src, L('invalid_job'), 'error'); return
         end
-        xTarget.setJob(job, grade)
-        notify(src, ('%s → %s (%d)'):format(xTarget.getName(), job, grade), 'success')
-        staffLog(src, L('slog_setjob', xTarget.getName(), job, grade))
+        if not FW.SetJob(tid, job, grade) then notify(src, L('fw_unsupported'), 'error'); return end
+        notify(src, ('%s → %s (%d)'):format(tname, job, grade), 'success')
+        staffLog(src, L('slog_setjob', tname, job, grade))
 
     elseif action == 'setgroup' then
-        if not xTarget then return end
         local group = tostring(data.group or 'user')
         -- Hiérarchie : on ne peut ni donner un groupe supérieur ou égal au sien,
         -- ni modifier quelqu'un de rang supérieur ou égal (sauf owner / console).
         local RANK = { user = 0, mod = 1, admin = 2, superadmin = 3, owner = 4 }
         if RANK[group] == nil then notify(src, L('unknown_group'), 'error'); return end
-        local myRank = (src == 0) and 99 or (RANK[xAdmin and xAdmin.getGroup() or 'user'] or 0)
+        if not FW.CanSetGroup() then notify(src, L('fw_unsupported'), 'error'); return end
+        local myRank = (src == 0) and 99 or (RANK[FW.GetGroup(src)] or 0)
         -- Admins listés dans la config ou ayant tous les droits ACE : rang maximal
         if src ~= 0 and (isIdentifierListed(src) or IsPlayerAceAllowed(src, 'command')) then myRank = 4 end
-        if myRank < 4 and (RANK[group] >= myRank or (RANK[xTarget.getGroup()] or 0) >= myRank) and xTarget.source ~= src then
+        if myRank < 4 and (RANK[group] >= myRank or (RANK[FW.GetGroup(tid)] or 0) >= myRank) and tid ~= src then
             notify(src, L('group_cant_assign'), 'error'); return
         end
-        if myRank < 4 and xTarget.source == src and RANK[group] > myRank then
+        if myRank < 4 and tid == src and RANK[group] > myRank then
             notify(src, L('group_cant_promote'), 'error'); return
         end
-        xTarget.setGroup(group)
-        -- Enregistré tout de suite en base : ESX ne sauvegarde qu'à la déconnexion
-        -- ou toutes les 10 min, donc un restart juste après faisait perdre le groupe.
-        MySQL.update('UPDATE `users` SET `group` = ? WHERE `identifier` = ?', { group, xTarget.identifier })
-        TriggerClientEvent('pop_admin:setAccess', xTarget.source, IsAdmin(xTarget.source), false, Roles.PermList(xTarget.source))
-        notify(src, L('group_done', xTarget.getName(), group), 'success')
-        staffLog(src, L('slog_group', xTarget.getName(), group))
+        if not FW.SetGroup(tid, group) then notify(src, L('fw_unsupported'), 'error'); return end
+        TriggerClientEvent('pop_admin:setAccess', tid, IsAdmin(tid), false, Roles.PermList(tid))
+        notify(src, L('group_done', tname, group), 'success')
+        staffLog(src, L('slog_group', tname, group))
         Discord.Log('roles', L('dlog_group'), {
             { name = L('dlog_f_staff'), value = Discord.Who(src) },
-            { name = L('dlog_f_player'), value = Discord.Who(xTarget.source) },
+            { name = L('dlog_f_player'), value = Discord.Who(tid) },
             { name = L('dlog_f_role'), value = group, inline = true },
         })
 
     elseif action == 'info' then
-        if not xTarget then return end
-        local job = xTarget.getJob and xTarget.getJob() or {}
-        local bank = xTarget.getAccount('bank')
-        local cash
-        if GetResourceState('pop_inventory') == 'started' then
-            local ok, n = pcall(function() return exports['pop_inventory']:getItemCount(xTarget.source, 'cash') end)
-            cash = ok and tonumber(n) or 0
-        else
-            local acc = xTarget.getAccount('money')
-            cash = acc and acc.money or 0
-        end
+        local job = Bridge.GetJob(tid) or {}
+        -- Cash : objet de pop_inventory s'il tourne, sinon argent liquide du framework (Bridge).
+        local cash = Bridge.GetMoney(tid, 'cash')
+        local bank = Bridge.GetMoney(tid, 'bank')
         notify(src, L('player_info',
-            xTarget.getName(), xTarget.source, job.label or '?', job.grade_label or '?',
-            cash, bank and bank.money or 0), 'info')
+            tname, tid, job.label or '?', job.gradeLabel or '?',
+            cash, bank), 'info')
 
     elseif action == 'giveitem' then
-        if not xTarget then return end
         local item = tostring(data.item or '')
         local qty = math.floor(tonumber(data.qty) or 1)
         if item == '' or qty < 1 or qty > 1000 then return end
-        if GetResourceState('pop_inventory') == 'started' then
-            local ok = pcall(function()
-                return exports['pop_inventory']:GiveItem(xTarget.source, item, qty)
-            end)
-            if ok then
-                notify(src, L('give_done_to', qty, item, xTarget.getName()), 'success')
-                staffLog(src, L('slog_give', qty, item, xTarget.getName()))
-                itemLog(src, Discord.Who(xTarget.source), item, qty)
-            else
-                notify(src, L('give_failed'), 'error')
-            end
+        local ok = Bridge.AddItem(tid, item, qty)
+        if not ok then
+            notify(src, L('give_failed'), 'error')
+        elseif Bridge.Inventory == 'pop_inventory' then
+            notify(src, L('give_done_to', qty, item, tname), 'success')
+            staffLog(src, L('slog_give', qty, item, tname))
+            itemLog(src, Discord.Who(tid), item, qty)
         else
-            xTarget.addInventoryItem(item, qty)
             notify(src, L('give_done', qty, item), 'success')
-            itemLog(src, Discord.Who(xTarget.source), item, qty)
+            itemLog(src, Discord.Who(tid), item, qty)
         end
     end
 end)
@@ -601,13 +570,8 @@ RegisterNetEvent('pop_admin:giveSelf', function(item, qty)
     item = tostring(item or '')
     qty = math.floor(tonumber(qty) or 1)
     if item == '' or qty < 1 or qty > 1000 then return end
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
-    if GetResourceState('pop_inventory') == 'started' then
-        pcall(function() exports['pop_inventory']:GiveItem(src, item, qty) end)
-    else
-        xPlayer.addInventoryItem(item, qty)
-    end
+    if not Bridge.GetPlayer(src) then return end
+    if not Bridge.AddItem(src, item, qty) then notify(src, L('give_failed'), 'error'); return end
     notify(src, L('give_received', qty, item), 'success')
     staffLog(src, L('slog_give_self', qty, item))
     itemLog(src, L('dlog_self'), item, qty)
@@ -681,7 +645,7 @@ RegisterNetEvent('pop_admin:setBlackout', function(state)
     notify(src, timeWeather.blackout and L('blackout_on') or L('blackout_off'), 'success')
 end)
 
-AddEventHandler('esx:playerLoaded', function(playerId)
+Bridge.OnPlayerLoaded(function(playerId)
     TriggerClientEvent('pop_admin:syncTimeWeather', playerId, timeWeather)
 end)
 
@@ -784,32 +748,11 @@ RegisterNetEvent('pop_admin:vehicleAction', function(action, netId)
 end)
 
 -- =====================================================================
---  JOBS (catalogue, lu depuis la DB)
+--  JOBS (catalogue du framework : tables ESX, Shared.Jobs qb-core, jobs Qbox ; voir server/fw.lua)
 -- =====================================================================
 local function sendJobs(target)
-    MySQL.query('SELECT name, label FROM jobs ORDER BY label ASC', {}, function(jobsRows)
-        local jobs, byName = {}, {}
-        if type(jobsRows) == 'table' then
-            for _, row in ipairs(jobsRows) do
-                local j = { name = row.name, label = row.label or row.name, grades = {} }
-                jobs[#jobs + 1] = j
-                byName[row.name] = j
-            end
-        end
-        MySQL.query('SELECT job_name, grade, label FROM job_grades ORDER BY grade ASC', {}, function(gradeRows)
-            if type(gradeRows) == 'table' then
-                for _, row in ipairs(gradeRows) do
-                    local owner = byName[row.job_name]
-                    if owner then
-                        owner.grades[#owner.grades + 1] = {
-                            grade = tonumber(row.grade) or 0,
-                            label = row.label or tostring(row.grade),
-                        }
-                    end
-                end
-            end
-            TriggerClientEvent('pop_admin:receiveJobs', target, jobs)
-        end)
+    FW.ListJobs(function(jobs)
+        TriggerClientEvent('pop_admin:receiveJobs', target, jobs)
     end)
 end
 
@@ -820,20 +763,19 @@ RegisterNetEvent('pop_admin:requestJobs', function()
 end)
 
 local function refreshJobsAndReply(src)
-    if type(ESX.RefreshJobs) == 'function' then pcall(ESX.RefreshJobs) end
+    FW.RefreshJobs()
     SetTimeout(500, function() sendJobs(src) end)
 end
 
 RegisterNetEvent('pop_admin:jobSetSelf', function(jobName, grade)
     local src = source
     if not Need(src, 'jobs.manage') then return end
+    if Bridge.Framework == 'standalone' then notify(src, L('fw_unsupported'), 'error'); return end
     grade = tonumber(grade) or 0
-    if not ESX.DoesJobExist(jobName, grade) then
+    if not FW.JobExists(jobName, grade) then
         notify(src, L('invalid_job'), 'error'); return
     end
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if xPlayer then
-        xPlayer.setJob(jobName, grade)
+    if FW.SetJob(src, jobName, grade) then
         notify(src, L('job_self', jobName, grade), 'success')
     end
 end)
@@ -842,22 +784,11 @@ RegisterNetEvent('pop_admin:jobCreate', function(name, label)
     local src = source
     if not Need(src, 'jobs.manage') then return end
     if type(name) ~= 'string' or name == '' or type(label) ~= 'string' or label == '' then return end
+    if not FW.JobsEditable() then notify(src, L('fw_unsupported'), 'error'); return end
     name = name:gsub('%s+', ''):lower()
-    MySQL.update('INSERT IGNORE INTO jobs (name, label) VALUES (?, ?)', { name, label }, function()
-        MySQL.update("INSERT IGNORE INTO job_grades (job_name, grade, name, label, salary) VALUES (?, 0, 'recrue', ?, 100)", { name, L('grade_recruit') }, function()
-            MySQL.update("INSERT IGNORE INTO job_grades (job_name, grade, name, label, salary) VALUES (?, 4, 'boss', ?, 1000)", { name, L('grade_boss') }, function()
-                MySQL.update('INSERT IGNORE INTO addon_account (name, label, shared) VALUES (?, ?, 1)', { 'society_' .. name, label })
-                MySQL.update('INSERT IGNORE INTO addon_account_data (account_name, money, owner) VALUES (?, 0, NULL)', { 'society_' .. name })
-                if ESX.Jobs then
-                    ESX.Jobs[name] = { label = label, grades = {
-                        ['0'] = { job_name = name, grade = 0, name = 'recrue', label = L('grade_recruit'), salary = 100, skin_male = {}, skin_female = {} },
-                        ['4'] = { job_name = name, grade = 4, name = 'boss', label = L('grade_boss'), salary = 1000, skin_male = {}, skin_female = {} },
-                    } }
-                end
-                notify(src, L('job_created', label), 'success')
-                refreshJobsAndReply(src)
-            end)
-        end)
+    FW.CreateJob(name, label, function()
+        notify(src, L('job_created', label), 'success')
+        refreshJobsAndReply(src)
     end)
 end)
 
@@ -868,19 +799,10 @@ RegisterNetEvent('pop_admin:jobAddGrade', function(jobName, level, gname, glabel
     level = tonumber(level) or 0
     salary = tonumber(salary) or 0
     if type(gname) ~= 'string' or gname == '' or type(glabel) ~= 'string' or glabel == '' then return end
-    MySQL.update('DELETE FROM job_grades WHERE job_name = ? AND grade = ?', { jobName, level }, function()
-        MySQL.update("INSERT INTO job_grades (job_name, grade, name, label, salary, skin_male, skin_female) VALUES (?, ?, ?, ?, ?, '{}', '{}')",
-            { jobName, level, gname, glabel, salary }, function()
-            if ESX.Jobs and ESX.Jobs[jobName] then
-                ESX.Jobs[jobName].grades = ESX.Jobs[jobName].grades or {}
-                ESX.Jobs[jobName].grades[tostring(level)] = {
-                    job_name = jobName, grade = level, name = gname, label = glabel,
-                    salary = salary, skin_male = {}, skin_female = {},
-                }
-            end
-            notify(src, L('grade_added', glabel, level), 'success')
-            refreshJobsAndReply(src)
-        end)
+    if not FW.JobsEditable() then notify(src, L('fw_unsupported'), 'error'); return end
+    FW.AddJobGrade(jobName, level, gname, glabel, salary, function()
+        notify(src, L('grade_added', glabel, level), 'success')
+        refreshJobsAndReply(src)
     end)
 end)
 
@@ -891,14 +813,7 @@ RegisterNetEvent('pop_admin:jobSociety', function(jobName, amount)
     amount = tonumber(amount) or 0
     if amount <= 0 then return end
     local accountName = 'society_' .. jobName
-    local done = false
-    TriggerEvent('esx_addonaccount:getSharedAccount', accountName, function(account)
-        if account then account.addMoney(amount); done = true end
-    end)
-    if not done then
-        MySQL.update('INSERT INTO addon_account_data (account_name, money, owner) VALUES (?, ?, NULL) ON DUPLICATE KEY UPDATE money = money + ?',
-            { accountName, amount, amount })
-    end
+    if not FW.AddSocietyMoney(accountName, amount) then notify(src, L('fw_unsupported'), 'error'); return end
     notify(src, ('+%d$ → %s'):format(amount, accountName), 'success')
     Discord.Log('money', L('dlog_society'), {
         { name = L('dlog_f_staff'), value = Discord.Who(src) },
@@ -915,92 +830,11 @@ RegisterNetEvent('pop_admin:jobDelete', function(jobName)
     if jobName == 'unemployed' then
         notify(src, L('job_unemployed_protected'), 'error'); return
     end
-    local accountName = 'society_' .. jobName
-    MySQL.update("UPDATE users SET job = 'unemployed', job_grade = 0 WHERE job = ?", { jobName }, function()
-        MySQL.update('DELETE FROM job_grades WHERE job_name = ?', { jobName }, function()
-            MySQL.update('DELETE FROM jobs WHERE name = ?', { jobName }, function()
-                MySQL.update('DELETE FROM addon_account_data WHERE account_name = ?', { accountName })
-                MySQL.update('DELETE FROM addon_account WHERE name = ?', { accountName })
-                if ESX.Jobs then ESX.Jobs[jobName] = nil end
-                for _, pid in ipairs(GetPlayers()) do
-                    local xp = ESX.GetPlayerFromId(tonumber(pid))
-                    if xp and xp.job and xp.job.name == jobName then
-                        pcall(function() xp.setJob('unemployed', 0) end)
-                    end
-                end
-                notify(src, L('job_deleted', jobName), 'success')
-                refreshJobsAndReply(src)
-            end)
-        end)
+    if not FW.JobsEditable() then notify(src, L('fw_unsupported'), 'error'); return end
+    FW.DeleteJob(jobName, function()
+        notify(src, L('job_deleted', jobName), 'success')
+        refreshJobsAndReply(src)
     end)
 end)
 
--- =====================================================================
---  DIAGNOSTIC « Cleaning stale player entry » (ESX bloqué à la connexion)
---  Si un joueur déconnecté est encore en mémoire ESX 20 s plus tard, c'est que
---  la sauvegarde ESX de fin de session échoue en boucle. On rejoue chaque étape
---  de cette sauvegarde pour trouver laquelle plante, et on l'écrit dans
---  diag_save.log (lisible depuis GitHub, outil serveur « logs »).
--- =====================================================================
-local function diagWrite(lines)
-    local old = LoadResourceFile(resName, 'diag_save.log') or ''
-    local text = old .. table.concat(lines, '\n') .. '\n\n'
-    if #text > 60000 then text = text:sub(-60000) end
-    SaveResourceFile(resName, 'diag_save.log', text, -1)
-end
-
-AddEventHandler('playerDropped', function(reason)
-    local src = source
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
-    local identifier, name = xPlayer.identifier, xPlayer.getName()
-    SetTimeout(20000, function()
-        local stale = ESX.GetPlayerFromIdentifier(identifier)
-        if not stale then return end
-        local lines = { ('[%s] Joueur encore en mémoire ESX 20 s après sa déconnexion : %s (raison : %s)'):format(os.date('%Y-%m-%d %H:%M:%S'), tostring(name), tostring(reason)) }
-        local steps = {
-            { 'accounts', function() return json.encode(stale.getAccounts(true)) end },
-            { 'job', function() return tostring(stale.job and stale.job.name) .. ' / ' .. tostring(stale.job and stale.job.grade) end },
-            { 'group', function() return tostring(stale.group) end },
-            { 'coords', function() return json.encode(stale.getCoords(false, true)) end },
-            { 'inventory', function() return json.encode(stale.getInventory(true)) end },
-            { 'loadout', function() return json.encode(stale.getLoadout(true)) end },
-            { 'metadata', function() return json.encode(stale.getMeta()) end },
-            { 'pendingOps', function() return tostring(stale.getPendingAccountOperations and stale.getPendingAccountOperations()) end },
-        }
-        for _, step in ipairs(steps) do
-            local ok, res = pcall(step[2])
-            local value = tostring(res)
-            if #value > 300 then value = value:sub(1, 300) .. '…' end
-            lines[#lines + 1] = ('  %s : %s %s'):format(step[1], ok and 'OK' or 'ERREUR', value)
-        end
-        print('^1[pop_admin] DIAG sauvegarde ESX bloquée :^7\n' .. table.concat(lines, '\n'))
-        diagWrite(lines)
-    end)
-end)
-
--- Test de la sauvegarde ESX (lecture seule) : 60 s après le chargement d'un joueur,
--- on prépare les mêmes données qu'ESX et on vérifie les colonnes, résultat dans diag_save.log.
-AddEventHandler('esx:playerLoaded', function(playerId)
-    SetTimeout(60000, function()
-        local xPlayer = ESX.GetPlayerFromId(playerId)
-        if not xPlayer then return end
-        local okParams, params = pcall(function()
-            return {
-                json.encode(xPlayer.getAccounts(true)), xPlayer.job.name, xPlayer.job.grade, xPlayer.group,
-                json.encode(xPlayer.getCoords(false, true)), json.encode(xPlayer.getInventory(true)),
-                json.encode(xPlayer.getLoadout(true)), json.encode(xPlayer.getMeta()), xPlayer.identifier,
-            }
-        end)
-        local line
-        if not okParams then
-            line = ('ERREUR en préparant la sauvegarde : %s'):format(tostring(params))
-        else
-            -- Lecture seule : vérifie que toutes les colonnes de la sauvegarde ESX existent
-            -- et que les données se convertissent bien, sans rien réécrire.
-            local ok, res = pcall(MySQL.single.await, 'SELECT `accounts`, `job`, `job_grade`, `group`, `position`, `inventory`, `loadout`, `metadata` FROM `users` WHERE `identifier` = ?', { xPlayer.identifier })
-            line = ok and (res and 'colonnes OK, données convertibles' or 'joueur introuvable en base') or ('ERREUR SQL : %s'):format(tostring(res))
-        end
-        diagWrite({ ('[%s] Test sauvegarde ESX pour %s (groupe %s) : %s'):format(os.date('%Y-%m-%d %H:%M:%S'), xPlayer.getName(), tostring(xPlayer.group), line) })
-    end)
-end)
+-- Diagnostic de la sauvegarde ESX (diag_save.log) : server/fw.lua, bloc FRAMEWORK DIRECT.

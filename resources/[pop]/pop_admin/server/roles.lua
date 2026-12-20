@@ -1,10 +1,9 @@
 -- pop_admin : rôles du staff (hiérarchie par niveau) et permissions.
 -- Règles : on ne modifie / n'attribue que des rôles de niveau strictement inférieur au sien,
 -- et on ne donne pas une permission qu'on n'a pas. L'accès total (console, ACE, propriétaires) passe tout.
--- luacheck: globals Roles Discord
+-- luacheck: globals Roles Discord FW
 
 Roles = {}
-local ESX = exports['es_extended']:getSharedObject()
 local byId, list = {}, {}       -- rôles en mémoire
 local members = {}              -- [identifier] = roleId
 local PERMS = {}
@@ -15,9 +14,9 @@ local function addOwner(id) id = tostring(id or ''):lower():gsub('%s', '') if id
 for _, id in ipairs(Config.AdminIdentifiers or {}) do addOwner(id) end
 for id in GetConvar('pop_admin_owners', ''):gmatch('[^,]+') do addOwner(id) end
 
+-- Identifiant du personnage (identifier ESX, citizenid qb-core/Qbox, license en standalone).
 local function identifier(src)
-    local x = ESX.GetPlayerFromId(src)
-    return x and x.identifier or nil
+    return Bridge.GetIdentifier(src)
 end
 
 function Roles.IsFull(src)
@@ -30,13 +29,12 @@ function Roles.IsFull(src)
     return false
 end
 
--- Rôle d'un joueur : celui attribué dans le menu, sinon celui de son groupe ESX.
+-- Rôle d'un joueur : celui attribué dans le menu, sinon celui de son groupe (framework ou ACE group.*).
 function Roles.Of(src)
     local id = identifier(src)
     local rid = id and members[id]
     if rid and byId[rid] then return byId[rid] end
-    local x = ESX.GetPlayerFromId(src)
-    local key = x and Config.GroupRoles[x.getGroup()]
+    local key = Bridge.GetPlayer(src) and Config.GroupRoles[FW.GetGroup(src)]
     if key then
         for _, r in ipairs(list) do if r.key == key then return r end end
     end
@@ -270,7 +268,10 @@ RegisterNetEvent('pop_admin:roles:members', function(rid)
     rid = tonumber(rid) or 0
     local rows = MySQL.query.await('SELECT identifier, name FROM pop_admin_members WHERE role_id = ? ORDER BY name', { rid }) or {}
     local online = {}
-    for _, x in pairs(ESX.GetExtendedPlayers()) do online[x.identifier] = x.source end
+    for _, s in ipairs(Bridge.GetPlayers()) do
+        local idf = Bridge.GetIdentifier(s)
+        if idf then online[idf] = s end
+    end
     local out = {}
     for _, m in ipairs(rows) do out[#out + 1] = { name = m.name or m.identifier, online = online[m.identifier], ident = m.identifier } end
     TriggerClientEvent('pop_admin:roles:members', src, rid, out)
@@ -284,9 +285,9 @@ RegisterNetEvent('pop_admin:roles:assign', function(target, rid, ident)
     local idf, name
     local t = tonumber(target)
     if t then
-        local x = ESX.GetPlayerFromId(t)
-        if not x then return end
-        idf, name = x.identifier, x.getName()
+        if not Bridge.GetPlayer(t) then return end
+        idf, name = Bridge.GetIdentifier(t), Bridge.GetName(t)
+        if not idf then return end
         if t ~= src and Roles.Level(t) >= my then return TriggerClientEvent('pop_admin:notify', src, L('role_target_above'), 'error') end
     elseif type(ident) == 'string' and members[ident] then
         idf = ident

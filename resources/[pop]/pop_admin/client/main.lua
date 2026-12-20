@@ -1,5 +1,3 @@
-local ESX = exports['es_extended']:getSharedObject()
-
 -- État partagé entre les fichiers client de la ressource.
 Admin = {
     open      = false,
@@ -123,7 +121,8 @@ function AdminNotify(msg, kind, duration)
     if GetResourceState('pop_notify') == 'started' then
         pcall(function() exports['pop_notify']:ShowNotify(payload) end)
     else
-        ESX.ShowNotification(tostring(msg or ''))
+        -- Notification du framework (ou GTA en standalone) via le Bridge.
+        Bridge.Notify(tostring(msg or ''), kind)
     end
 end
 
@@ -154,7 +153,7 @@ RegisterNetEvent('pop_admin:setAccess', function(allowed, openAfter, perms)
 end)
 
 CreateThread(function()
-    while not ESX.IsPlayerLoaded() do Wait(500) end
+    while not Bridge.IsLoaded() do Wait(500) end
     Wait(1500)
     TriggerServerEvent('pop_admin:requestAccess')
     TriggerServerEvent('pop_admin:requestTimeWeather')
@@ -239,10 +238,8 @@ RegisterKeyMapping('pop_admin_noclip', L('key_noclip'), 'keyboard', Config.Nocli
 -- =====================================================================
 --  CALLBACKS NUI GÉNÉRAUX
 -- =====================================================================
--- Langue de la NUI (html/i18n.js la demande au chargement de la page).
-RegisterNUICallback('pop:ready', function(_, cb)
-    cb({ locale = GetLocaleTable() })
-end)
+-- Langue de la NUI : html/i18n.js la demande au chargement par le callback 'pop:ready',
+-- fourni par bridge/client.lua (même table GetLocaleTable()).
 
 -- Sécurité Échap : si la NUI a caché le menu, le Lua arrête de bloquer les touches.
 RegisterNUICallback('menuHidden', function(_, cb)
@@ -375,13 +372,38 @@ end)
 
 RegisterNetEvent('pop_admin:revive', function()
     local ped = PlayerPedId()
+    -- Script de mort détecté (ESX, qb-core ou Qbox) : il remet aussi son propre état « mort » à zéro.
     if GetResourceState('esx_ambulancejob') == 'started' then
         TriggerEvent('esx_ambulancejob:revive')
+    elseif GetResourceState('qb-ambulancejob') == 'started' then
+        TriggerEvent('hospital:client:Revive')
+    elseif GetResourceState('qbx_medical') == 'started' then
+        TriggerEvent('qbx_medical:client:playerRevived')
     end
     local coords = GetEntityCoords(ped)
     NetworkResurrectLocalPlayer(coords.x, coords.y, coords.z, GetEntityHeading(ped), true, false)
     SetEntityHealth(ped, GetEntityMaxHealth(ped))
     ClearPedBloodDamage(ped)
+end)
+
+-- Téléport, gel et mort hors ESX (ESX garde ses events d'origine : voir server/fw.lua).
+RegisterNetEvent('pop_admin:fw:teleport', function(c)
+    if type(c) ~= 'table' or not tonumber(c.x) then return end
+    local ped = PlayerPedId()
+    local x, y, z = c.x + 0.0, c.y + 0.0, c.z + 0.0
+    RequestCollisionAtCoord(x, y, z)
+    SetEntityCoords(ped, x, y, z, false, false, false, false)
+end)
+
+RegisterNetEvent('pop_admin:fw:freeze', function(state)
+    local ped = PlayerPedId()
+    SetEntityCollision(ped, not state, not state)
+    FreezeEntityPosition(ped, state == true)
+    SetPlayerInvincible(PlayerId(), state == true)
+end)
+
+RegisterNetEvent('pop_admin:fw:kill', function()
+    SetEntityHealth(PlayerPedId(), 0)
 end)
 
 -- =====================================================================

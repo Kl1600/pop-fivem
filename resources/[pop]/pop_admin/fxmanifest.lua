@@ -30,10 +30,12 @@ files {
 shared_scripts {
     'config.lua',
     'shared/locale.lua',
+    'shared/callback.lua',
     'locales/*.lua'
 }
 
 client_scripts {
+    'bridge/client.lua',
     'client/main.lua',
     'client/timeweather.lua',
     'client/players.lua',
@@ -48,8 +50,9 @@ client_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
-    'server/roles.lua',
+    'bridge/server.lua',
     'server/fw.lua',
+    'server/roles.lua',
     'server/discord.lua',
     'server/staff.lua',
     'server/sanctions.lua',
@@ -59,4 +62,9 @@ server_scripts {
     'server/dashboard.lua'
 }
 
+-- Seule dépendance obligatoire : oxmysql. Framework (ESX, qb-core, Qbox ou standalone), inventaire
+-- et target sont détectés à l'exécution par bridge/.
 dependency 'oxmysql'
+
+-- Fichiers laissés lisibles si la ressource est protégée par l'escrow Cfx.
+escrow_ignore { 'config.lua', 'locales/*.lua', 'bridge/*.lua' }

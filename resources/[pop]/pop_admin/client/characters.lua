@@ -52,6 +52,6 @@ RegisterNetEvent('pop_admin:chars:apply', function(skin, label)
     if type(skin) ~= 'table' then return end
     TriggerEvent('skinchanger:loadSkin', skin)
     Wait(300)
-    TriggerServerEvent('esx_skin:save', skin)
+    if GetResourceState('esx_skin') == 'started' then TriggerServerEvent('esx_skin:save', skin) end
     AdminNotify(L('char_applied', tostring(label or '')), 'success')
 end)
