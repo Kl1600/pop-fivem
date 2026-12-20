@@ -17,7 +17,7 @@ const S = {
     players: [], items: [], jobs: [], vehicles: [], chars: [], logs: [],
     tw: { hour: 12, minute: 0, frozen: false, weather: 'EXTRASUNNY', blackout: false },
     self: {},
-    perms: {}, style: 'list', roles: null,
+    perms: {}, style: 'list', roles: null, rmembers: {}, rdraft: {},
 };
 const can = (p) => S.perms[p] === true;
 
@@ -45,6 +45,7 @@ const ICONS = {
     chars: '<circle cx="12" cy="8" r="4"/><path d="M6 21v-2a6 6 0 0112 0v2"/><path d="M19 3l2 2-2 2"/>',
     tools: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     roles: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
 };
 const iconHtml = (name) => ICONS[name]
     ? `<span class="m-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg></span>`
@@ -75,6 +76,13 @@ const STYLES = [['Liste', 'list'], ['Grand', 'big']];
 const DURATIONS = [['Permanent', 0], ['1 heure', 60], ['1 jour', 1440], ['1 semaine', 10080], ['1 mois', 43200]];
 
 const findPlayer = (id) => S.players.find(p => p.id === id);
+const roleById = (id) => S.roles && S.roles.roles.find(r => r.id === id);
+// Permissions en cours de modification (mode Petit), par rôle, jusqu'à l'enregistrement.
+function draftOf(r) { if (!S.rdraft[r.id]) S.rdraft[r.id] = new Set(r.perms); return S.rdraft[r.id]; }
+function saveRole(r) {
+    const level = parseInt(vals[`rl_level_${r.id}`], 10);
+    post('rolesSave', { id: r.id, label: (vals[`rl_name_${r.id}`] || r.label).trim(), level: isNaN(level) ? r.level : level, perms: Array.from(draftOf(r)) });
+}
 const findJob = (name) => S.jobs.find(j => j.name === name);
 
 /* ============== DÉFINITION DES MENUS ============== */
@@ -89,7 +97,9 @@ const MENUS = {
             can('jobs.manage') && sub('Jobs', 'jobs', null, { icon: 'jobs', desc: 'Jobs, grades et argent des sociétés.', onEnter: () => post('requestJobs') }),
             can('world') && sub('Monde', 'world', null, { icon: 'world', right: S.tw ? `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}` : '', desc: 'Heure, météo et blackout.' }),
             can('chars') && sub('Personnages', 'chars', null, { icon: 'chars', desc: 'Apparences staff, positions et modèles.', onEnter: () => post('charRequest') }),
-            can('roles.view') && btn('Gestion des rôles', () => openRoles(), { icon: 'roles', right: '›', desc: 'Hiérarchie du staff, permissions de chaque rôle et membres.' }),
+            can('roles.view') && (S.style === 'big'
+                ? btn('Gestion des rôles', () => openRoles(), { icon: 'roles', right: '›', desc: 'Hiérarchie du staff, permissions de chaque rôle et membres.' })
+                : sub('Gestion des rôles', 'roles', null, { icon: 'roles', desc: 'Hiérarchie du staff, permissions de chaque rôle et membres.', onEnter: () => post('rolesData') })),
             sub('Outils', 'tools', null, { icon: 'tools', desc: 'Affichage du menu, éditeurs et logs de déconnexion.' }),
         ].filter(Boolean),
     }),
@@ -153,6 +163,99 @@ const MENUS = {
                 sub('Donner un item', 'items', { target: p.id, name: p.name }, { onEnter: () => post('requestItems') }),
                 can('roles.assign') && sub('Rôle staff', 'prole', { id: p.id, name: p.name }, { onEnter: () => post('rolesData') }),
             ].filter(Boolean),
+        };
+    },
+
+    /* ---- Gestion des rôles, version liste (mode Petit) ---- */
+    roles: () => {
+        const R = S.roles;
+        if (!R) return { title: 'Gestion des rôles', sub: 'Chargement…', items: [{ type: 'button', label: 'Chargement…', disabled: true }] };
+        const items = [];
+        if (R.canManage) items.push(sub('Créer un rôle', 'roleNew', null, { right: '＋', onEnter: () => { vals.rn_name = ''; vals.rn_level = String(Math.max(0, Math.min(R.myLevel - 1, 1))); } }));
+        items.push(sep('Hiérarchie'));
+        R.roles.forEach(r => items.push(sub(r.label, 'role', { id: r.id }, {
+            icon: r.editable ? null : 'lock', right: `niv. ${r.level}`,
+            desc: r.editable ? `${r.count} permission(s) · ${r.members} membre(s)` : 'Rôle au-dessus de votre niveau : lecture seule.',
+            onEnter: () => { vals[`rl_name_${r.id}`] = r.label; vals[`rl_level_${r.id}`] = String(r.level); delete S.rdraft[r.id]; },
+        })));
+        return { title: 'Gestion des rôles', sub: `Votre niveau : ${R.myLevel >= 1000 ? 'accès total' : R.myLevel}`, items };
+    },
+
+    role: (a) => {
+        const r = roleById(a.id);
+        if (!r) return { title: 'Rôle', sub: 'Introuvable', items: [] };
+        const R = S.roles, edit = r.editable && R.canManage;
+        const d = draftOf(r);
+        const items = [
+            sub(`Permissions`, 'rolePerms', { id: r.id }, { right: `${d.size} / ${R.permissions.length}`, desc: edit ? 'Activer ou retirer des permissions.' : 'Voir les permissions de ce rôle.' }),
+            sub('Membres', 'roleMembers', { id: r.id }, { right: String(r.members), onEnter: () => post('rolesMembers', { id: r.id }) }),
+        ];
+        if (edit) {
+            items.push(sep('Modifier'));
+            items.push(field('Nom', `rl_name_${r.id}`, { placeholder: r.label }));
+            items.push(field('Niveau', `rl_level_${r.id}`, { numeric: true, desc: `Inférieur à votre niveau (${R.myLevel >= 1000 ? 'accès total' : R.myLevel}).` }));
+            items.push(btn('Enregistrer', () => saveRole(r), { desc: 'Enregistre le nom, le niveau et les permissions.' }));
+            items.push(btn('Supprimer le rôle', () => { post('rolesDelete', { id: r.id }); back(); }, { confirm: true, danger: true }));
+        } else {
+            items.push({ type: 'button', label: 'Au-dessus de votre niveau : non modifiable', disabled: true });
+        }
+        return { title: r.label, sub: `Niveau ${r.level}`, items };
+    },
+
+    rolePerms: (a) => {
+        const r = roleById(a.id);
+        if (!r) return { title: 'Permissions', sub: '', items: [] };
+        const R = S.roles, edit = r.editable && R.canManage, d = draftOf(r);
+        const items = R.permissions.map(p => {
+            const mine = R.mine[p.key] === true;
+            return toggle(p.label, d.has(p.key), () => { if (d.has(p.key)) d.delete(p.key); else d.add(p.key); }, {
+                disabled: !edit || !mine, desc: !edit ? 'Lecture seule.' : (mine ? p.key : 'Vous n’avez pas cette permission : impossible de la donner.'),
+            });
+        });
+        if (edit) items.push(btn('Enregistrer', () => { saveRole(r); back(); }));
+        return { title: 'Permissions', sub: `${r.label} · ${d.size} / ${R.permissions.length}`, items };
+    },
+
+    roleMembers: (a) => {
+        const r = roleById(a.id);
+        if (!r) return { title: 'Membres', sub: '', items: [] };
+        const R = S.roles, list = S.rmembers[r.id];
+        const items = [];
+        if (R.canAssign && r.editable) items.push(sub('Ajouter un joueur', 'roleAdd', { id: r.id }, { right: '＋', onEnter: () => post('requestPlayers') }));
+        if (!list) items.push({ type: 'button', label: 'Chargement…', disabled: true });
+        else if (!list.length) items.push({ type: 'button', label: 'Aucun membre', disabled: true, desc: 'Les groupes ESX reçoivent aussi un rôle par défaut.' });
+        else list.forEach(m => items.push(btn(m.name, () => { post('rolesAssign', { ident: m.ident, role: 0 }); setTimeout(() => post('rolesMembers', { id: r.id }), 300); }, {
+            right: m.online ? `ID ${m.online}` : 'hors ligne', confirm: true, danger: true,
+            disabled: !(R.canAssign && r.editable), desc: '[ENTRÉE] deux fois pour retirer du rôle.',
+        })));
+        return { title: 'Membres', sub: r.label, items };
+    },
+
+    roleAdd: (a) => {
+        const r = roleById(a.id);
+        const items = S.players.map(p => btn(`[${p.id}] ${p.name}`, () => {
+            post('rolesAssign', { target: p.id, role: a.id });
+            setTimeout(() => post('rolesMembers', { id: a.id }), 300);
+            back();
+        }, { right: p.jobLabel || '' }));
+        if (!items.length) items.push({ type: 'button', label: 'Aucun joueur', disabled: true });
+        return { title: 'Ajouter au rôle', sub: r ? r.label : '', items };
+    },
+
+    roleNew: () => {
+        const R = S.roles || { myLevel: 0 };
+        return {
+            title: 'Créer un rôle', sub: `Niveau maximum : ${R.myLevel >= 1000 ? 'illimité' : R.myLevel - 1}`,
+            items: [
+                field('Nom', 'rn_name', { placeholder: 'Ex. Modérateur senior' }),
+                field('Niveau', 'rn_level', { numeric: true }),
+                btn('Créer', () => {
+                    const label = (vals.rn_name || '').trim();
+                    if (!label) return;
+                    post('rolesSave', { label, level: parseInt(vals.rn_level, 10) || 0, perms: ['menu'] });
+                    back();
+                }, { desc: 'Le rôle est créé avec l’accès au menu ; ajoutez ses permissions ensuite.' }),
+            ],
         };
     },
 
@@ -431,6 +534,7 @@ function renderSide() {
 }
 function setStyle(style) {
     S.style = style === 'big' ? 'big' : 'list';
+    if (S.style !== 'big' && rolesOn()) { window.RolesUI.hide(); post('rolesOpen', { open: false }); }
     MAX_ROWS = S.style === 'big' ? 9 : 10;
     $('#menu').classList.toggle('big', S.style === 'big');
     post('setStyle', { style: S.style });
@@ -718,8 +822,8 @@ window.addEventListener('message', (ev) => {
             showMenu(m.reset === true);
             break;
         case 'perms': S.perms = m.perms || {}; render(); break;
-        case 'roles': S.roles = m.data || null; render(); if (window.RolesUI) window.RolesUI.data(S.roles); break;
-        case 'roleMembers': if (window.RolesUI) window.RolesUI.members(m.id, m.list || []); break;
+        case 'roles': S.roles = m.data || null; S.rdraft = {}; render(); if (window.RolesUI) window.RolesUI.data(S.roles); break;
+        case 'roleMembers': S.rmembers[m.id] = m.list || []; render(); if (window.RolesUI) window.RolesUI.members(m.id, m.list || []); break;
         case 'close': hideMenu(false); $('#spec').classList.add('hidden'); if (window.RolesUI) window.RolesUI.hide(); break;
         case 'nav': nav(m.key); break;
         case 'players': S.players = m.list || []; render(); break;

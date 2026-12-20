@@ -50,7 +50,7 @@ Placer dans `[management]/pop_admin` puis `ensure pop_admin` (après es_extended
 ## Affichage et rôles (19/12/2026)
 - **Affichage du menu** (Outils) : *Liste* (en haut à gauche, au clavier, comme avant) ou *Grand* (panneau centré à la souris,
   colonne des sections à gauche). Choix gardé sur le PC de chaque admin ; défaut : `Config.MenuStyle`.
-- **Gestion des rôles** : hiérarchie par niveau, permissions par rôle (`Config.Permissions`), membres, création / suppression.
+- **Gestion des rôles** (en mode Petit : dans la liste au clavier ; en mode Grand : panneau de la même taille que le menu) : hiérarchie par niveau, permissions par rôle (`Config.Permissions`), membres, création / suppression.
   On ne modifie et n'attribue que des rôles de niveau inférieur au sien, et on ne donne pas une permission qu'on n'a pas.
   Rôles par défaut : `Config.DefaultRoles` (créés au premier démarrage, tables `pop_admin_roles`, `pop_admin_members`).
   Les groupes ESX existants reçoivent un rôle via `Config.GroupRoles` tant qu'aucun rôle n'est attribué dans le menu.
