@@ -235,15 +235,8 @@ local function setup()
     for _, shop in ipairs(Config.Shops) do
         local b = shop.blip
         if b then
-            local blip = AddBlipForCoord(shop.interact.x, shop.interact.y, shop.interact.z)
-            SetBlipSprite(blip, b.sprite or 326)
-            SetBlipColour(blip, b.color or 0)
-            SetBlipScale(blip, b.scale or 0.8)
-            SetBlipAsShortRange(blip, true)
-            BeginTextCommandSetBlipName('STRING')
-            AddTextComponentSubstringPlayerName(shop.label)
-            EndTextCommandSetBlipName(blip)
-            blips[#blips + 1] = blip
+            blips[#blips + 1] = Bridge.AddBlip('vehicleshop', shop.interact, shop.label,
+                { sprite = b.sprite or 326, color = b.color or 0, scale = b.scale or 0.8 })
         end
 
         -- Avec un vendeur PNJ, l'option est posée sur lui (client/immersion.lua) ; sinon zone fixe.
@@ -282,7 +275,7 @@ AddEventHandler('onResourceStop', function(res)
     DoScreenFadeIn(0)
     SetNuiFocus(false, false)
     for _, blip in ipairs(blips) do
-        if DoesBlipExist(blip) then RemoveBlip(blip) end
+        Bridge.RemoveBlip(blip)
     end
     blips = {}
 end)

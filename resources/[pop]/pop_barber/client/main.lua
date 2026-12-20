@@ -206,10 +206,7 @@ CreateThread(function()
     while not Bridge.IsLoaded() do Wait(500) end
     for i, s in ipairs(Config.Shops) do
         if Config.Blip then
-            local b = AddBlipForCoord(s.coords.x, s.coords.y, s.coords.z)
-            SetBlipSprite(b, Config.Blip.sprite); SetBlipColour(b, Config.Blip.color); SetBlipScale(b, Config.Blip.scale)
-            SetBlipAsShortRange(b, true)
-            BeginTextCommandSetBlipName('STRING'); AddTextComponentSubstringPlayerName(s.label); EndTextCommandSetBlipName(b)
+            Bridge.AddBlip('barber', s.coords, s.label, Config.Blip)
         end
         Bridge.Target.AddBoxZone('pop_barber_' .. i, s.coords, vec3(1.6, 1.6, 2.2), 0.0, {
             { label = L('open_shop'), icon = 'fa-solid fa-scissors', distance = 2.5, onSelect = function() openShop(i) end },

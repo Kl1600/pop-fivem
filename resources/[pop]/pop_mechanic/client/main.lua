@@ -159,15 +159,8 @@ local function partOptions(index)
 end
 
 local function createBlip(g)
-    local b = AddBlipForCoord(g.center.x, g.center.y, g.center.z)
-    SetBlipSprite(b, g.blip.sprite or 446)
-    SetBlipColour(b, g.blip.color or 3)
-    SetBlipScale(b, g.blip.scale or 0.7)
-    SetBlipAsShortRange(b, true)
-    BeginTextCommandSetBlipName('STRING')
-    AddTextComponentSubstringPlayerName(g.label)
-    EndTextCommandSetBlipName(b)
-    return b
+    return Bridge.AddBlip('mechanic', g.center, g.label,
+        { sprite = g.blip.sprite or 446, color = g.blip.color or 3, scale = g.blip.scale or 0.7 })
 end
 
 CreateThread(function()
@@ -187,7 +180,7 @@ exports('IsOnDuty', function() return Mech.onDuty end)
 AddEventHandler('onResourceStop', function(res)
     if res ~= RES then return end
     for _, b in ipairs(blips) do
-        if DoesBlipExist(b) then RemoveBlip(b) end
+        Bridge.RemoveBlip(b)
     end
     blips = {}
 end)

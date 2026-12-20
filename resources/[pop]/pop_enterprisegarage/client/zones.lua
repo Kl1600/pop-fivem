@@ -12,20 +12,21 @@ RegisterCommand(Config.Command, function()
 end, false)
 
 -- ── Blips ────────────────────────────────────────────────────────────────────
-CreateThread(function()
+-- Un garage de service n'apparaît que pour les employés de son métier.
+local garageBlips = {}
+local function refreshBlips(jobName)
+    for _, b in ipairs(garageBlips) do Bridge.RemoveBlip(b) end
+    garageBlips = {}
     for _, g in ipairs(Config.Garages) do
-        if g.blip then
-            local blip = AddBlipForCoord(g.coords.x, g.coords.y, g.coords.z)
-            SetBlipSprite(blip, g.blip.sprite or 357)
-            SetBlipColour(blip, g.blip.color or 38)
-            SetBlipScale(blip, g.blip.scale or 0.8)
-            SetBlipAsShortRange(blip, true)
-            BeginTextCommandSetBlipName('STRING')
-            AddTextComponentSubstringPlayerName(g.label)
-            EndTextCommandSetBlipName(blip)
+        if g.blip and (not g.job or g.job == jobName) then
+            garageBlips[#garageBlips + 1] = Bridge.AddBlip('jobgarage', g.coords, g.label,
+                { sprite = g.blip.sprite or 357, color = g.blip.color or 38, scale = g.blip.scale or 0.8 })
         end
     end
-end)
+end
+
+Bridge.OnPlayerLoaded(function() refreshBlips((Bridge.GetJob() or {}).name) end)
+Bridge.OnJobUpdate(function(job) refreshBlips(job and job.name) end)
 
 -- ── Zone d'interaction (marker + touche) ─────────────────────────────────────
 local function jobAllowed(garage)

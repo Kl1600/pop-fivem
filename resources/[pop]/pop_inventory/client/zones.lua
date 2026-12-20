@@ -124,6 +124,17 @@ local function openShopMode(shopId, shopItems)
     SendNUIMessage({ action = 'shop_mode', shopId = shopId, items = enrichedItems })
 end
 
+-- Blips des supérettes (seulement les magasins de type 24/7 et LTD).
+CreateThread(function()
+  while not (Config and Config.ShopZones) do Wait(200) end
+  if not Config.ShopBlips then return end
+  for _, zone in ipairs(Config.ShopZones) do
+    if zone.shopId == '24/7' or zone.shopId == 'LTD' then
+      Bridge.AddBlip('shop', zone.coords, zone.label, { sprite = 52, color = 0, scale = 0.7 })
+    end
+  end
+end)
+
 CreateThread(function()
   while not (Config and Config.ShopZones) do
     Wait(200)

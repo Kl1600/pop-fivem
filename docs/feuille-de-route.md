@@ -65,6 +65,11 @@ Application **Police** de POP Tab (19/12, `pop_police/actions/tablet.lua` + `htm
 - **pop_admin** en 5 langues (RTL arabe). **pop_chat** : `/me` et `/staff` envoyés à pop_logs. **pop_computer** : fichiers d'installation de l'objet.
 - **5 langues + tous frameworks** : affiche, boards, charcreator, clothes, dealing, death, interim, inventory, livraison, loading, management, medexam, passport, police, bank, computer.
 
+### Fait le 20/12 après-midi : carte rangée (pop_blips)
+- Nouveau script **pop_blips** : une catégorie par service, un style commun, une légende propre sur la grande carte, aucun doublon. `Bridge.AddBlip` ajouté au gabarit et recopié dans les scripts.
+- pop_management n'affiche plus que les entreprises et administrations (85 blips avant, 19 après) : banques, stations-service, vêtements, barbiers, tatoueurs, LTD, intérim et PDM sont affichés par leur propre script.
+- Corrigés : Binco hors carte (y = -10523), Pearl's posé sur le Lucky Plucker, codes couleur GTA dans les noms. Garages de service visibles seulement par leur métier. Supérettes (24/7, LTD, Robs Liquor) ajoutées.
+
 ### Reste à faire
 1. pop_management sur QBCore / Qbox : employés, actions hors ligne, casiers et véhicules lisent encore les tables ESX.
 2. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.

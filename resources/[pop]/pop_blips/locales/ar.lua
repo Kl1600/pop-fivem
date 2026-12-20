@@ -1,0 +1,23 @@
+-- العربية
+Locales['ar'] = {
+    _rtl = true,
+    cat_police      = 'الشرطة',
+    cat_hospital    = 'المستشفيات',
+    cat_morgue      = 'المشارح',
+    cat_government  = 'الإدارات',
+    cat_bank        = 'البنوك',
+    cat_shop        = 'المتاجر',
+    cat_fuel        = 'محطات الوقود',
+    cat_clothes     = 'الملابس',
+    cat_barber      = 'الحلاقون',
+    cat_tattoo      = 'الوشم',
+    cat_garage      = 'مواقف السيارات',
+    cat_jobgarage   = 'مرائب الخدمة',
+    cat_impound     = 'الحجز',
+    cat_mechanic    = 'الميكانيكيون',
+    cat_vehicleshop = 'معارض السيارات',
+    cat_license     = 'مدرسة القيادة',
+    cat_jobs        = 'الوظائف',
+    cat_business    = 'الشركات',
+    cat_other       = 'أخرى',
+}

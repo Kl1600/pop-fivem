@@ -69,4 +69,6 @@ Locales['en'] = {
     cat_rightarm          = 'RIGHT ARM',
     cat_leftleg           = 'LEFT LEG',
     cat_rightleg          = 'RIGHT LEG',
+    blip_tattoo = 'Tattoo parlor',
+    blip_barber = 'Barber',
 }

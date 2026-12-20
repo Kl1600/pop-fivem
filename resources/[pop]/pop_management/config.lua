@@ -259,162 +259,47 @@ Config.Laptops = {
 }
 
 -- =============================================================
--- BLIPS CENTRALISES (TOUS LES BLIPS STATIQUES DU SERVEUR)
+-- BLIPS DES ENTREPRISES ET ADMINISTRATIONS
 -- -------------------------------------------------------------
 -- Format par entrée:
---   title  = nom affiché sur la map
---   colour = couleur GTA (https://docs.fivem.net/docs/game-references/blips/)
---   id     = sprite id (https://docs.fivem.net/docs/game-references/blips/)
---   coords = vector3
---   scale  = (optionnel) taille du blip — défaut Config.DefaultBlipScale
---
--- Les autres ressources peuvent enregistrer leurs blips dynamiquement
--- via:  exports['pop_management']:RegisterBlip({ ... })
--- (utilisé p.ex. par pop_clothes pour ses boutiques de fringues).
+--   title    = nom affiché sur la carte
+--   category = catégorie pop_blips (police, government, business...) : légende et style communs
+--   colour   = couleur GTA, id = sprite (https://docs.fivem.net/docs/game-references/blips/)
+--   coords   = vector3
+--   scale    = (optionnel) taille du blip, défaut Config.DefaultBlipScale
+-- Si pop_blips tourne, il range ces blips avec ceux des autres scripts (sans doublon).
 -- =============================================================
-Config.DefaultBlipScale = 0.9
+Config.DefaultBlipScale = 0.7
 
 Config.Blips = {
-    -- LTDs
-    { title = "LTD Gasoline", colour = 4, id = 521, coords = vector3(-48.2, -1757.5, 29.4),  scale = 0.8 },
-    { title = "LTD Gasoline", colour = 4, id = 521, coords = vector3(1163.6, -323.8, 69.2),  scale = 0.8  },
-    { title = "LTD Gasoline", colour = 4, id = 521, coords = vector3(-707.6, -914.2, 19.2),  scale = 0.8 },
-    { title = "LTD Gasoline", colour = 4, id = 521, coords = vector3(-1820.5, 792.5, 138.1), scale = 0.8 },
+    -- Entreprises et administrations de la ville uniquement.
+    -- Les banques, stations-service, supérettes, vêtements, barbiers, tatoueurs, intérim et concession
+    -- sont affichés par leur propre script (pop_bank, pop_fuel, pop_inventory, pop_clothes, pop_barber,
+    -- pop_interim, pop_vehicleshop) : pas de doublon ici.
+    -- category : catégorie pop_blips (police, government, business...).
 
-    -- Fleeca Banks
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(150.2, -1040.2, 29.3),    scale = 0.7 },
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(-1212.9, -330.8, 37.7),   scale = 0.7 },
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(-2962.5, 482.6, 15.7),    scale = 0.7 },
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(-112.2, 6469.3, 31.6),    scale = 0.7 },
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(314.1, -278.6, 54.1),     scale = 0.7 },
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(-351.5, -49.5, 49.0),     scale = 0.7 },
-    { title = "Fleeca Bank", colour = 4, id = 512, coords = vector3(1175.0, 2706.6, 38.0),    scale = 0.7 },
+    -- Services publics
+    { title = "LSPD",                            category = 'police',     colour = 29, id = 60,  coords = vector3(370.3372, -1601.5863, 41.7813) },
+    { title = "Policia Federal",                 category = 'police',     colour = 29, id = 60,  coords = vector3(1824.9944, 3678.0046, 34.2176) },
+    { title = "Federal Bureau of Investigation", category = 'government', colour = 40, id = 547, coords = vector3(1062.5751, -2412.6545, 29.4019) },
+    { title = "Gouvernement",                    category = 'government', colour = 42, id = 558, coords = vector3(-545.3355, -604.3497, 100.7547) },
+    { title = "Dept. of Justice",                category = 'government', colour = 2,  id = 559, coords = vector3(-547.6927, -199.4976, 38.2269) },
+    { title = "Los Santos Fire Dept.",           category = 'government', colour = 1,  id = 578, coords = vector3(315.7462, -1040.8605, 29.2459) },
+    { title = "North American Red Cross",        category = 'business',   colour = 1,  id = 153, coords = vector3(1769.7070, 3635.0867, 34.7666) },
 
-
-
-    -- Restaurants / divers (déplacé depuis beavers_blips)
-    { title = "~y~ENTREPRISE~p~ : Pearls", colour = 21, id = 532,  coords = vector3(-585.1157, -868.0085, 25.7061), scale = 1.2},
-    { title = "~y~ENTREPRISE~p~ : Lucky Plucker", colour = 21, id = 532,  coords = vector3(-585.1157, -868.0085, 25.7061), scale = 1.2},
-    { title = "~y~ENTREPRISE~p~ : Rusty Garage",              colour = 5,  id = 639, coords = vector3(945.5189, -984.3013, 39.4997),    scale = 1.0 },
-
-    -- Stations services (déplacé depuis ox_fuel — pense à laisser showBlips=0 dans ox_fuel/config.lua)
-    -- Los Santos
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-71.28, -1761.16, 29.48),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(264.74, -1260.98, 29.18),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(1208.66, -1402.64, 35.22), scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(818.83, -1029.89, 26.17),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(1181.27, -329.57, 69.18),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(621.07, 269.52, 103.04),   scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-1437.58, -276.38, 46.21), scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-2096.6, -318.15, 13.02),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-1799.03, 803.11, 138.4),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-524.84, -1211.02, 18.18), scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(2581.56, 622.65, 108.46),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-319.84, -1471.77, 30.55), scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(175.31, -1561.73, 29.26),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-723.72, -935.51, 19.21),  scale = 0.7 },
-    -- Blaine County
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-2555.31, 2334.01, 33.06), scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(49.69, 2778.33, 57.88),    scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(264.15, 2607.05, 44.95),   scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(1207.56, 2660.2, 37.81),   scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(2538.0, 2593.83, 37.94),   scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(2680.01, 3265.0, 55.24),   scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(2005.07, 3774.33, 32.18),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(1688.42, 4930.85, 42.08),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(1039.34, 2671.78, 39.55),  scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(1702.79, 6416.86, 33.64), scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(179.94, 6602.6, 31.85),   scale = 0.7 },
-    { title = "Station-service", colour = 4, id = 622, coords = vector3(-93.98, 6420.1, 31.48),   scale = 0.7 },
-
-    -- Vêtements (déplacé depuis pop_clothes)
-    { title = "Suburban",        colour = 4, id = 523, coords = vector3(72.254, -1399.102, 28.376),    scale = 0.6 },
-    { title = "Ponsonbys",       colour = 4, id = 523, coords = vector3(-703.776, -152.258, 36.415),   scale = 0.6 },
-    { title = "Ponsonbys",       colour = 4, id = 523, coords = vector3(-167.863, -298.969, 38.51523), scale = 0.6 },
-    { title = "Binco",           colour = 4, id = 523, coords = vector3(428.694, -800.106, 28.491),    scale = 0.6 },
-    { title = "Binco",           colour = 4, id = 523, coords = vector3(-829.413, -10523.710, 10.328), scale = 0.6 },
-    { title = "Suburban",        colour = 4, id = 523, coords = vector3(-1193.136, -772.262, 16.324),  scale = 0.6 },
-    { title = "Ponsonbys",       colour = 4, id = 523, coords = vector3(-1450.71, -238.16, 48.81),     scale = 0.6 },
-    { title = "Discount Store",  colour = 4, id = 523, coords = vector3(4.25, 6512.81, 30.87),         scale = 0.6 },
-    { title = "Discount Store",  colour = 4, id = 523, coords = vector3(1693.32, 4823.48, 41.06),      scale = 0.6 },
-    { title = "Suburban",        colour = 4, id = 523, coords = vector3(125.55, -224.20, 53.55),       scale = 0.6 },
-    { title = "Discount Store",  colour = 4, id = 523, coords = vector3(614.20, 2762.79, 41.08),       scale = 0.6 },
-    { title = "Suburban",        colour = 4, id = 523, coords = vector3(1196.78, 2709.55, 37.22),      scale = 0.6 },
-    { title = "Suburban",        colour = 4, id = 523, coords = vector3(-3171.49, 1043.85, 19.86),     scale = 0.6 },
-    { title = "Discount Store",  colour = 4, id = 523, coords = vector3(-1100.95, 2710.21, 189.10),    scale = 0.6 },
-
-    -- Barbiers (déplacé depuis pop_clothes)
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(-814.308, -183.823, 37.568),  scale = 0.8 },
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(136.811, -1708.392, 29.291),  scale = 0.8 },
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(-1282.604, -1116.757, 6.990), scale = 0.8 },
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(1931.513, 3729.671, 32.844), scale = 0.8 },
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(1212.840, -472.921, 66.208), scale = 0.8 },
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(-32.885, -152.319, 57.076),  scale = 0.8 },
-    { title = "Barbier", colour = 4, id = 524, coords = vector3(-278.077, 6228.463, 31.695), scale = 0.8 },
-
-    -- Tatoueurs (déplacé depuis pop_clothes)
-    { title = "Tatoueur", colour = 4, id = 627, coords = vector3(1322.642, -1651.976, 51.275),  scale = 0.8 },
-    { title = "Tatoueur", colour = 4, id = 627, coords = vector3(-1153.676, -1425.68, 4.954),   scale = 0.8 },
-    { title = "Tatoueur", colour = 4, id = 627, coords = vector3(322.139, 180.467, 103.587),    scale = 0.8 },
-    { title = "Tatoueur", colour = 4, id = 627, coords = vector3(-293.713, 6200.028, 31.487),   scale = 0.8 },
-    { title = "Tatoueur", colour = 4, id = 627, coords = vector3(1864.633, 3747.5238, 33.032), scale = 0.8 },
-    { title = "Tatoueur", colour = 4, id = 627, coords = vector3(-1293.481, -416.5235, 33.348), scale = 0.8 },
-
-    -- Gouvernement (City Hall LS)
-    { title = "~y~ENTREPRISE~b~ : Gouvernement",   colour = 42, id = 558, coords = vector3(-545.3355, -604.3497, 100.7547),  scale = 1.0 },
-
-    -- Hôpitaux
-
-
-        { title = "~y~ENTREPRISE~g~ : Dept. of Justice",        colour = 2, id = 559, coords = vector3(-547.6927, -199.4976, 38.2269),   scale = 1.0 }, -- Pillbox Hill Medical
-        { title = "~y~ENTREPRISE~g~ : Federal Bureau of Investigation",        colour = 40, id = 547, coords = vector3(1062.5751, -2412.6545, 29.4019),   scale = 1.0 }, -- Pillbox Hill Medical
-        { title = "~y~ENTREPRISE~g~ : Los Santos Fire Dept.",        colour = 2, id = 578, coords = vector3(315.7462, -1040.8605, 29.2459),   scale = 1.0 }, -- Pillbox Hill Medical
-
-    -- Simon's Safes (TODO: ajuster les coords)
-    -- { title = "~y~ENTREPRISE~b~ : Simon's Safes",  colour = 36, id = 649, coords = vector3(0.0, 0.0, 72.0),        scale = 1.0 },
-
-    -- LSPD
-    { title = "~y~~y~ENTREPRISE~b~ : LSPD",           colour = 29, id = 634, coords = vector3(370.3372, -1601.5863, 41.7813),   scale = 1.0 }, -- Mission Row scale = 0.9 }, -- Sandy Shores
-
-    -- Casino Diamond
-    { title = "~y~ENTREPRISE~b~ : Casino",            colour = 15,  id = 575, coords = vector3(921.2241, 44.6155, 81.1053),     scale = 1.0 },
-
-    -- YouTool
-
-
-    -- Intérim
-    { title = "~y~Intérim",           colour = 9,   id = 563, coords = vector3(-268.0, -957.0, 31.2),  scale = 1.0 },
-
-    -- Concessionnaire (PDM)
-    { title = "~y~ENTREPRISE~b~ : Premium Deluxe Motosport",   colour = 11,  id = 620, coords = vector3(-52.0449, -1095.3884, 26.4374), scale = 1.0 },
-
-    { title = "~y~ENTREPRISE~b~ : Auto Prestige",   colour = 5,  id = 525, coords = vector3(811.6188, -822.2485, 26.1867), scale = 1.0 },
-
-    -- Policia Federal
-    { title = "~y~ENTREPRISE~b~ : Policia Federal", colour = 5, id = 634, coords = vector3(1824.9944, 3678.0046, 34.2176), scale = 1.0 },
-
-    -- Restauration (Rex's Diner)
-    { title = "~y~ENTREPRISE~b~ : Rex's Diner", colour = 47, id = 58, coords = vector3(2693.7388, 4326.0522, 45.8526), scale = 1.0 },
-
-    -- Mécano (Harmony Repair)
-    { title = "~y~ENTREPRISE~b~ : Harmony Repair", colour = 40, id = 639, coords = vector3(1179.3512, 2654.1863, 37.8364), scale = 1.0 },
-
-    -- Magasin (Vega technologie)
-    { title = "~y~ENTREPRISE~b~ : Vega Tech.", colour = 7, id = 629, coords = vector3(2650.8787, 3467.1035, 55.6173), scale = 1.0 },
-
-    -- Concessionnaire (Larry's)
-    { title = "~y~ENTREPRISE~b~ : Larry's", colour = 12, id = 620, coords = vector3(1213.3263, 2731.7400, 38.6496), scale = 1.0 },
-
-    -- Service médical (North American Red Cross)
-    { title = "~y~ENTREPRISE~b~ : North American Red Cross", colour = 1, id = 153, coords = vector3(1769.7070, 3635.0867, 34.7666), scale = 1.2 },
-
-    -- Transport (Go Postal)
-    { title = "~y~ENTREPRISE~b~ : GoPostal Mexique", colour = 5, id = 557, coords = vector3(2479.4954, 4084.4993, 37.8479), scale = 1.0 },
-    { title = "~y~ENTREPRISE~b~ : GoPostal USA", colour = 5, id = 557, coords = vector3(208.1691, -2072.1458, 18.1511), scale = 1.0 },
-
-    -- Agence immobilière (Dynasty 8)
-    { title = "~y~ENTREPRISE~b~ : Dynasty 8", colour = 2, id = 577, coords = vector3(71.2740, -271.0648, 48.1881), scale = 1.0 },
-
+    -- Entreprises
+    { title = "Pearl's",                         category = 'business',   colour = 21, id = 532, coords = vector3(-1839.6, -1183.7, 14.3) },
+    { title = "Lucky Plucker",                   category = 'business',   colour = 21, id = 532, coords = vector3(-585.1157, -868.0085, 25.7061) },
+    { title = "Rusty Garage",                    category = 'business',   colour = 5,  id = 639, coords = vector3(945.5189, -984.3013, 39.4997) },
+    { title = "Harmony Repair",                  category = 'business',   colour = 40, id = 639, coords = vector3(1179.3512, 2654.1863, 37.8364) },
+    { title = "Auto Prestige",                   category = 'business',   colour = 5,  id = 525, coords = vector3(811.6188, -822.2485, 26.1867) },
+    { title = "Larry's",                         category = 'business',   colour = 12, id = 620, coords = vector3(1213.3263, 2731.7400, 38.6496) },
+    { title = "Casino",                          category = 'business',   colour = 15, id = 575, coords = vector3(921.2241, 44.6155, 81.1053) },
+    { title = "Rex's Diner",                     category = 'business',   colour = 47, id = 58,  coords = vector3(2693.7388, 4326.0522, 45.8526) },
+    { title = "Vega Tech",                       category = 'business',   colour = 7,  id = 629, coords = vector3(2650.8787, 3467.1035, 55.6173) },
+    { title = "GoPostal USA",                    category = 'business',   colour = 5,  id = 557, coords = vector3(208.1691, -2072.1458, 18.1511) },
+    { title = "GoPostal Mexique",                category = 'business',   colour = 5,  id = 557, coords = vector3(2479.4954, 4084.4993, 37.8479) },
+    { title = "Dynasty 8",                       category = 'business',   colour = 2,  id = 577, coords = vector3(71.2740, -271.0648, 48.1881) },
 }
 
 -- =============================================================

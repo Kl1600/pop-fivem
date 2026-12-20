@@ -2234,19 +2234,15 @@ AddEventHandler('cr-laptop:forceUpdate', function()
   TriggerServerEvent('cr-laptop:getSocietyData')
 end)
 
--- Creation des blips (TOUS les blips statiques du serveur — cf. Config.Blips)
+-- Blips des entreprises et administrations (cf. Config.Blips), rangés par pop_blips s'il tourne.
 CreateThread(function()
     if Config.Blips then
         for _, info in pairs(Config.Blips) do
-            info.blip = AddBlipForCoord(info.coords.x, info.coords.y, info.coords.z)
-            SetBlipSprite(info.blip, info.id or 1)
-            SetBlipDisplay(info.blip, 4)
-            SetBlipScale(info.blip, info.scale or Config.DefaultBlipScale or 0.9)
-            SetBlipColour(info.blip, info.colour or info.color or 0)
-            SetBlipAsShortRange(info.blip, info.shortRange ~= false)
-            BeginTextCommandSetBlipName("STRING")
-            AddTextComponentString(info.title or "")
-            EndTextCommandSetBlipName(info.blip)
+            info.blip = Bridge.AddBlip(info.category or 'business', info.coords, info.title or '', {
+                sprite = info.id or 1,
+                color  = info.colour or info.color or 0,
+                scale  = info.scale or Config.DefaultBlipScale or 0.7,
+            })
         end
     end
 

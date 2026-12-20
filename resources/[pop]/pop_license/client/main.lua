@@ -49,14 +49,7 @@ end)
 
 CreateThread(function()
     local b = School.Blip
-    blip = AddBlipForCoord(b.coords.x, b.coords.y, b.coords.z)
-    SetBlipSprite(blip, b.sprite)
-    SetBlipColour(blip, b.color)
-    SetBlipScale(blip, b.scale)
-    SetBlipAsShortRange(blip, true)
-    BeginTextCommandSetBlipName('STRING')
-    AddTextComponentSubstringPlayerName(School.Label)
-    EndTextCommandSetBlipName(blip)
+    blip = Bridge.AddBlip('license', b.coords, School.Label, b)
 end)
 
 ------------------------------------------------------------------------
@@ -142,5 +135,5 @@ end
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     deletePed()
-    if blip and DoesBlipExist(blip) then RemoveBlip(blip) end
+    if blip then Bridge.RemoveBlip(blip) end
 end)

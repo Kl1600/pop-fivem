@@ -87,14 +87,7 @@ CreateThread(function()
 
     if Config.ShowBlips then
         for _, coords in ipairs(Config.Stations) do
-            local blip = AddBlipForCoord(coords.x, coords.y, coords.z)
-            SetBlipSprite(blip, Config.Blip.sprite)
-            SetBlipColour(blip, Config.Blip.color)
-            SetBlipScale(blip, Config.Blip.scale)
-            SetBlipAsShortRange(blip, true)
-            BeginTextCommandSetBlipName('STRING')
-            AddTextComponentSubstringPlayerName(L('blip_name'))
-            EndTextCommandSetBlipName(blip)
+            Bridge.AddBlip('fuel', coords, L('blip_name'), Config.Blip)
         end
     end
 end)

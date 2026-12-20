@@ -119,6 +119,8 @@ ACE admin, dans `server.cfg` : `add_ace group.admin pop.admin allow`.
 | `Bridge.Target.Remove(id)` | | |
 | `Bridge.Progress(label, duration, opts?)` | bool | true si terminée ; `opts = { canCancel, disableMovement, disableCombat, anim = { dict, clip, flag } }` |
 | `Bridge.CancelProgress()` / `Bridge.IsBusy()` | / bool | |
+| `Bridge.AddBlip(category, coords, label, style?)` | id | Blip de carte. Si pop_blips tourne : style de la catégorie, légende, pas de doublon. Sinon blip natif avec `style = { sprite, color, scale }`. À appeler dans un thread. |
+| `Bridge.RemoveBlip(id)` | | Retire un blip créé par `Bridge.AddBlip`. |
 | `Bridge.OnUiClose(cb)` | | Échap ou `Pop.post('close')` ; le focus est déjà rendu |
 
 Options de target : `{ { label, icon, distance, canInteract = fn(entity) → bool, onSelect = fn(entity) }, ... }`

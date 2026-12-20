@@ -1,0 +1,22 @@
+-- Deutsch
+Locales['de'] = {
+    cat_police      = 'Polizei',
+    cat_hospital    = 'Krankenhäuser',
+    cat_morgue      = 'Leichenhallen',
+    cat_government  = 'Behörden',
+    cat_bank        = 'Banken',
+    cat_shop        = 'Läden',
+    cat_fuel        = 'Tankstellen',
+    cat_clothes     = 'Kleidung',
+    cat_barber      = 'Friseure',
+    cat_tattoo      = 'Tattoostudios',
+    cat_garage      = 'Parkplätze',
+    cat_jobgarage   = 'Dienstgaragen',
+    cat_impound     = 'Abschlepphöfe',
+    cat_mechanic    = 'Mechaniker',
+    cat_vehicleshop = 'Autohäuser',
+    cat_license     = 'Fahrschule',
+    cat_jobs        = 'Jobs',
+    cat_business    = 'Unternehmen',
+    cat_other       = 'Sonstiges',
+}

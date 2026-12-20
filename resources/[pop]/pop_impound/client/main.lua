@@ -241,22 +241,14 @@ local function createBlips()
     for i, lot in ipairs(Config.Lots) do
         local c = lot.ped.coords
         local b = lot.blip or {}
-        local blip = AddBlipForCoord(c.x, c.y, c.z)
-        SetBlipSprite(blip, b.sprite or 68)
-        SetBlipColour(blip, b.color or 47)
-        SetBlipScale(blip, b.scale or 0.8)
-        SetBlipAsShortRange(blip, true)
-        local entry = 'POP_IMPOUND_LOT_' .. i
-        AddTextEntry(entry, lotLabel(lot))
-        BeginTextCommandSetBlipName(entry)
-        EndTextCommandSetBlipName(blip)
-        blips[i] = blip
+        blips[i] = Bridge.AddBlip('impound', c, lotLabel(lot),
+            { sprite = b.sprite or 68, color = b.color or 47, scale = b.scale or 0.8 })
     end
 end
 
 local function removeBlips()
     for _, blip in pairs(blips or {}) do
-        if DoesBlipExist(blip) then RemoveBlip(blip) end
+        Bridge.RemoveBlip(blip)
     end
     blips = nil
 end

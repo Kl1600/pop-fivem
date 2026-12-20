@@ -789,6 +789,46 @@ function Bridge.IsBusy()
 end
 
 ------------------------------------------------------------------------
+-- Blips de la carte
+-- Si pop_blips tourne, il range le blip (catégorie, style commun, pas de
+-- doublon). Sinon, blip natif avec le style donné. À appeler dans un thread.
+-- category : 'bank', 'fuel', 'garage', 'hospital'... (voir pop_blips/config.lua)
+-- style    : { sprite, color, scale } utilisé sans pop_blips.
+------------------------------------------------------------------------
+
+function Bridge.AddBlip(category, coords, label, style)
+    style = style or {}
+    if GetResourceState('pop_blips') ~= 'missing' then
+        local limit = GetGameTimer() + 10000
+        while GetResourceState('pop_blips') ~= 'started' and GetGameTimer() < limit do Wait(100) end
+        if GetResourceState('pop_blips') == 'started' then
+            local ok, id = pcall(function()
+                return exports.pop_blips:add(category, vector3(coords.x + 0.0, coords.y + 0.0, coords.z + 0.0), label, style)
+            end)
+            if ok then return id end
+        end
+    end
+    local b = AddBlipForCoord(coords.x + 0.0, coords.y + 0.0, coords.z + 0.0)
+    SetBlipSprite(b, style.sprite or 1)
+    SetBlipColour(b, style.color or 0)
+    SetBlipScale(b, style.scale or 0.7)
+    SetBlipDisplay(b, 4)
+    SetBlipAsShortRange(b, true)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(label or '')
+    EndTextCommandSetBlipName(b)
+    return b
+end
+
+function Bridge.RemoveBlip(id)
+    if type(id) == 'string' then
+        if GetResourceState('pop_blips') == 'started' then pcall(function() exports.pop_blips:remove(id) end) end
+    elseif type(id) == 'number' and DoesBlipExist(id) then
+        RemoveBlip(id)
+    end
+end
+
+------------------------------------------------------------------------
 -- Nettoyage
 ------------------------------------------------------------------------
 

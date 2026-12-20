@@ -91,21 +91,13 @@ local function addMorgueBlips()
     if not cfg or #morgueBlips > 0 then return end
     for _, m in ipairs(Config.Morgues or {}) do
         local c = v3(m.coords)
-        local blip = AddBlipForCoord(c.x, c.y, c.z)
-        SetBlipSprite(blip, cfg.sprite)
-        SetBlipColour(blip, cfg.color)
-        SetBlipScale(blip, cfg.scale)
-        SetBlipAsShortRange(blip, true)
-        BeginTextCommandSetBlipName('STRING')
-        AddTextComponentSubstringPlayerName(m.label or '')
-        EndTextCommandSetBlipName(blip)
-        morgueBlips[#morgueBlips + 1] = blip
+        morgueBlips[#morgueBlips + 1] = Bridge.AddBlip('morgue', c, m.label or '', cfg)
     end
 end
 
 local function removeMorgueBlips()
     for _, blip in ipairs(morgueBlips) do
-        if DoesBlipExist(blip) then RemoveBlip(blip) end
+        Bridge.RemoveBlip(blip)
     end
     morgueBlips = {}
 end

@@ -530,15 +530,7 @@ local function addStationBlips()
     if #stationBlips > 0 then return end
     local cfg = Config.Blips.station
     for _, station in ipairs(Config.Stations) do
-        local blip = AddBlipForCoord(station.locker.x, station.locker.y, station.locker.z)
-        SetBlipSprite(blip, cfg.sprite)
-        SetBlipColour(blip, cfg.color)
-        SetBlipScale(blip, cfg.scale)
-        SetBlipAsShortRange(blip, true)
-        BeginTextCommandSetBlipName('STRING')
-        AddTextComponentSubstringPlayerName(station.label)
-        EndTextCommandSetBlipName(blip)
-        stationBlips[#stationBlips + 1] = blip
+        stationBlips[#stationBlips + 1] = Bridge.AddBlip('hospital', station.locker, station.label, cfg)
     end
 end
 
@@ -566,7 +558,7 @@ AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     if Ems.onDuty then restoreCivilOutfit() end
     for _, blip in ipairs(stationBlips) do
-        if DoesBlipExist(blip) then RemoveBlip(blip) end
+        Bridge.RemoveBlip(blip)
     end
     stationBlips = {}
     SetNuiFocus(false, false)

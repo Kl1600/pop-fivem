@@ -70,4 +70,6 @@ Locales['ar'] = {
     cat_rightarm          = 'الذراع اليمنى',
     cat_leftleg           = 'الساق اليسرى',
     cat_rightleg          = 'الساق اليمنى',
+    blip_tattoo = 'محل وشم',
+    blip_barber = 'حلاق',
 }

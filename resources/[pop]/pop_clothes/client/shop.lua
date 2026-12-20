@@ -118,9 +118,23 @@ local function hasV3dui()
     return GetResourceState('pop_v3dui') == 'started'
 end
 
--- NOTE: les blips des shops (vêtements / barbier / tatoueur) sont
--- entièrement définis dans pop_management/config.lua (Config.Blips).
--- Aucun blip n'est créé ici.
+-- Blips des boutiques (vêtements et tatoueurs), rangés par pop_blips s'il tourne.
+CreateThread(function()
+    if Config.ShowBlips == false then return end
+    for _, shop in ipairs(Config.Shops) do
+        if shop.type == 'tattoo' then
+            Bridge.AddBlip('tattoo', shop.coords, L('blip_tattoo'), { sprite = 75, color = 0, scale = 0.7 })
+        elseif shop.type == 'barber' then
+            -- pop_barber affiche déjà les barbiers : pas de doublon.
+            if GetResourceState('pop_barber') == 'missing' then
+                Bridge.AddBlip('barber', shop.coords, L('blip_barber'), { sprite = 71, color = 0, scale = 0.7 })
+            end
+        else
+            Bridge.AddBlip('clothes', shop.coords, shop.name, { sprite = 73, color = 0, scale = 0.7 })
+        end
+    end
+end)
+
 -- pop_v3dui direct : prompt 3D d'origine (style conservé, hors bridge).
 Citizen.CreateThread(function()
     while true do

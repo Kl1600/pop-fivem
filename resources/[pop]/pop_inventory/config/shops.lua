@@ -44,6 +44,9 @@ Config.Shops = {
 }
 
 
+-- Blips des supérettes (24/7, LTD, Robs Liquor) sur la carte, rangés par pop_blips s'il tourne.
+Config.ShopBlips = true
+
 Config.ShopZones = {
     -- 24/7 Stores
     { id = 'SHOP_1', shopId = '24/7', label = '24/7', coords = vector3(372.6, 326.9, 103.5 + 1.0), radius = 3.5 },

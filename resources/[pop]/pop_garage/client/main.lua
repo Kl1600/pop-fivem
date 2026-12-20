@@ -145,10 +145,7 @@ CreateThread(function()
     while not Bridge.IsLoaded() do Wait(500) end
     for _, g in ipairs(Config.Garages) do
         if Config.Blip then
-            local b = AddBlipForCoord(g.point.x, g.point.y, g.point.z)
-            SetBlipSprite(b, Config.Blip.sprite); SetBlipColour(b, Config.Blip.color); SetBlipScale(b, Config.Blip.scale)
-            SetBlipAsShortRange(b, true)
-            BeginTextCommandSetBlipName('STRING'); AddTextComponentSubstringPlayerName(g.label); EndTextCommandSetBlipName(b)
+            Bridge.AddBlip('garage', g.point, g.label, Config.Blip)
         end
         Bridge.Target.AddBoxZone('pop_garage_' .. g.id, g.point, vec3(1.6, 1.6, 2.4), 0.0, {
             { label = L('open_garage'), icon = 'fa-solid fa-warehouse', distance = 2.5, onSelect = function() openMenu(g) end },

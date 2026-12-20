@@ -713,3 +713,8 @@ RegisterCommand("devpreview", function(source, args)
     end
     TriggerEvent("chat:addMessage", { args = { "^2Dev Preview^7: " .. L('dev_spawned', tostring(target or L('dev_all_jobs'))) } })
 end, true)
+
+-- Blip de l'agence d'intérim, rangé par pop_blips s'il tourne.
+CreateThread(function()
+    Bridge.AddBlip('jobs', Config.Location, L('ui_title'), { sprite = 563, color = 9, scale = 0.7 })
+end)

@@ -180,14 +180,7 @@ local function notOpen() return Bank.ui == nil end
 
 CreateThread(function()
     for _, bank in ipairs(Config.Banks) do
-        local blip = AddBlipForCoord(bank.coords.x, bank.coords.y, bank.coords.z)
-        SetBlipSprite(blip, Config.Blip.sprite)
-        SetBlipColour(blip, Config.Blip.color)
-        SetBlipScale(blip, Config.Blip.scale)
-        SetBlipAsShortRange(blip, true)
-        BeginTextCommandSetBlipName('STRING')
-        AddTextComponentSubstringPlayerName(bank.label)
-        EndTextCommandSetBlipName(blip)
+        Bridge.AddBlip('bank', bank.coords, bank.label, Config.Blip)
 
         Bridge.Target.AddBoxZone('pop_bank_' .. bank.id, bank.coords, Config.ZoneSize, bank.heading, {
             {
