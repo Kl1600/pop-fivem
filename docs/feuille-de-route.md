@@ -53,15 +53,25 @@ Application **Police** de POP Tab (19/12, `pop_police/actions/tablet.lua` + `htm
 - **pop_admin** : affichage Petit (liste) ou Grand (panneau souris) ; gestion des rôles (hiérarchie, permissions, membres) dans les deux ; permissions vérifiées côté serveur ; identifiants admin sortis du dépôt (convar `pop_admin_owners`).
 - **pop_tablet** : un seul widget, grille 5 colonnes, applis secondaires coupées par `Config.Apps`. Appli Police : en-tête du service, accueil 3 colonnes, annonces, agents, mandats, code pénal en cartes.
 
-### Reste à faire (liste du 20/12, en cours dans cet ordre)
-1. EMS : brancard, fauteuil, sac médical, radio, pharmacie, boss menu (pop_management), housse mortuaire, UI et immersion (SPEC : `pop_ems/SPEC-v2.md`).
-2. Police dans la tablette : dispatch, rapports, preuves, caméras (SPEC : `pop_police/SPEC-mdt-v2.md`).
-3. Admin : tableau de bord, tickets / reports, historique des sanctions, téléportations sauvegardées, logs Discord (SPEC : `pop_admin/SPEC-v2.md`).
-4. Banque complète, permis (pop_license), logs Discord (pop_logs) (SPEC dans chaque dossier).
-5. Téléphone type iPhone (pop_phone), ordinateur type macOS (pop_computer).
-6. 5 langues et tous les frameworks : pop_admin, affiche, bank, boards, charcreator, clothes, computer, dealing, death, interim, inventory, livraison, loading, management, medexam, passport, police.
-7. Canevas Claude Design à jour à chaque livraison.
-8. Test complet en jeu, puis corrections.
+### Fait le 20/12 (en ligne, lint et rendu navigateur vérifiés, PAS encore testé en jeu)
+- **pop_ems v2** : brancard, fauteuil, sac médical, radio EMS (pma-voice), pharmacie, housse mortuaire et morgue, menu patron (pop_management), panneau de soins avec silhouette et moniteur. pop_death : export `forceRespawn`.
+- **pop_police MDT v2** (appli Police de la tablette) : dispatch (appels, `/911`, agents en service, GPS), rapports (brouillons, archives, versions, 3 500 caractères max), preuves avec chaîne de garde, caméras. F10 et ALT + clic passés au Bridge, 5 langues, failles du F10 corrigées.
+- **pop_admin v2** : tableau de bord, reports (`/report`), sanctions (avertir, expulser, bannir, historique, lever), téléportations partagées, logs Discord, en Petit et en Grand.
+- **pop_bank v2** : virements (ID, numéro, hors ligne, entreprise), historique, compte entreprise, chèques intégrés (compatibles v1, checksystem reste en place), distributeurs, 7 agences.
+- **pop_license** : auto-école (code en QCM, examen voiture / moto / poids lourd), carte de permis, retrait par la police (`/permis`). `Config.ImportQB = false` par défaut.
+- **pop_logs** : logs Discord centralisés (webhooks par convar `pop_logs_webhook_*`), chat, morts, connexions, export pour les autres scripts.
+- **pop_phone** : téléphone type iPhone (verrouillage, accueil, appels, messages, contacts, appareil photo, photos, banque, services, réglages), numéros communs avec la tablette.
+- **pop_computer** : ordinateur type macOS (Dock, fenêtres, Fichiers, Éditeur, Notes, Navigateur, Mail, Gestion, Calculatrice, Réglages), posable en jeu.
+- **5 langues + tous frameworks** : affiche, boards, charcreator, clothes, dealing, death, interim, inventory, livraison, loading, management, medexam, passport, police, bank, computer.
+
+### Reste à faire
+1. pop_admin en 5 langues (textes encore en français).
+2. pop_chat : envoyer les messages à pop_logs. pop_computer : fichiers d'installation de l'objet (ox, QB, ESX).
+3. pop_management sur QBCore / Qbox : employés, actions hors ligne, casiers et véhicules lisent encore les tables ESX.
+4. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.
+5. Canevas Claude Design : ajouter les nouvelles UI.
+6. Brancher skillcheck / dialog sur le crochetage, le vol de véhicule et les PNJ.
+7. Test complet en jeu, puis corrections.
 
 ## Étape 4 : EMS
 Améliorer les UI et l'immersion du métier EMS, dans sa DA d'origine (pop_ems v1.1.0 a déjà le pager et le diagnostic refaits).
