@@ -29,24 +29,36 @@ end
 ------------------------------------------------------------------------
 -- Carte : le radar du jeu dans un cadre de la NUI
 ------------------------------------------------------------------------
-local map = { on = false, zoom = 900, x = 0.0, y = 0.0, locked = false }
+local map = { on = false, zoom = 900, x = 0.0, y = 0.0, locked = false, box = nil }
 local MAP_PARTS = { 'minimap', 'minimap_mask', 'minimap_blur' }
-local minimapSf = RequestScaleformMovie('minimap')
 
--- Valeurs à demander à GTA pour que le radar couvre exactement `box` (fractions de l'écran).
+-- Réglage du radar : GTA place le radar par rapport à la marge de sécurité de l'écran (réglage du joueur)
+-- et à la largeur de l'écran. Modèle linéaire : écran = marge + o + valeur * s.
+-- Les 4 nombres (ox, oy, sx, sy) se règlent en jeu avec /pop_carte_reglage (admin), enregistrés sur le serveur.
+local fix = { ox = Config.MapFix.ox, oy = Config.MapFix.oy, sx = Config.MapFix.sx, sy = Config.MapFix.sy }
+
 local function corrected(box)
-    local f = Config.MapFix
-    local kx = f.kx * (16 / 9) / math.max(1.0, GetAspectRatio(false))
-    local w, h = box.w / kx, box.h / f.ky
-    return box.x - f.ox, box.y + box.h - f.oy - h, w, h
+    local margin = (1.0 - GetSafeZoneSize()) * 0.5
+    local aspect = (16 / 9) / math.max(1.0, GetAspectRatio(false))
+    local sx, sy = fix.sx * aspect, fix.sy
+    return (box.x - margin - fix.ox) / sx, (box.y - margin - fix.oy) / sy, box.w / sx, box.h / sy
 end
 
--- GTA n'applique une nouvelle position du radar qu'après un passage par la grande carte.
--- Sans ce passage, le radar restait en bas à gauche et le cadre de la carte restait vide.
+-- La carte POP utilise le radar en mode « grande carte » : il montre une large zone de la ville
+-- et GTA y applique la position demandée. On repasse par le mode normal pour forcer le recalcul.
 local function refreshRadar()
-    SetRadarBigmapEnabled(true, false)
-    Wait(0)
     SetRadarBigmapEnabled(false, false)
+    Wait(0)
+    SetRadarBigmapEnabled(true, false)
+end
+
+local function placeRadar(box)
+    local x, y, w, h = corrected(box)
+    for _, part in ipairs(MAP_PARTS) do
+        SetMinimapComponentPosition(part, 'L', 'T', x, y, w, h)
+    end
+    SetMinimapClipType(0) -- carré, pas le masque rond du HUD
+    refreshRadar()
 end
 
 local function mapShow(box, zoom)
@@ -55,15 +67,12 @@ local function mapShow(box, zoom)
         map.on = true
         map.locked = false
         LocalPlayer.state:set('popMapOverride', true, false)
+        SetBlipAlpha(GetNorthRadarBlip(), 0)
     end
     map.zoom = zoom
-    local x, y, w, h = corrected(box)
-    for _, part in ipairs(MAP_PARTS) do
-        SetMinimapComponentPosition(part, 'L', 'T', x, y, w, h)
-    end
-    SetMinimapClipType(0) -- carré, pas le masque rond du HUD
+    map.box = box
     DisplayRadar(true)
-    refreshRadar()
+    placeRadar(box)
 end
 
 local function mapOff()
@@ -71,10 +80,67 @@ local function mapOff()
     map.on = false
     map.locked = false
     UnlockMinimapPosition()
+    SetRadarBigmapEnabled(false, false)
     DisplayRadar(false)
+    SetBlipAlpha(GetNorthRadarBlip(), 255)
     LocalPlayer.state:set('popMapOverride', false, false)
     TriggerEvent('pop_hud:client:resetMinimap')
 end
+
+-- Réglage partagé par le serveur (fichier mapfix.json), reçu au démarrage et après chaque réglage.
+RegisterNetEvent('pop_pause:client:mapFix', function(v)
+    if type(v) ~= 'table' then return end
+    for _, k in ipairs({ 'ox', 'oy', 'sx', 'sy' }) do
+        if type(v[k]) == 'number' then fix[k] = v[k] end
+    end
+    if map.on and map.box then placeRadar(map.box) end
+end)
+CreateThread(function()
+    local v = Callback.Await('pop_pause:mapFix')
+    if v then TriggerEvent('pop_pause:client:mapFix', v) end
+end)
+
+-- /pop_carte_reglage : ouvre la carte et règle le radar au clavier pour qu'il remplisse le cadre.
+-- Flèches : déplacer. Page préc. / suiv. : largeur. Origine / Fin : hauteur. Maj : pas fin. Entrée : enregistrer. Retour arrière : annuler.
+local calibrating = false
+RegisterCommand('pop_carte_reglage', function()
+    if calibrating then return end
+    calibrating = true
+    local saved = { ox = fix.ox, oy = fix.oy, sx = fix.sx, sy = fix.sy }
+    SetNuiFocusKeepInput(true) -- le jeu reçoit les touches pendant que la carte est ouverte
+    CreateThread(function()
+        while calibrating do
+            Wait(0)
+            if not map.on then calibrating = false break end
+            local step = IsControlPressed(0, 21) and 0.0005 or 0.003 -- Maj
+            local moved = false
+            local function key(c) return IsDisabledControlJustPressed(0, c) or IsControlJustPressed(0, c) end
+            if key(174) then fix.ox = fix.ox - step moved = true end          -- gauche
+            if key(175) then fix.ox = fix.ox + step moved = true end          -- droite
+            if key(172) then fix.oy = fix.oy - step moved = true end          -- haut
+            if key(173) then fix.oy = fix.oy + step moved = true end          -- bas
+            if key(10) then fix.sx = fix.sx + step moved = true end           -- page préc.
+            if key(11) then fix.sx = fix.sx - step moved = true end           -- page suiv.
+            if key(212) then fix.sy = fix.sy + step moved = true end          -- origine
+            if key(213) then fix.sy = fix.sy - step moved = true end          -- fin
+            if moved and map.box then placeRadar(map.box) end
+            SetTextFont(4) SetTextScale(0.0, 0.42) SetTextColour(255, 255, 255, 255) SetTextOutline()
+            BeginTextCommandDisplayText('STRING')
+            AddTextComponentSubstringPlayerName(('ox %.4f  oy %.4f  sx %.4f  sy %.4f   ~y~Entrée~s~ enregistrer   ~y~Retour~s~ annuler'):format(fix.ox, fix.oy, fix.sx, fix.sy))
+            EndTextCommandDisplayText(0.02, 0.94)
+            if key(191) or key(201) then -- Entrée
+                TriggerServerEvent('pop_pause:server:saveMapFix', fix)
+                print(('[pop_pause] Config.MapFix = { ox = %.4f, oy = %.4f, sx = %.4f, sy = %.4f }'):format(fix.ox, fix.oy, fix.sx, fix.sy))
+                calibrating = false
+            elseif key(194) or key(177) then -- Retour arrière
+                fix.ox, fix.oy, fix.sx, fix.sy = saved.ox, saved.oy, saved.sx, saved.sy
+                if map.box then placeRadar(map.box) end
+                calibrating = false
+            end
+        end
+        SetNuiFocusKeepInput(false)
+    end)
+end, false)
 
 local function clampPos()
     local b = Config.MapBounds
@@ -167,11 +233,9 @@ CreateThread(function()
         end
         if map.on then
             DisplayRadar(true)
+            if not IsBigmapActive() then SetRadarBigmapEnabled(true, false) end
             SetRadarZoom(map.zoom)
-            -- Barres de vie / armure du radar cachées : seule la carte s'affiche dans le cadre.
-            BeginScaleformMovieMethod(minimapSf, 'SETUP_HEALTH_ARMOUR')
-            ScaleformMovieMethodAddParamInt(3)
-            EndScaleformMovieMethod()
+
             if map.locked then LockMinimapPosition(map.x, map.y) end
         end
     end

@@ -1,6 +1,31 @@
 -- POP Pause côté serveur : profil affiché dans le menu, signalements de bug, déconnexion propre.
 
 local lastReport = {}
+
+-- Réglage du radar de la carte (voir /pop_carte_reglage) : fichier mapfix.json de la ressource.
+local mapFix = nil
+do
+    local raw = LoadResourceFile(GetCurrentResourceName(), 'mapfix.json')
+    local ok, v = pcall(json.decode, raw or '')
+    if ok and type(v) == 'table' then mapFix = v end
+end
+Callback.Register('pop_pause:mapFix', function() return mapFix end)
+
+RegisterNetEvent('pop_pause:server:saveMapFix', function(v)
+    local src = source
+    if not Bridge.IsAdmin(src) or type(v) ~= 'table' then return end
+    local clean = {}
+    for _, k in ipairs({ 'ox', 'oy', 'sx', 'sy' }) do
+        local n = tonumber(v[k])
+        if not n or n ~= n or math.abs(n) > 5 then return end
+        clean[k] = n
+    end
+    if clean.sx <= 0.05 or clean.sy <= 0.05 then return end
+    mapFix = clean
+    SaveResourceFile(GetCurrentResourceName(), 'mapfix.json', json.encode(clean), -1)
+    TriggerClientEvent('pop_pause:client:mapFix', -1, clean)
+    print(('[pop_pause] réglage de la carte enregistré par %s'):format(GetPlayerName(src) or src))
+end)
 Callback.Register('pop_pause:profile', function(src)
     local job = Bridge.GetJob(src) or {}
     return {

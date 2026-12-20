@@ -98,7 +98,7 @@ textarea:focus { border-color: var(--acc-b); }
 
 /* Carte en grand */
 #mapv { position: fixed; inset: 0; animation: fade .2s ease-out; }
-.mframe { position: absolute; border-radius: 10px; border: 1px solid rgba(255,255,255,.28); box-shadow: 0 0 0 100vmax rgba(8,10,14,.7); }
+.mframe { position: absolute; border-radius: 10px; border: 1px solid rgba(255,255,255,.28); box-shadow: 0 0 0 100vmax rgba(8,10,14,.94); }
 .mdrag { position: absolute; inset: 0; cursor: grab; } .mdrag:active { cursor: grabbing; }
 .mhead { position: absolute; left: 1.6vw; top: 2vh; display: flex; align-items: center; gap: 14px; } .mhead b { font-size: 21px; font-weight: 600; }
 .mside { position: absolute; width: 280px; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 10px; background: var(--tile); border: 1px solid var(--line); }
