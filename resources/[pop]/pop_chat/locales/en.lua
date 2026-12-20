@@ -27,4 +27,9 @@ Locales['en'] = {
     staff_suggestion   = 'Message visible to staff only',
     staff_suggestion_arg  = 'message',
     staff_suggestion_help = 'E.g.: anyone at the garage?',
+
+    -- Logs Discord (pop_logs)
+    log_me             = '/me action',
+    log_staff          = 'Staff chat',
+    log_message        = 'Message',
 }

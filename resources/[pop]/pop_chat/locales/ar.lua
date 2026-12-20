@@ -28,4 +28,9 @@ Locales['ar'] = {
     staff_suggestion   = 'رسالة يراها فريق الإدارة فقط',
     staff_suggestion_arg  = 'الرسالة',
     staff_suggestion_help = 'مثال: هل يوجد أحد في المرآب؟',
+
+    -- Logs Discord (pop_logs)
+    log_me             = 'إجراء /me',
+    log_staff          = 'دردشة الطاقم',
+    log_message        = 'الرسالة',
 }

@@ -1,5 +1,20 @@
 local lastMe = {}
 
+-- Log Discord via pop_logs (catégorie « chat ») s'il tourne. Auteur = source serveur, jamais le client.
+local function sendLog(src, titleKey, message)
+    if GetResourceState('pop_logs') ~= 'started' then return end
+    -- Texte lisible dans Discord (le chat reçoit la version échappée)
+    local text = message:gsub('&lt;', '<'):gsub('&gt;', '>')
+    local fields = { { name = L('log_message'), value = text } }
+    pcall(function()
+        if src and src > 0 then
+            exports.pop_logs:SendPlayer('chat', L(titleKey), src, fields)
+        else
+            exports.pop_logs:Send('chat', ('%s (%s)'):format(L(titleKey), L('staff_console')), fields)
+        end
+    end)
+end
+
 -- Nom RP (prénom nom du personnage), sinon nom du compte
 local function GetRpName(src)
     local name = Bridge.GetName(src)
@@ -22,6 +37,8 @@ RegisterNetEvent('pop_chat:me', function(message)
     if type(message) ~= 'string' or message == '' then return end
     message = message:gsub('<', '&lt;'):gsub('>', '&gt;')
     if #message > Config.MaxLength then message = message:sub(1, Config.MaxLength) end
+
+    sendLog(src, 'log_me', message)
 
     local playerName   = GetRpName(src)
     local playerCoords = GetEntityCoords(GetPlayerPed(src))
@@ -82,6 +99,7 @@ local function staffCommand(src, args)
     local message = clean(table.concat(args, ' '))
     if message == '' then return end
     local name = src == 0 and L('staff_console') or GetPlayerName(src)
+    sendLog(src, 'log_staff', message)
     sendToStaff(Config.StaffColor, ('%s %s'):format(L('staff_prefix'), name), message)
 end
 
