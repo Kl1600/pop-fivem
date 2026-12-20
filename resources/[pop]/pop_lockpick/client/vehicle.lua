@@ -84,7 +84,7 @@ end
 local function hotwire()
     local veh = driverVehicle()
     if not veh or Lockpick.busy then return end
-    -- Touche partagée avec les phares (H) : rien à faire si le moteur tourne ou si on a les clés.
+    -- Touche Y par défaut (modifiable par chaque joueur) : rien à faire si le moteur tourne ou si on a les clés.
     if GetIsVehicleEngineRunning(veh) or hasKeys(veh) then return end
     if not NetworkGetEntityIsNetworked(veh) then return end
     local class = GetVehicleClass(veh)
