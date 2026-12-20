@@ -87,6 +87,15 @@ Config.Anims = {
     lacing = { dict = 'amb@medic@standing@tendtodead@idle_a', clip = 'idle_a', flag = 1 },
 }
 
+-- Visible skates (streamed model, see stream/). Offsets are relative to each foot bone;
+-- adjust them in game with /patins (temporary command), then copy the values here.
+Config.SkateProp = {
+    model = 'pop_iceskate_skate',
+    ShowDistance = 60.0,
+    left  = { bone = 14201, offset = vector3(0.0, 0.0, 0.0), rotation = vector3(0.0, 0.0, 0.0) },
+    right = { bone = 52301, offset = vector3(0.0, 0.0, 0.0), rotation = vector3(0.0, 0.0, 0.0) },
+}
+
 Config.LacingTime = 3500 -- time to put on / take off the skates (lacer / délacer)
 
 -- Notification duration in ms

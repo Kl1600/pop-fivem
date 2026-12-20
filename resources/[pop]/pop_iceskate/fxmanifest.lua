@@ -17,6 +17,7 @@ client_scripts {
     'client/compat.lua',
     'client/skate.lua',
     'client/main.lua',
+    'client/skates.lua',
     'client/tp_temp.lua', -- TEMPORAIRE
 }
 
