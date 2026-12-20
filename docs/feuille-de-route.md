@@ -45,6 +45,24 @@ ALT + clic sur un joueur (police) : vérifier l'identité, amende (montants dans
 
 Application **Police** de POP Tab (19/12, `pop_police/actions/tablet.lua` + `html/mdt/`) : enregistrée par l'API `RegisterApp` (réservée aux métiers de `Config.LawJobs`, installée d'office). Accueil (agents, dossiers de la semaine, amendes impayées, détenus), Citoyens (recherche, dossier : identité, véhicules, prison en cours, casier, ajout au casier depuis le code pénal avec peine et note, amendes, notes), Véhicules (plaque → propriétaire → dossier), Amendes (toutes / impayées), Code pénal. Tables `pop_police_records` (archivées, jamais supprimées) et `pop_police_notes`. Les identifiants ne sortent jamais du serveur (refs opaques). Le dispatch reste sur F10 pour l'instant ; la spec complète du MDT est dans `docs/pop_tablet/specs/03-police.md`.
 
+### Fait le 19-20/12 (en ligne, lint et rendu navigateur vérifiés, PAS encore testé en jeu)
+- **pop_pause** : menu pause maison (Échap / P), le menu de GTA ne s'ouvre plus. Accueil en tuiles (inspiration Unity RP, bleu POP) : carte (radar du jeu dans la tuile, correction `Config.MapFix` mesurée sur capture), logo POP, paramètres (HUD, mini-carte, cinéma, flou ; graphismes / touches = écran de GTA, aucun script ne peut les changer), statistiques, aide, communauté, signaler un bug (convar `pop_pause_webhook`), quitter. Carte en grand : GPS, zoom, déplacement borné.
+- **pop_dialog**, **pop_skillcheck** : vraies UI du concept « kit menthe » du showcase, exports `Open` / `AddPed` et `Start`.
+- **pop_garage** : vraie UI du concept garage ; sortir, ranger, récupérer un véhicule introuvable ; ESX / QBCore / Qbox.
+- **pop_barber** : concept barbier au style POP ; aperçu en direct, couleurs, intensité, avant / après, panier ; barbiers retirés de pop_clothes.
+- **pop_admin** : affichage Petit (liste) ou Grand (panneau souris) ; gestion des rôles (hiérarchie, permissions, membres) dans les deux ; permissions vérifiées côté serveur ; identifiants admin sortis du dépôt (convar `pop_admin_owners`).
+- **pop_tablet** : un seul widget, grille 5 colonnes, applis secondaires coupées par `Config.Apps`. Appli Police : en-tête du service, accueil 3 colonnes, annonces, agents, mandats, code pénal en cartes.
+
+### Reste à faire (liste du 20/12, en cours dans cet ordre)
+1. EMS : brancard, fauteuil, sac médical, radio, pharmacie, boss menu (pop_management), housse mortuaire, UI et immersion (SPEC : `pop_ems/SPEC-v2.md`).
+2. Police dans la tablette : dispatch, rapports, preuves, caméras (SPEC : `pop_police/SPEC-mdt-v2.md`).
+3. Admin : tableau de bord, tickets / reports, historique des sanctions, téléportations sauvegardées, logs Discord (SPEC : `pop_admin/SPEC-v2.md`).
+4. Banque complète, permis (pop_license), logs Discord (pop_logs) (SPEC dans chaque dossier).
+5. Téléphone type iPhone (pop_phone), ordinateur type macOS (pop_computer).
+6. 5 langues et tous les frameworks : pop_admin, affiche, bank, boards, charcreator, clothes, computer, dealing, death, interim, inventory, livraison, loading, management, medexam, passport, police.
+7. Canevas Claude Design à jour à chaque livraison.
+8. Test complet en jeu, puis corrections.
+
 ## Étape 4 : EMS
 Améliorer les UI et l'immersion du métier EMS, dans sa DA d'origine (pop_ems v1.1.0 a déjà le pager et le diagnostic refaits).
 
