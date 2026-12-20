@@ -18,16 +18,16 @@
     const side = c.$('#p-side'), S = c.S, f = c.fmt;
     const head = c.el('div', 'p-side-top');
     const inp = c.el('input', 'r-in');
-    inp.placeholder = 'Nom ou license'; inp.maxLength = 32; inp.value = query; inp.dataset.keep = 'sc_q';
+    inp.placeholder = T('ui_search_hint'); inp.maxLength = 32; inp.value = query; inp.dataset.keep = 'sc_q';
     inp.addEventListener('input', () => { query = inp.value; });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); c.post('sanctionsSearch', { query: inp.value.trim() }); } });
     head.appendChild(inp);
     const l = S.sanctionsFound || [];
-    head.appendChild(c.el('b', 'p-label', S.sanctionsQuery ? `Résultats pour « ${S.sanctionsQuery} »` : `Joueurs sanctionnés (${l.length})`));
+    head.appendChild(c.el('b', 'p-label', S.sanctionsQuery ? T('ui_results_for', S.sanctionsQuery) : T('ui_sanctioned_players', l.length)));
     side.appendChild(head);
 
     const box = c.el('div', 'r-list');
-    if (!l.length) box.appendChild(c.el('p', 'r-empty p-pad', 'Aucun résultat'));
+    if (!l.length) box.appendChild(c.el('p', 'r-empty p-pad', T('ui_no_result')));
     l.forEach(p => {
       const on = selTarget === p.license || (S.sanctionsHist && matches(S.sanctionsHist, selTarget) && S.sanctionsHist.license === p.license);
       const b = c.el('button', 'r-role p-two' + (on ? ' on' : '')); b.type = 'button';
@@ -45,7 +45,7 @@
   function actionForm(c, h) {
     const box = c.el('div', 'p-form');
     const inp = c.el('input', 'r-in');
-    inp.placeholder = 'Motif'; inp.maxLength = 120; inp.value = reason; inp.dataset.keep = 'sc_reason';
+    inp.placeholder = T('ui_reason'); inp.maxLength = 120; inp.value = reason; inp.dataset.keep = 'sc_reason';
     inp.addEventListener('input', () => { reason = inp.value; });
     box.appendChild(inp);
     let sel = null;
@@ -56,7 +56,7 @@
       sel.addEventListener('change', () => { durIdx = Number(sel.value) || 0; });
       box.appendChild(sel);
     }
-    const labels = { warn: "Envoyer l'avertissement", kick: "Confirmer l'expulsion", ban: 'Confirmer le bannissement' };
+    const labels = { warn: T('ui_warn_send'), kick: T('ui_kick_confirm'), ban: T('ui_ban_confirm') };
     const go = c.twoClick(labels[form], form === 'warn' ? 'acc' : 'danger', () => {
       const data = { action: form, target: h.online, reason: reason.trim() };
       if (form === 'ban') { const d = (window.AdminDurations() || [])[durIdx]; data.minutes = d ? d[1] : 0; }
@@ -73,8 +73,8 @@
   function renderMain(c) {
     const main = c.$('#p-main'), S = c.S, f = c.fmt;
     const h = S.sanctionsHist;
-    if (selTarget == null) { main.appendChild(c.el('p', 'r-empty', (S.sanctionsFound || []).length ? 'Chargement…' : 'Aucun résultat')); return; }
-    if (!matches(h, selTarget)) { main.appendChild(c.el('p', 'r-empty', 'Chargement…')); return; }
+    if (selTarget == null) { main.appendChild(c.el('p', 'r-empty', (S.sanctionsFound || []).length ? T('ui_loading') : T('ui_no_result'))); return; }
+    if (!matches(h, selTarget)) { main.appendChild(c.el('p', 'r-empty', T('ui_loading'))); return; }
 
     const top = c.el('div', 'r-top');
     top.appendChild(c.el('h2', null, h.name || '?'));
@@ -90,7 +90,7 @@
 
     const k = h.counts || {};
     const cards = c.el('div', 'p-cards small');
-    [['warn', 'Avertissement'], ['kick', 'Expulsion'], ['ban', 'Ban']].forEach(([key, label]) => {
+    ['warn', 'kick', 'ban'].map(key => [key, f.typeLabel[key]]).forEach(([key, label]) => {
       const n = c.el('div', 'p-card');
       n.appendChild(c.el('b', null, String(k[key] || 0)));
       n.appendChild(c.el('span', null, label));
@@ -102,7 +102,7 @@
     const acts = c.el('div', 'p-acts');
     if (h.banned && c.can('sanctions.unban')) {
       const active = list.find(s => s.id === h.banned);
-      const b = c.twoClick('Lever le bannissement', 'danger', () => c.post('sanctionUnban', { id: h.banned }));
+      const b = c.twoClick(T('ui_unban'), 'danger', () => c.post('sanctionUnban', { id: h.banned }));
       if (active && active.canUnban === false) b.disabled = true;
       acts.appendChild(b);
     }
@@ -112,19 +112,19 @@
         const b = c.button(label, form === key ? 'on' : null, () => { form = form === key ? null : key; c.rerender(); });
         acts.appendChild(b);
       };
-      mk('warn', 'Avertir', 'players.warn');
-      mk('kick', 'Expulser', 'players.kick');
-      mk('ban', 'Bannir', 'players.ban');
+      mk('warn', T('ui_warn'), 'players.warn');
+      mk('kick', T('ui_kick'), 'players.kick');
+      mk('ban', T('ui_ban'), 'players.ban');
     }
     if (acts.childNodes.length) main.appendChild(acts);
     if (form && h.online) main.appendChild(actionForm(c, h));
 
-    const title = c.el('h3', 'p-h3', `Historique (${list.length})`);
+    const title = c.el('h3', 'p-h3', T('ui_history_n', list.length));
     main.appendChild(title);
-    if (!list.length) { main.appendChild(c.el('p', 'r-empty', 'Aucun résultat')); return; }
+    if (!list.length) { main.appendChild(c.el('p', 'r-empty', T('ui_no_result'))); return; }
     const table = c.el('table', 'p-table');
     const thead = c.el('thead'), hr = c.el('tr');
-    ['Type', 'Motif', 'Durée', 'Auteur', 'Date', 'Statut'].forEach(t => hr.appendChild(c.el('th', null, t)));
+    ['ui_type', 'ui_reason', 'ui_duration', 'ui_author', 'ui_date', 'ui_status'].map(k => T(k)).forEach(t => hr.appendChild(c.el('th', null, t)));
     thead.appendChild(hr); table.appendChild(thead);
     const tb = c.el('tbody');
     list.forEach(s => {
@@ -142,8 +142,8 @@
   }
 
   window.PanelUI.register('sanctions', {
-    title: 'Sanctions',
-    sub: 'Historique des avertissements, expulsions et bans.',
+    get title() { return T('ui_sanctions'); },
+    get sub() { return T('ui_sanctions_desc'); },
     side: true,
 
     onOpen(c) {

@@ -16,7 +16,7 @@ end
 -- Globale : utilisée par tous les fichiers serveur (SPEC v2 §3.0).
 function Need(src, perm)
     if Roles.Has(src, perm) then return true end
-    if Roles.Has(src, 'menu') then TriggerClientEvent('pop_admin:notify', src, 'Permission manquante', 'error') end
+    if Roles.Has(src, 'menu') then TriggerClientEvent('pop_admin:notify', src, L('no_permission'), 'error') end
     return false
 end
 
@@ -99,12 +99,12 @@ RegisterNetEvent('pop_admin:chars:save', function(payload)
     if not Need(src, 'chars') then return end
     if type(payload) ~= 'table' or type(payload.skin) ~= 'table' then return end
     local id = getMainIdentifier(src)
-    if not id then notify(src, 'Identifiant introuvable', 'error'); return end
+    if not id then notify(src, L('ident_not_found'), 'error'); return end
 
     local xPlayer = ESX.GetPlayerFromId(src)
     local label = tostring(payload.label or ''):gsub('^%s+', ''):gsub('%s+$', '')
     label = label:sub(1, 40)
-    if label == '' then label = ('Perso %s'):format(os.date('%d/%m %H:%M')) end
+    if label == '' then label = L('char_default_label', os.date('%d/%m %H:%M')) end
 
     staffChars[id] = staffChars[id] or {}
     local nextId = 1
@@ -121,7 +121,7 @@ RegisterNetEvent('pop_admin:chars:save', function(payload)
         savedAt = os.time(),
     }
     saveStaffChars()
-    notify(src, ('Personnage « %s » sauvegardé'):format(label), 'success')
+    notify(src, L('char_saved', label), 'success')
     sendStaffChars(src)
 end)
 
@@ -139,7 +139,7 @@ RegisterNetEvent('pop_admin:chars:delete', function(charId)
     end
     if #staffChars[id] == 0 then staffChars[id] = nil end
     saveStaffChars()
-    notify(src, 'Personnage supprimé', 'success')
+    notify(src, L('char_deleted'), 'success')
     sendStaffChars(src)
 end)
 
@@ -185,12 +185,12 @@ loadLogs()
 -- Retourne (clé, libellé). Alt+F4 / fermeture du jeu remontent en "quit".
 local function categorizeDrop(reason)
     local r = string.lower(tostring(reason or ''))
-    if r:find('banni') or r:find('banned') then return 'ban', 'Banni' end
-    if r:find('expuls') or r:find('kick') then return 'kick', 'Expulsé' end
-    if r:find('crash') then return 'crash', 'Crash' end
-    if r:find('timed out') or r:find('timeout') or r:find('connection') then return 'timeout', 'Timeout' end
-    if r:find('exiting') or r:find('disconnect') or r:find('quit') then return 'quit', 'Quitté (Alt+F4 / fermeture)' end
-    return 'other', 'Autre'
+    if r:find('banni') or r:find('banned') then return 'ban', L('drop_ban') end
+    if r:find('expuls') or r:find('kick') then return 'kick', L('drop_kick') end
+    if r:find('crash') then return 'crash', L('drop_crash') end
+    if r:find('timed out') or r:find('timeout') or r:find('connection') then return 'timeout', L('drop_timeout') end
+    if r:find('exiting') or r:find('disconnect') or r:find('quit') then return 'quit', L('drop_quit') end
+    return 'other', L('drop_other')
 end
 
 -- Appelé par les actions kick/ban pour attribuer la déconnexion à un admin.
@@ -213,9 +213,9 @@ exports('AddSanction', function(targetSrc, kind, reason, minutes, authorSrc)
     if not id then return nil end
     -- Même motif nettoyé que celui enregistré.
     local clean = FW.Clean(reason, 120)
-    if clean == '' then clean = kind == 'warn' and 'Avertissement du staff' or kind == 'kick' and 'Expulsé par le staff' or 'Banni par le staff' end
+    if clean == '' then clean = L('reason_default_' .. kind) end
     if kind ~= 'warn' then
-        markKickBan(targetSrc, kind, authorSrc > 0 and FW.PlayerName(authorSrc) or 'Console', clean)
+        markKickBan(targetSrc, kind, authorSrc > 0 and FW.PlayerName(authorSrc) or L('console'), clean)
     end
     Sanctions.Apply(targetSrc, kind, clean, id)
     return id
@@ -231,7 +231,7 @@ end
 
 AddEventHandler('playerDropped', function(reason)
     local src = source
-    local name = GetPlayerName(src) or ('Joueur ' .. src)
+    local name = GetPlayerName(src) or L('player_n', src)
     local ident = getMainIdentifier(src)
 
     -- Position au moment du départ (best-effort, le ped peut déjà être parti).
@@ -248,8 +248,8 @@ AddEventHandler('playerDropped', function(reason)
     local mark = recentKickBan[src]
     if mark then
         recentKickBan[src] = nil
-        if mark.kind == 'ban' then cat, catLabel = 'ban', 'Banni'
-        elseif mark.kind == 'kick' then cat, catLabel = 'kick', 'Expulsé' end
+        if mark.kind == 'ban' then cat, catLabel = 'ban', L('drop_ban')
+        elseif mark.kind == 'kick' then cat, catLabel = 'kick', L('drop_kick') end
         by = mark.by
         if mark.reason and mark.reason ~= '' then reason = mark.reason end
     end
@@ -268,12 +268,12 @@ AddEventHandler('playerDropped', function(reason)
 
     -- Log Discord (jamais d'IP : ID, license et mention Discord uniquement).
     local fields = {
-        { name = 'Joueur', value = FW.PlayerName(src) },
-        { name = 'Identifiants', value = Discord.Ids(src) },
-        { name = 'Motif', value = ('%s\n%s'):format(catLabel, FW.Clean(reason, 300)) },
+        { name = L('dlog_f_player'), value = FW.PlayerName(src) },
+        { name = L('dlog_f_ids'), value = Discord.Ids(src) },
+        { name = L('dlog_f_reason'), value = ('%s\n%s'):format(catLabel, FW.Clean(reason, 300)) },
     }
-    if by then fields[#fields + 1] = { name = 'Staff', value = tostring(by) } end
-    Discord.Log('connections', 'Déconnexion', fields)
+    if by then fields[#fields + 1] = { name = L('dlog_f_staff'), value = tostring(by) } end
+    Discord.Log('connections', L('dlog_leave'), fields)
 end)
 
 RegisterNetEvent('pop_admin:logs:request', function()
@@ -287,7 +287,7 @@ RegisterNetEvent('pop_admin:logs:clear', function()
     if not Need(src, 'logs') then return end
     discoLogs = {}
     saveLogs()
-    notify(src, 'Logs de déconnexion vidés', 'success')
+    notify(src, L('logs_cleared'), 'success')
     TriggerClientEvent('pop_admin:logs:receive', src, discoLogs)
 end)
 
@@ -363,58 +363,57 @@ local function banDurationAllowed(minutes)
     return false
 end
 
-local DEFAULT_REASON = { warn = 'Avertissement du staff', kick = 'Expulsé par le staff', ban = 'Banni par le staff' }
 
 -- Avertissement / expulsion / ban, dans l'ordre de la SPEC v2 §3.3 :
 -- permission (déjà vérifiée) → cible en ligne → hiérarchie → motif / durée → Sanctions.Add → staffLog → action → notification.
 local function sanction(src, kind, data)
     local target = tonumber(data.target)
-    if not FW.Online(target) then notify(src, 'Joueur introuvable', 'error'); return end
-    if aboveMe(src, target) then notify(src, 'Ce joueur est au-dessus de ton niveau', 'error'); return end
+    if not FW.Online(target) then notify(src, L('player_not_found'), 'error'); return end
+    if aboveMe(src, target) then notify(src, L('target_above_level'), 'error'); return end
     local reason = FW.Clean(data.reason, 120)
-    if reason == '' then reason = DEFAULT_REASON[kind] end
+    if reason == '' then reason = L('reason_default_' .. kind) end
     local minutes
     if kind == 'ban' then
         minutes = tonumber(data.minutes)
-        if not minutes or not banDurationAllowed(minutes) then notify(src, 'Durée invalide', 'error'); return end
+        if not minutes or not banDurationAllowed(minutes) then notify(src, L('invalid_duration'), 'error'); return end
     end
     local targetName = FW.Name(target) or FW.PlayerName(target)
     local id = Sanctions.Add(target, kind, reason, minutes, src)
-    local byName = src == 0 and 'Console' or FW.PlayerName(src)
+    local byName = src == 0 and L('console') or FW.PlayerName(src)
 
     if kind == 'warn' then
-        staffLog(src, ('a averti %s (%s)'):format(targetName, reason))
+        staffLog(src, L('slog_warn', targetName, reason))
         Sanctions.Apply(target, 'warn', reason, id)
-        notify(src, ('%s a reçu un avertissement'):format(targetName), 'success')
+        notify(src, L('warn_done', targetName), 'success')
     elseif kind == 'kick' then
-        staffLog(src, ('a expulsé %s (%s)'):format(targetName, reason))
+        staffLog(src, L('slog_kick', targetName, reason))
         markKickBan(target, 'kick', byName, reason)
         Sanctions.Apply(target, 'kick', reason, id)
-        notify(src, ('%s expulsé'):format(targetName), 'success')
+        notify(src, L('kick_done', targetName), 'success')
     else
-        staffLog(src, ('a banni %s (%s)'):format(targetName, reason))
+        staffLog(src, L('slog_ban', targetName, reason))
         markKickBan(target, 'ban', byName, reason)
         Sanctions.Apply(target, 'ban', reason, id)
-        notify(src, ('%s banni (%s)'):format(targetName, Sanctions.Duration(minutes)), 'success')
+        notify(src, L('ban_done', targetName, Sanctions.Duration(minutes)), 'success')
     end
 end
 
 -- Logs Discord des actions argent / items.
 local function moneyLog(src, who, account, amount)
-    Discord.Log('money', 'Argent modifié', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Joueur', value = who },
-        { name = 'Compte', value = tostring(account), inline = true },
-        { name = 'Montant', value = ('%s%s'):format(amount > 0 and '+' or '', amount), inline = true },
+    Discord.Log('money', L('dlog_money'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_player'), value = who },
+        { name = L('dlog_f_account'), value = tostring(account), inline = true },
+        { name = L('dlog_f_amount'), value = ('%s%s'):format(amount > 0 and '+' or '', amount), inline = true },
     })
 end
 
 local function itemLog(src, who, item, qty)
-    Discord.Log('items', 'Item donné', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Joueur', value = who },
-        { name = 'Item', value = tostring(item), inline = true },
-        { name = 'Quantité', value = tostring(qty), inline = true },
+    Discord.Log('items', L('dlog_item'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_player'), value = who },
+        { name = L('dlog_f_item'), value = tostring(item), inline = true },
+        { name = L('dlog_f_qty'), value = tostring(qty), inline = true },
     })
 end
 
@@ -442,46 +441,46 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         local c = xTarget.getCoords(true)
         SetPlayerRoutingBucket(src, GetPlayerRoutingBucket(xTarget.source))
         xAdmin.setCoords(c)
-        notify(src, ('Téléporté vers %s'):format(xTarget.getName()), 'success')
-        staffLog(src, ('s\'est téléporté vers %s'):format(xTarget.getName()))
+        notify(src, L('goto_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_goto', xTarget.getName()))
 
     elseif action == 'bring' then
         if not xTarget then return end
         local c = xAdmin.getCoords(true)
         SetPlayerRoutingBucket(xTarget.source, GetPlayerRoutingBucket(src))
         xTarget.setCoords(c)
-        notify(src, ('%s amené à vous'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a amené %s'):format(xTarget.getName()))
+        notify(src, L('bring_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_bring', xTarget.getName()))
 
     elseif action == 'freeze' then
         if not xTarget then return end
         xTarget.triggerEvent('esx:freezePlayer', 'freeze')
-        notify(src, ('%s gelé'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a gelé %s'):format(xTarget.getName()))
+        notify(src, L('freeze_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_freeze', xTarget.getName()))
 
     elseif action == 'unfreeze' then
         if not xTarget then return end
         xTarget.triggerEvent('esx:freezePlayer', 'unfreeze')
-        notify(src, ('%s dégelé'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a dégelé %s'):format(xTarget.getName()))
+        notify(src, L('unfreeze_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_unfreeze', xTarget.getName()))
 
     elseif action == 'heal' then
         if not xTarget then return end
         TriggerClientEvent('pop_admin:heal', xTarget.source)
-        notify(src, ('%s soigné'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a soigné %s'):format(xTarget.getName()))
+        notify(src, L('heal_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_heal', xTarget.getName()))
 
     elseif action == 'revive' then
         if not xTarget then return end
         TriggerClientEvent('pop_admin:revive', xTarget.source)
-        notify(src, ('%s réanimé'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a réanimé %s'):format(xTarget.getName()))
+        notify(src, L('revive_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_revive', xTarget.getName()))
 
     elseif action == 'kill' then
         if not xTarget then return end
         xTarget.triggerEvent('esx:killPlayer')
-        notify(src, ('%s tué'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a tué %s'):format(xTarget.getName()))
+        notify(src, L('kill_done', xTarget.getName()), 'success')
+        staffLog(src, L('slog_kill', xTarget.getName()))
 
     elseif action == 'money' then
         if not xTarget then return end
@@ -496,21 +495,21 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
             else
                 ok = exports['pop_inventory']:removeItem(xTarget.source, 'cash', -amount)
             end
-            notify(src, ok and ('%s : %s%s$ (cash)'):format(xTarget.getName(), amount > 0 and '+' or '', amount) or 'Pas assez de cash à retirer', ok and 'success' or 'error')
+            notify(src, ok and ('%s : %s%s$ (cash)'):format(xTarget.getName(), amount > 0 and '+' or '', amount) or L('cash_not_enough'), ok and 'success' or 'error')
             if ok then
-                staffLog(src, ('a %s %s$ en espèces à %s'):format(amount > 0 and 'donné' or 'retiré', math.abs(amount), xTarget.getName()))
+                staffLog(src, L(amount > 0 and 'slog_cash_give' or 'slog_cash_take', math.abs(amount), xTarget.getName()))
                 moneyLog(src, Discord.Who(xTarget.source), 'cash', amount)
             end
             return
         end
-        if not xTarget.getAccount(account) then notify(src, 'Compte invalide', 'error'); return end
+        if not xTarget.getAccount(account) then notify(src, L('invalid_account'), 'error'); return end
         if amount > 0 then
             xTarget.addAccountMoney(account, amount, 'pop_admin')
         else
             xTarget.removeAccountMoney(account, -amount, 'pop_admin')
         end
         notify(src, ('%s : %s%s%s'):format(xTarget.getName(), amount > 0 and '+' or '', amount, account), 'success')
-        staffLog(src, ('a %s %s %s à %s'):format(amount > 0 and 'donné' or 'retiré', math.abs(amount), account, xTarget.getName()))
+        staffLog(src, L(amount > 0 and 'slog_money_give' or 'slog_money_take', math.abs(amount), account, xTarget.getName()))
         moneyLog(src, Discord.Who(xTarget.source), account, amount)
 
     elseif action == 'setjob' then
@@ -518,11 +517,11 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         local job = tostring(data.job or '')
         local grade = tonumber(data.grade) or 0
         if not ESX.DoesJobExist(job, grade) then
-            notify(src, 'Job/grade invalide', 'error'); return
+            notify(src, L('invalid_job'), 'error'); return
         end
         xTarget.setJob(job, grade)
         notify(src, ('%s → %s (%d)'):format(xTarget.getName(), job, grade), 'success')
-        staffLog(src, ('a mis %s en %s (%d)'):format(xTarget.getName(), job, grade))
+        staffLog(src, L('slog_setjob', xTarget.getName(), job, grade))
 
     elseif action == 'setgroup' then
         if not xTarget then return end
@@ -530,27 +529,27 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         -- Hiérarchie : on ne peut ni donner un groupe supérieur ou égal au sien,
         -- ni modifier quelqu'un de rang supérieur ou égal (sauf owner / console).
         local RANK = { user = 0, mod = 1, admin = 2, superadmin = 3, owner = 4 }
-        if RANK[group] == nil then notify(src, 'Groupe inconnu', 'error'); return end
+        if RANK[group] == nil then notify(src, L('unknown_group'), 'error'); return end
         local myRank = (src == 0) and 99 or (RANK[xAdmin and xAdmin.getGroup() or 'user'] or 0)
         -- Admins listés dans la config ou ayant tous les droits ACE : rang maximal
         if src ~= 0 and (isIdentifierListed(src) or IsPlayerAceAllowed(src, 'command')) then myRank = 4 end
         if myRank < 4 and (RANK[group] >= myRank or (RANK[xTarget.getGroup()] or 0) >= myRank) and xTarget.source ~= src then
-            notify(src, 'Vous ne pouvez pas attribuer ce groupe', 'error'); return
+            notify(src, L('group_cant_assign'), 'error'); return
         end
         if myRank < 4 and xTarget.source == src and RANK[group] > myRank then
-            notify(src, 'Vous ne pouvez pas vous promouvoir', 'error'); return
+            notify(src, L('group_cant_promote'), 'error'); return
         end
         xTarget.setGroup(group)
         -- Enregistré tout de suite en base : ESX ne sauvegarde qu'à la déconnexion
         -- ou toutes les 10 min, donc un restart juste après faisait perdre le groupe.
         MySQL.update('UPDATE `users` SET `group` = ? WHERE `identifier` = ?', { group, xTarget.identifier })
         TriggerClientEvent('pop_admin:setAccess', xTarget.source, IsAdmin(xTarget.source), false, Roles.PermList(xTarget.source))
-        notify(src, ('%s → groupe %s'):format(xTarget.getName(), group), 'success')
-        staffLog(src, ('a mis %s dans le groupe %s'):format(xTarget.getName(), group))
-        Discord.Log('roles', 'Groupe modifié', {
-            { name = 'Staff', value = Discord.Who(src) },
-            { name = 'Joueur', value = Discord.Who(xTarget.source) },
-            { name = 'Rôle', value = group, inline = true },
+        notify(src, L('group_done', xTarget.getName(), group), 'success')
+        staffLog(src, L('slog_group', xTarget.getName(), group))
+        Discord.Log('roles', L('dlog_group'), {
+            { name = L('dlog_f_staff'), value = Discord.Who(src) },
+            { name = L('dlog_f_player'), value = Discord.Who(xTarget.source) },
+            { name = L('dlog_f_role'), value = group, inline = true },
         })
 
     elseif action == 'info' then
@@ -565,7 +564,7 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
             local acc = xTarget.getAccount('money')
             cash = acc and acc.money or 0
         end
-        notify(src, ('%s · ID %d · %s (%s) · Espèces %d$ · Banque %d$'):format(
+        notify(src, L('player_info',
             xTarget.getName(), xTarget.source, job.label or '?', job.grade_label or '?',
             cash, bank and bank.money or 0), 'info')
 
@@ -579,15 +578,15 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
                 return exports['pop_inventory']:GiveItem(xTarget.source, item, qty)
             end)
             if ok then
-                notify(src, ('Donné %dx %s à %s'):format(qty, item, xTarget.getName()), 'success')
-                staffLog(src, ('a donné %dx %s à %s'):format(qty, item, xTarget.getName()))
+                notify(src, L('give_done_to', qty, item, xTarget.getName()), 'success')
+                staffLog(src, L('slog_give', qty, item, xTarget.getName()))
                 itemLog(src, Discord.Who(xTarget.source), item, qty)
             else
-                notify(src, 'Échec du give (item invalide ?)', 'error')
+                notify(src, L('give_failed'), 'error')
             end
         else
             xTarget.addInventoryItem(item, qty)
-            notify(src, ('Donné %dx %s'):format(qty, item), 'success')
+            notify(src, L('give_done', qty, item), 'success')
             itemLog(src, Discord.Who(xTarget.source), item, qty)
         end
     end
@@ -609,9 +608,9 @@ RegisterNetEvent('pop_admin:giveSelf', function(item, qty)
     else
         xPlayer.addInventoryItem(item, qty)
     end
-    notify(src, ('Reçu %dx %s'):format(qty, item), 'success')
-    staffLog(src, ('s\'est donné %dx %s'):format(qty, item))
-    itemLog(src, 'lui-même', item, qty)
+    notify(src, L('give_received', qty, item), 'success')
+    staffLog(src, L('slog_give_self', qty, item))
+    itemLog(src, L('dlog_self'), item, qty)
 end)
 
 -- =====================================================================
@@ -648,9 +647,9 @@ RegisterNetEvent('pop_admin:setTime', function(hour, minute, frozen)
     timeWeather.minute = math.floor(tonumber(minute) or 0) % 60
     if frozen ~= nil then timeWeather.frozen = frozen == true end
     broadcastTimeWeather()
-    notify(src, ('Heure : %02d:%02d %s'):format(timeWeather.hour, timeWeather.minute,
-        timeWeather.frozen and '(figée)' or '(réelle)'), 'success')
-    staffLog(src, ('a réglé l\'heure sur %02d:%02d'):format(timeWeather.hour, timeWeather.minute))
+    notify(src, L('time_set', timeWeather.hour, timeWeather.minute,
+        timeWeather.frozen and L('time_frozen_tag') or L('time_real_tag')), 'success')
+    staffLog(src, L('slog_time', timeWeather.hour, timeWeather.minute))
 end)
 
 RegisterNetEvent('pop_admin:freezeTime', function(frozen)
@@ -658,7 +657,7 @@ RegisterNetEvent('pop_admin:freezeTime', function(frozen)
     if not Need(src, 'world') then return end
     timeWeather.frozen = frozen == true
     broadcastTimeWeather()
-    notify(src, timeWeather.frozen and 'Temps figé' or 'Temps réel', 'success')
+    notify(src, timeWeather.frozen and L('time_frozen') or L('time_real'), 'success')
 end)
 
 RegisterNetEvent('pop_admin:setWeather', function(weather)
@@ -670,8 +669,8 @@ RegisterNetEvent('pop_admin:setWeather', function(weather)
     if not valid then return end
     timeWeather.weather = weather
     broadcastTimeWeather()
-    notify(src, ('Météo : %s'):format(weather), 'success')
-    staffLog(src, ('a mis la météo %s'):format(weather))
+    notify(src, L('weather_set', weather), 'success')
+    staffLog(src, L('slog_weather', weather))
 end)
 
 RegisterNetEvent('pop_admin:setBlackout', function(state)
@@ -679,7 +678,7 @@ RegisterNetEvent('pop_admin:setBlackout', function(state)
     if not Need(src, 'world') then return end
     timeWeather.blackout = state == true
     broadcastTimeWeather()
-    notify(src, timeWeather.blackout and 'Blackout activé' or 'Blackout désactivé', 'success')
+    notify(src, timeWeather.blackout and L('blackout_on') or L('blackout_off'), 'success')
 end)
 
 AddEventHandler('esx:playerLoaded', function(playerId)
@@ -741,8 +740,8 @@ RegisterNetEvent('pop_admin:deleteVehicle', function(plate)
     plate = string.upper(string.gsub(tostring(plate or ''), '%s+', ''))
     if plate == '' then return end
     MySQL.update('DELETE FROM persistent_vehicles WHERE plate = ?', { plate }, function()
-        notify(src, ('Véhicule %s supprimé'):format(plate), 'success')
-        staffLog(src, ('a supprimé le véhicule %s'):format(plate))
+        notify(src, L('veh_deleted_plate', plate), 'success')
+        staffLog(src, L('slog_veh_delete', plate))
         TriggerClientEvent('pop_admin:vehicleDeleted', src, plate)
     end)
 end)
@@ -750,7 +749,7 @@ end)
 -- =====================================================================
 --  ACTIONS VÉHICULE (options admin ox_target)
 -- =====================================================================
-local VEHICLE_FIX = { repair = 'réparé', clean = 'nettoyé', flip = 'remis sur ses roues', fuel = 'fait le plein de' }
+local VEHICLE_FIX = { repair = true, clean = true, flip = true, fuel = true }
 
 RegisterNetEvent('pop_admin:vehicleAction', function(action, netId)
     local src = source
@@ -765,22 +764,22 @@ RegisterNetEvent('pop_admin:vehicleAction', function(action, netId)
 
     if VEHICLE_FIX[action] then
         TriggerClientEvent('pop_admin:vehicleFix', NetworkGetEntityOwner(veh), action, netId)
-        notify(src, ('Véhicule %s : %s'):format(plate, action == 'fuel' and 'plein fait' or VEHICLE_FIX[action]), 'success')
-        staffLog(src, ('a %s le véhicule %s'):format(VEHICLE_FIX[action], plate))
+        notify(src, L('veh_fix_done', plate, L('vfix_' .. action)), 'success')
+        staffLog(src, L('slog_vfix_' .. action, plate))
 
     elseif action == 'unlock' then
         SetVehicleDoorsLocked(veh, 1)
         TriggerClientEvent('vehicle_keys:client:syncLockState', -1, netId, false)
-        notify(src, ('Véhicule %s déverrouillé'):format(plate), 'success')
-        staffLog(src, ('a déverrouillé le véhicule %s'):format(plate))
+        notify(src, L('veh_unlocked', plate), 'success')
+        staffLog(src, L('slog_veh_unlock', plate))
 
     elseif action == 'delete' then
         DeleteEntity(veh)
         if plate ~= '' then
             MySQL.update('DELETE FROM persistent_vehicles WHERE plate = ?', { plate })
         end
-        notify(src, ('Véhicule %s supprimé'):format(plate), 'success')
-        staffLog(src, ('a supprimé le véhicule %s'):format(plate))
+        notify(src, L('veh_deleted_plate', plate), 'success')
+        staffLog(src, L('slog_veh_delete', plate))
     end
 end)
 
@@ -830,12 +829,12 @@ RegisterNetEvent('pop_admin:jobSetSelf', function(jobName, grade)
     if not Need(src, 'jobs.manage') then return end
     grade = tonumber(grade) or 0
     if not ESX.DoesJobExist(jobName, grade) then
-        notify(src, 'Job/grade invalide', 'error'); return
+        notify(src, L('invalid_job'), 'error'); return
     end
     local xPlayer = ESX.GetPlayerFromId(src)
     if xPlayer then
         xPlayer.setJob(jobName, grade)
-        notify(src, ('Vous êtes : %s (%d)'):format(jobName, grade), 'success')
+        notify(src, L('job_self', jobName, grade), 'success')
     end
 end)
 
@@ -845,17 +844,17 @@ RegisterNetEvent('pop_admin:jobCreate', function(name, label)
     if type(name) ~= 'string' or name == '' or type(label) ~= 'string' or label == '' then return end
     name = name:gsub('%s+', ''):lower()
     MySQL.update('INSERT IGNORE INTO jobs (name, label) VALUES (?, ?)', { name, label }, function()
-        MySQL.update("INSERT IGNORE INTO job_grades (job_name, grade, name, label, salary) VALUES (?, 0, 'recrue', 'Recrue', 100)", { name }, function()
-            MySQL.update("INSERT IGNORE INTO job_grades (job_name, grade, name, label, salary) VALUES (?, 4, 'boss', 'Patron', 1000)", { name }, function()
+        MySQL.update("INSERT IGNORE INTO job_grades (job_name, grade, name, label, salary) VALUES (?, 0, 'recrue', ?, 100)", { name, L('grade_recruit') }, function()
+            MySQL.update("INSERT IGNORE INTO job_grades (job_name, grade, name, label, salary) VALUES (?, 4, 'boss', ?, 1000)", { name, L('grade_boss') }, function()
                 MySQL.update('INSERT IGNORE INTO addon_account (name, label, shared) VALUES (?, ?, 1)', { 'society_' .. name, label })
                 MySQL.update('INSERT IGNORE INTO addon_account_data (account_name, money, owner) VALUES (?, 0, NULL)', { 'society_' .. name })
                 if ESX.Jobs then
                     ESX.Jobs[name] = { label = label, grades = {
-                        ['0'] = { job_name = name, grade = 0, name = 'recrue', label = 'Recrue', salary = 100, skin_male = {}, skin_female = {} },
-                        ['4'] = { job_name = name, grade = 4, name = 'boss', label = 'Patron', salary = 1000, skin_male = {}, skin_female = {} },
+                        ['0'] = { job_name = name, grade = 0, name = 'recrue', label = L('grade_recruit'), salary = 100, skin_male = {}, skin_female = {} },
+                        ['4'] = { job_name = name, grade = 4, name = 'boss', label = L('grade_boss'), salary = 1000, skin_male = {}, skin_female = {} },
                     } }
                 end
-                notify(src, ('Job créé : %s'):format(label), 'success')
+                notify(src, L('job_created', label), 'success')
                 refreshJobsAndReply(src)
             end)
         end)
@@ -879,7 +878,7 @@ RegisterNetEvent('pop_admin:jobAddGrade', function(jobName, level, gname, glabel
                     salary = salary, skin_male = {}, skin_female = {},
                 }
             end
-            notify(src, ('Grade ajouté : %s (%d)'):format(glabel, level), 'success')
+            notify(src, L('grade_added', glabel, level), 'success')
             refreshJobsAndReply(src)
         end)
     end)
@@ -901,10 +900,10 @@ RegisterNetEvent('pop_admin:jobSociety', function(jobName, amount)
             { accountName, amount, amount })
     end
     notify(src, ('+%d$ → %s'):format(amount, accountName), 'success')
-    Discord.Log('money', 'Argent de société', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Compte', value = accountName, inline = true },
-        { name = 'Montant', value = ('+%s'):format(amount), inline = true },
+    Discord.Log('money', L('dlog_society'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_account'), value = accountName, inline = true },
+        { name = L('dlog_f_amount'), value = ('+%s'):format(amount), inline = true },
     })
 end)
 
@@ -914,7 +913,7 @@ RegisterNetEvent('pop_admin:jobDelete', function(jobName)
     if type(jobName) ~= 'string' or jobName == '' then return end
     jobName = jobName:lower()
     if jobName == 'unemployed' then
-        notify(src, "Le job 'unemployed' ne peut pas être supprimé", 'error'); return
+        notify(src, L('job_unemployed_protected'), 'error'); return
     end
     local accountName = 'society_' .. jobName
     MySQL.update("UPDATE users SET job = 'unemployed', job_grade = 0 WHERE job = ?", { jobName }, function()
@@ -929,7 +928,7 @@ RegisterNetEvent('pop_admin:jobDelete', function(jobName)
                         pcall(function() xp.setJob('unemployed', 0) end)
                     end
                 end
-                notify(src, ('Job supprimé : %s'):format(jobName), 'success')
+                notify(src, L('job_deleted', jobName), 'success')
                 refreshJobsAndReply(src)
             end)
         end)

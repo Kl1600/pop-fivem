@@ -78,11 +78,11 @@ RegisterNetEvent('pop_admin:tp:save', function(label)
     if not ready or not Staff.Throttle(src, 'tpSave', 1000) then return end
     label = FW.Clean(type(label) == 'string' and label or '', 40)
     if label == '' then
-        TriggerClientEvent('pop_admin:notify', src, 'Donne un nom à la position', 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('tp_name_required'), 'error')
         return
     end
     if #list >= MAX then
-        TriggerClientEvent('pop_admin:notify', src, ('Limite de %s positions atteinte'):format(MAX), 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('tp_full', MAX), 'error')
         return
     end
     -- Position lue côté serveur uniquement.
@@ -93,7 +93,7 @@ RegisterNetEvent('pop_admin:tp:save', function(label)
     local t = insert(src, label, c.x, c.y, c.z, GetEntityHeading(ped) or 0.0)
     if not t then return end
     sortList()
-    TriggerClientEvent('pop_admin:notify', src, ('Position « %s » enregistrée'):format(label), 'success')
+    TriggerClientEvent('pop_admin:notify', src, L('tp_saved', label), 'success')
     sendList(src)
 end)
 
@@ -119,9 +119,9 @@ RegisterNetEvent('pop_admin:tp:import', function(items)
     if count > 0 then
         print(('[pop_admin] %s a importé %d téléportation(s)'):format(FW.PlayerName(src), count))
     end
-    TriggerClientEvent('pop_admin:notify', src, ('%s position(s) importée(s)'):format(count), 'success')
+    TriggerClientEvent('pop_admin:notify', src, L('tp_imported', count), 'success')
     if #list >= MAX then
-        TriggerClientEvent('pop_admin:notify', src, ('Limite de %s positions atteinte'):format(MAX), 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('tp_full', MAX), 'error')
     end
     sendList(src)
 end)
@@ -135,7 +135,7 @@ RegisterNetEvent('pop_admin:tp:delete', function(id)
     if not idx then return end
     table.remove(list, idx)
     MySQL.update('DELETE FROM pop_admin_teleports WHERE id = ?', { id })
-    TriggerClientEvent('pop_admin:notify', src, 'Position supprimée', 'success')
+    TriggerClientEvent('pop_admin:notify', src, L('tp_deleted'), 'success')
     sendList(src)
 end)
 

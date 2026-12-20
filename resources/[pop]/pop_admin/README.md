@@ -70,3 +70,7 @@ Placer dans `[management]/pop_admin` puis `ensure pop_admin` (après es_extended
   ```
 - 9 nouvelles permissions, ajoutées automatiquement aux rôles existants qui avaient déjà tout.
 - Chaque écran existe en affichage Petit (liste) et Grand (panneaux). Nécessite oxmysql et MySQL 5.7+ / MariaDB 10.2+.
+
+## Langues / Languages
+`Config.Locale` : `fr` (défaut), `en`, `es`, `de`, `ar` (droite à gauche). Textes dans `locales/*.lua` (mêmes clés partout, `en` en secours).
+Les libellés des permissions viennent des clés `perm_*` ; ceux de `Config.Permissions` ne servent qu'en secours.

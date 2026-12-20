@@ -16,7 +16,6 @@ local banIndex = {}   -- [identifiant en minuscules] = { [id] = true }
 local today = { day = os.date('%Y-%m-%d'), count = 0 }
 
 local TYPES = { warn = true, kick = true, ban = true }
-local TITLES = { warn = 'Avertissement', kick = 'Expulsion', ban = 'Bannissement' }
 
 ------------------------------------------------------------------------
 -- Outils
@@ -24,16 +23,16 @@ local TITLES = { warn = 'Avertissement', kick = 'Expulsion', ban = 'Bannissement
 -- Durée lisible (clés dur_*).
 function Sanctions.Duration(minutes)
     minutes = math.floor(tonumber(minutes) or 0)
-    if minutes <= 0 then return 'Permanent' end
-    if minutes % 1440 == 0 then return ('%s j'):format(minutes // 1440) end
-    if minutes % 60 == 0 then return ('%s h'):format(minutes // 60) end
-    return ('%s min'):format(minutes)
+    if minutes <= 0 then return L('dur_perm') end
+    if minutes % 1440 == 0 then return L('dur_days', minutes // 1440) end
+    if minutes % 60 == 0 then return L('dur_hours', minutes // 60) end
+    return L('dur_minutes', minutes)
 end
 
 -- Texte de l'écran de connexion refusée (clé ban_screen).
 function Sanctions.BanScreen(reason, expiresAt, id)
-    local fin = expiresAt and os.date('%d/%m/%Y %H:%M', expiresAt) or 'jamais (permanent)'
-    return ('Tu es banni de ce serveur.\nMotif : %s\nFin : %s\nRéférence : #%s'):format(reason or '', fin, tostring(id))
+    local fin = expiresAt and os.date('%d/%m/%Y %H:%M', expiresAt) or L('ban_never')
+    return L('ban_screen', reason or '', fin, tostring(id))
 end
 
 local function rollDay()
@@ -122,13 +121,13 @@ function Sanctions.Add(targetSrc, kind, reason, minutes, authorSrc)
 
     reason = FW.Clean(reason, 120)
     if reason == '' then
-        reason = kind == 'warn' and 'Avertissement du staff' or kind == 'kick' and 'Expulsé par le staff' or 'Banni par le staff'
+        reason = L('reason_default_' .. kind)
     end
 
     authorSrc = tonumber(authorSrc) or 0
     local authorName, authorLicense, authorLevel
     if authorSrc <= 0 then
-        authorName, authorLicense, authorLevel = 'Console', '', 1000
+        authorName, authorLicense, authorLevel = L('console'), '', 1000
     else
         authorName, authorLicense, authorLevel = FW.PlayerName(authorSrc), FW.License(authorSrc) or '', Roles.Level(authorSrc)
     end
@@ -159,13 +158,13 @@ function Sanctions.Add(targetSrc, kind, reason, minutes, authorSrc)
     today.count = today.count + 1
 
     local fields = {
-        { name = 'Staff', value = Discord.Who(authorSrc) },
-        { name = 'Joueur', value = Discord.Who(targetSrc) },
-        { name = 'Motif', value = reason },
+        { name = L('dlog_f_staff'), value = Discord.Who(authorSrc) },
+        { name = L('dlog_f_player'), value = Discord.Who(targetSrc) },
+        { name = L('dlog_f_reason'), value = reason },
     }
-    if kind == 'ban' then fields[#fields + 1] = { name = 'Durée', value = Sanctions.Duration(mins), inline = true } end
-    fields[#fields + 1] = { name = 'Référence', value = '#' .. id, inline = true }
-    Discord.Log('sanctions', TITLES[kind], fields)
+    if kind == 'ban' then fields[#fields + 1] = { name = L('dlog_f_duration'), value = Sanctions.Duration(mins), inline = true } end
+    fields[#fields + 1] = { name = L('dlog_f_ref'), value = '#' .. id, inline = true }
+    Discord.Log('sanctions', L('dlog_' .. kind), fields)
     return id
 end
 
@@ -174,7 +173,7 @@ function Sanctions.Apply(targetSrc, kind, reason, id)
     if kind == 'warn' then
         TriggerClientEvent('pop_admin:warned', targetSrc, reason)
     elseif kind == 'kick' then
-        DropPlayer(tostring(targetSrc), ('Tu as été expulsé : %s'):format(reason))
+        DropPlayer(tostring(targetSrc), L('kick_screen', reason))
     elseif kind == 'ban' then
         local b = id and bansById[id]
         DropPlayer(tostring(targetSrc), Sanctions.BanScreen(reason, b and b.expiresAt, id or '?'))
@@ -221,13 +220,13 @@ local function importBansJson()
         -- NOTE: l'ancien champ `name` venait d'ESX getName() (nom du personnage) : copié dans target_name et target_char.
         local name = FW.Clean(g.name, 80)
         local reason = FW.Clean(g.reason, 120)
-        if reason == '' then reason = 'Banni par le staff' end
+        if reason == '' then reason = L('reason_default_ban') end
         local ok, id = pcall(MySQL.insert.await, [[INSERT INTO pop_admin_sanctions
             (type, target_license, target_name, target_char, target_idents, reason, minutes, expires_at,
              author_name, author_level, created_at)
             VALUES ('ban', ?, NULLIF(?, ''), NULLIF(?, ''), ?, ?, ?, NULLIF(?, 0), ?, 1000, ?)]], {
             license, name, name, json.encode(g.idents), reason, minutes, g.expires,
-            FW.Clean(g.by, 80) ~= '' and FW.Clean(g.by, 80) or 'Console', g.date,
+            FW.Clean(g.by, 80) ~= '' and FW.Clean(g.by, 80) or L('console'), g.date,
         })
         if ok and id then count = count + 1 else failed = true end
     end
@@ -288,7 +287,7 @@ AddEventHandler('playerConnecting', function(_, _, deferrals)
     deferrals.defer()
     Wait(0)
     if not ready then
-        deferrals.update('Vérification de ton compte…')
+        deferrals.update(L('ban_checking'))
         local tries = 0
         while not ready and tries < 600 do
             Wait(100)
@@ -296,7 +295,7 @@ AddEventHandler('playerConnecting', function(_, _, deferrals)
         end
         -- NOTE: base toujours indisponible après 60 s : on refuse (option la plus sûre, un banni ne passe pas).
         if not ready then
-            deferrals.done('Vérification de ton compte…')
+            deferrals.done(L('ban_checking'))
             return
         end
     end
@@ -311,9 +310,9 @@ end)
 -- Log Discord des arrivées.
 AddEventHandler('playerJoining', function()
     local src = source
-    Discord.Log('connections', 'Connexion', {
-        { name = 'Joueur', value = FW.PlayerName(src) },
-        { name = 'Identifiants', value = Discord.Ids(src) },
+    Discord.Log('connections', L('dlog_join'), {
+        { name = L('dlog_f_player'), value = FW.PlayerName(src) },
+        { name = L('dlog_f_ids'), value = Discord.Ids(src) },
     })
 end)
 
@@ -415,7 +414,7 @@ RegisterNetEvent('pop_admin:sanctions:player', function(target)
     if type(target) == 'number' then
         online = math.floor(target)
         if not FW.Online(online) then
-            TriggerClientEvent('pop_admin:notify', src, 'Joueur introuvable', 'error')
+            TriggerClientEvent('pop_admin:notify', src, L('player_not_found'), 'error')
             return
         end
         license = FW.License(online)
@@ -439,29 +438,29 @@ RegisterNetEvent('pop_admin:sanctions:unban', function(id)
         author_level, revoked FROM pop_admin_sanctions WHERE id = ?]], { id })
     local expiresAt = r and tonumber(r.expires_at)
     if not r or r.type ~= 'ban' or isTrue(r.revoked) or (expiresAt and expiresAt <= os.time()) then
-        TriggerClientEvent('pop_admin:notify', src, "Ce bannissement n'est plus actif", 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('unban_not_active'), 'error')
         return
     end
     if (tonumber(r.author_level) or 0) > Roles.Level(src) then
-        TriggerClientEvent('pop_admin:notify', src, "Ce bannissement vient d'un rang supérieur", 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('unban_above_level'), 'error')
         return
     end
 
-    local by = src == 0 and 'Console' or FW.PlayerName(src)
+    local by = src == 0 and L('console') or FW.PlayerName(src)
     local affected = MySQL.update.await('UPDATE pop_admin_sanctions SET revoked = 1, revoked_by = ?, revoked_at = ? WHERE id = ? AND revoked = 0',
         { by, os.time(), id })
     if not affected or affected < 1 then
-        TriggerClientEvent('pop_admin:notify', src, "Ce bannissement n'est plus actif", 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('unban_not_active'), 'error')
         return
     end
     uncacheBan(id)
 
-    Discord.Log('sanctions', 'Bannissement levé', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Joueur', value = ('%s\n%s'):format(r.target_char or r.target_name or '?', r.target_license) },
-        { name = 'Motif', value = r.reason },
-        { name = 'Référence', value = '#' .. id, inline = true },
+    Discord.Log('sanctions', L('dlog_unban'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_player'), value = ('%s\n%s'):format(r.target_char or r.target_name or '?', r.target_license) },
+        { name = L('dlog_f_reason'), value = r.reason },
+        { name = L('dlog_f_ref'), value = '#' .. id, inline = true },
     })
-    TriggerClientEvent('pop_admin:notify', src, ('Bannissement #%s levé'):format(id), 'success')
+    TriggerClientEvent('pop_admin:notify', src, L('unban_done', id), 'success')
     sendHistory(src, r.target_license, FW.FindByLicense(r.target_license))
 end)

@@ -19,7 +19,7 @@
   function renderSide(c) {
     const side = c.$('#p-side'), S = c.S, f = c.fmt;
     const tabs = c.el('div', 'p-tabs');
-    [['open', `Ouverts (${S.reports.length})`], ['history', 'Historique']].forEach(([k, label]) => {
+    [['open', T('ui_reports_tab_open', S.reports.length)], ['history', T('ui_reports_history')]].forEach(([k, label]) => {
       const b = c.el('button', 'p-tab' + (tab === k ? ' on' : ''), label); b.type = 'button';
       b.addEventListener('click', () => {
         if (tab === k) return;
@@ -33,7 +33,7 @@
 
     const box = c.el('div', 'r-list');
     const l = list(S);
-    if (!l.length) box.appendChild(c.el('p', 'r-empty p-pad', tab === 'history' ? 'Aucun résultat' : 'Aucun report ouvert'));
+    if (!l.length) box.appendChild(c.el('p', 'r-empty p-pad', tab === 'history' ? T('ui_no_result') : T('ui_reports_none')));
     l.forEach(r => {
       const b = c.el('button', 'r-role p-two' + (r.id === selId ? ' on' : '')); b.type = 'button';
       const t = c.el('div', 'p-lines');
@@ -42,7 +42,7 @@
       b.appendChild(t);
       if (tab === 'history') b.appendChild(c.el('span', 'p-badge', f.date(r.closedAt)));
       else if (r.status === 'claimed') b.appendChild(c.el('span', 'p-badge', r.claimedBy || '?'));
-      else b.appendChild(c.el('span', 'p-badge acc', 'Libre'));
+      else b.appendChild(c.el('span', 'p-badge acc', T('ui_report_free')));
       b.addEventListener('click', () => select(c, r.id));
       box.appendChild(b);
     });
@@ -51,21 +51,21 @@
 
   function renderMain(c) {
     const main = c.$('#p-main'), S = c.S, f = c.fmt;
-    if (selId == null) { main.appendChild(c.el('p', 'r-empty', list(S).length ? 'Chargement…' : (tab === 'history' ? 'Aucun résultat' : 'Aucun report ouvert'))); return; }
+    if (selId == null) { main.appendChild(c.el('p', 'r-empty', list(S).length ? T('ui_loading') : (tab === 'history' ? T('ui_no_result') : T('ui_reports_none')))); return; }
     const r = S.report && S.report.id === selId ? S.report : null;
-    if (!r) { main.appendChild(c.el('p', 'r-empty', 'Chargement…')); return; }
+    if (!r) { main.appendChild(c.el('p', 'r-empty', T('ui_loading'))); return; }
     main.classList.add('p-fill');
 
     const top = c.el('div', 'r-top');
-    top.appendChild(c.el('h2', null, `Report #${r.id}`));
+    top.appendChild(c.el('h2', null, T('ui_report_title', r.id)));
     if (r.status === 'closed') top.appendChild(c.el('span', 'p-badge', f.date(r.closedAt)));
-    else if (r.status === 'claimed') top.appendChild(c.el('span', 'p-badge', `Pris : ${r.claimedBy || '?'}`));
-    else top.appendChild(c.el('span', 'p-badge acc', 'Libre'));
+    else if (r.status === 'claimed') top.appendChild(c.el('span', 'p-badge', T('ui_report_taken', r.claimedBy || '?')));
+    else top.appendChild(c.el('span', 'p-badge acc', T('ui_report_free')));
     main.appendChild(top);
 
     const meta = [r.name];
     if (r.char) meta.push(r.char);
-    meta.push(r.src ? `ID ${r.src}` : 'hors ligne');
+    meta.push(r.src ? `ID ${r.src}` : T('ui_offline'));
     meta.push(f.date(r.createdAt));
     main.appendChild(c.el('p', 'p-muted', meta.join(' · ')));
 
@@ -73,13 +73,13 @@
     const manage = open && c.can('reports.manage');
     if (manage) {
       const acts = c.el('div', 'p-acts');
-      if (r.status === 'claimed' && !r.claimedByMe) acts.appendChild(c.twoClick('Reprendre', null, () => c.post('reportClaim', { id: r.id })));
-      else if (r.status !== 'claimed') acts.appendChild(c.button('Prendre en charge', 'acc', () => c.post('reportClaim', { id: r.id })));
+      if (r.status === 'claimed' && !r.claimedByMe) acts.appendChild(c.twoClick(T('ui_report_takeover'), null, () => c.post('reportClaim', { id: r.id })));
+      else if (r.status !== 'claimed') acts.appendChild(c.button(T('ui_report_claim'), 'acc', () => c.post('reportClaim', { id: r.id })));
       if (r.src && c.can('players.teleport')) {
-        acts.appendChild(c.button('Aller au joueur', null, () => c.post('playerAction', { action: 'goto', target: r.src })));
-        acts.appendChild(c.button('Amener le joueur', null, () => c.post('playerAction', { action: 'bring', target: r.src })));
+        acts.appendChild(c.button(T('ui_report_goto'), null, () => c.post('playerAction', { action: 'goto', target: r.src })));
+        acts.appendChild(c.button(T('ui_report_bring'), null, () => c.post('playerAction', { action: 'bring', target: r.src })));
       }
-      const close = c.twoClick('Clôturer', 'danger', () => c.post('reportClose', { id: r.id }));
+      const close = c.twoClick(T('ui_report_close'), 'danger', () => c.post('reportClose', { id: r.id }));
       close.classList.add('p-end');
       acts.appendChild(close);
       main.appendChild(acts);
@@ -95,12 +95,12 @@
     main.appendChild(msgs);
 
     if (!open) {
-      main.appendChild(c.el('p', 'r-note', `Clôturé par ${r.closedBy || '?'} le ${f.date(r.closedAt)}`));
+      main.appendChild(c.el('p', 'r-note', T('ui_report_closed_by', r.closedBy || '?', f.date(r.closedAt))));
     } else if (manage) {
       const zone = c.el('div', 'p-reply');
       const ta = c.el('textarea', 'r-in');
       ta.maxLength = Number(S.cfg.reportMaxLength) || 250;
-      ta.placeholder = 'Répondre';
+      ta.placeholder = T('ui_report_reply');
       ta.dataset.keep = 'reply';
       ta.value = drafts[r.id] || '';
       const send = () => {
@@ -112,15 +112,15 @@
       ta.addEventListener('input', () => { drafts[r.id] = ta.value; });
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
       zone.appendChild(ta);
-      zone.appendChild(c.button('Envoyer', 'acc', send));
+      zone.appendChild(c.button(T('ui_report_send'), 'acc', send));
       main.appendChild(zone);
     }
     msgs.scrollTop = msgs.scrollHeight;
   }
 
   window.PanelUI.register('reports', {
-    title: 'Reports',
-    sub: "Demandes d'aide des joueurs.",
+    get title() { return T('ui_reports'); },
+    get sub() { return T('ui_reports_desc'); },
     side: true,
 
     onOpen(c) {

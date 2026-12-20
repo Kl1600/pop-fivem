@@ -48,14 +48,14 @@
   function renderMain() {
     const main = $('#r-main'); main.textContent = '';
     const r = draft && draft.isNew ? null : role(selId);
-    if (!r && !draft) { main.appendChild(el('p', 'r-empty', 'Choisissez un rôle à gauche.')); return; }
+    if (!r && !draft) { main.appendChild(el('p', 'r-empty', T('ui_role_pick'))); return; }
     const editable = draft ? true : (r.editable && D.canManage);
     if (!draft) draft = { id: r.id, label: r.label, level: r.level, perms: new Set(r.perms) };
 
     const top = el('div', 'r-top');
-    top.appendChild(el('h2', null, draft.isNew ? 'Nouveau rôle' : r.label));
+    top.appendChild(el('h2', null, draft.isNew ? T('ui_role_new') : r.label));
     if (!draft.isNew) {
-      const mb = el('button', 'r-btn', view === 'members' ? 'Voir les permissions' : 'Voir les membres'); mb.type = 'button';
+      const mb = el('button', 'r-btn', view === 'members' ? T('ui_view_perms') : T('ui_view_members')); mb.type = 'button';
       mb.addEventListener('click', () => { view = view === 'members' ? 'perms' : 'members'; if (view === 'members') post('rolesMembers', { id: r.id }); render(); });
       top.appendChild(mb);
     }
@@ -63,7 +63,9 @@
 
     if (r && !r.editable) {
       const n = el('p', 'r-note');
-      n.append('Ce rôle est '); n.appendChild(el('b', null, 'au-dessus de votre niveau')); n.append(' : vous ne pouvez pas le modifier.');
+      // ui_role_locked_note contient %s : remplacé par « au-dessus de votre niveau » en gras.
+      const parts = T('ui_role_locked_note').split('%s');
+      n.append(parts[0] || ''); n.appendChild(el('b', null, T('ui_role_locked_bold'))); n.append(parts.slice(1).join(''));
       main.appendChild(n);
     }
 
@@ -71,16 +73,16 @@
 
     if (editable) {
       const f = el('div', 'r-fields');
-      const l1 = el('label', null, 'Nom du rôle'); const i1 = el('input', 'r-in'); i1.maxLength = 40; i1.value = draft.label;
+      const l1 = el('label', null, T('ui_role_name')); const i1 = el('input', 'r-in'); i1.maxLength = 40; i1.value = draft.label;
       i1.addEventListener('input', () => { draft.label = i1.value; }); l1.appendChild(i1);
-      const l2 = el('label', null, `Niveau (< ${D.myLevel})`); const i2 = el('input', 'r-in'); i2.type = 'number'; i2.min = 0; i2.max = D.myLevel - 1; i2.value = draft.level;
+      const l2 = el('label', null, T('ui_level_lt', D.myLevel)); const i2 = el('input', 'r-in'); i2.type = 'number'; i2.min = 0; i2.max = D.myLevel - 1; i2.value = draft.level;
       i2.addEventListener('input', () => { draft.level = Number(i2.value) || 0; }); l2.appendChild(i2);
       f.appendChild(l1); f.appendChild(l2); main.appendChild(f);
     }
 
     const pt = el('div', 'r-ptitle');
-    const h3 = el('h3', null, 'Permissions '); const cnt = el('span', null, `(${draft.perms.size} / ${D.permissions.length})`); cnt.id = 'r-count'; h3.appendChild(cnt);
-    const sw = el('div', 'r-search'); sw.innerHTML = SEARCH; const si = el('input', 'r-in'); si.placeholder = 'Chercher'; si.value = query;
+    const h3 = el('h3', null, `${T('ui_permissions')} `); const cnt = el('span', null, `(${draft.perms.size} / ${D.permissions.length})`); cnt.id = 'r-count'; h3.appendChild(cnt);
+    const sw = el('div', 'r-search'); sw.innerHTML = SEARCH; const si = el('input', 'r-in'); si.placeholder = T('ui_find'); si.value = query;
     si.addEventListener('input', () => { query = si.value.trim().toLowerCase(); const old = $('.r-perms'); old.replaceWith(permsBlock(draft.perms, editable)); });
     sw.appendChild(si); pt.appendChild(h3); pt.appendChild(sw); main.appendChild(pt);
     main.appendChild(permsBlock(draft.perms, editable));
@@ -88,12 +90,12 @@
     if (editable) {
       const a = el('div', 'r-actions');
       if (!draft.isNew) {
-        const del = el('button', 'r-btn danger', 'Supprimer le rôle'); del.type = 'button';
+        const del = el('button', 'r-btn danger', T('ui_role_delete')); del.type = 'button';
         let armed = false;
-        del.addEventListener('click', () => { if (!armed) { armed = true; del.textContent = 'Confirmer la suppression'; return; } post('rolesDelete', { id: draft.id }); selId = null; draft = null; });
+        del.addEventListener('click', () => { if (!armed) { armed = true; del.textContent = T('ui_delete_confirm'); return; } post('rolesDelete', { id: draft.id }); selId = null; draft = null; });
         a.appendChild(del);
       }
-      const save = el('button', 'r-btn acc', draft.isNew ? 'Créer le rôle' : 'Enregistrer'); save.type = 'button';
+      const save = el('button', 'r-btn acc', draft.isNew ? T('ui_role_create_do') : T('ui_save')); save.type = 'button';
       save.addEventListener('click', () => post('rolesSave', { id: draft.isNew ? null : draft.id, label: draft.label, level: draft.level, perms: Array.from(draft.perms) }));
       a.appendChild(save); main.appendChild(a);
     }
@@ -102,14 +104,14 @@
   function renderMembers(main, r) {
     const list = members[r.id];
     const box = el('div', 'r-members');
-    if (!list) box.appendChild(el('p', 'r-empty', 'Chargement…'));
-    else if (!list.length) box.appendChild(el('p', 'r-empty', 'Aucun membre. Les groupes ESX (owner, superadmin, admin, mod) reçoivent aussi un rôle par défaut.'));
+    if (!list) box.appendChild(el('p', 'r-empty', T('ui_loading')));
+    else if (!list.length) box.appendChild(el('p', 'r-empty', T('ui_no_member_long')));
     else list.forEach(m => {
       const row = el('div', 'r-member');
       row.appendChild(el('i', 'dot' + (m.online ? ' on' : '')));
       row.appendChild(el('span', null, m.name + (m.online ? `  ·  ID ${m.online}` : '')));
       if (D.canAssign && r.editable) {
-        const rm = el('button', 'r-btn danger', 'Retirer'); rm.type = 'button';
+        const rm = el('button', 'r-btn danger', T('ui_remove')); rm.type = 'button';
         rm.addEventListener('click', () => { post('rolesAssign', { ident: m.ident, role: 0 }); setTimeout(() => post('rolesMembers', { id: r.id }), 300); });
         row.appendChild(rm);
       }
@@ -120,13 +122,16 @@
       const a = el('div', 'r-assign');
       const sel = el('select', 'r-in');
       (window.AdminPlayers() || []).forEach(p => { const o = el('option', null, `[${p.id}] ${p.name}`); o.value = p.id; sel.appendChild(o); });
-      const add = el('button', 'r-btn acc', 'Ajouter au rôle'); add.type = 'button';
+      const add = el('button', 'r-btn acc', T('ui_role_add')); add.type = 'button';
       add.addEventListener('click', () => { if (!sel.value) return; post('rolesAssign', { target: Number(sel.value), role: r.id }); setTimeout(() => post('rolesMembers', { id: r.id }), 300); });
       a.appendChild(sel); a.appendChild(add); main.appendChild(a);
     }
   }
 
   function render() { if (!D) return; renderList(); renderMain(); }
+
+  // Langue reçue après coup : la page est refaite si elle est affichée.
+  window.addEventListener('pop:i18n', () => { if (window.RolesUI && window.RolesUI.isOpen()) render(); });
 
   $('#r-close').addEventListener('click', close);
   $('#r-new').addEventListener('click', () => {

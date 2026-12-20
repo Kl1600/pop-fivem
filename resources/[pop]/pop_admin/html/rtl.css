@@ -1,0 +1,29 @@
+/* pop_admin : droite à gauche (arabe, Locales.ar._rtl). Rien ici ne s'applique en fr / en / es / de.
+   Miroir des marges, bordures et interrupteurs de style.css, roles.css et big.css. */
+[dir="rtl"] body { font-family: 'TT Firs Neue Trl', 'Segoe UI', Tahoma, sans-serif; }
+
+/* Menu liste */
+[dir="rtl"] .m-online, [dir="rtl"] .m-row .m-right { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .m-arrow:not(.lr), [dir="rtl"] .m-back { transform: scaleX(-1); }
+[dir="rtl"] .m-check::after { left: auto; right: 0.15rem; transition: right 120ms ease; }
+[dir="rtl"] .m-check.on::after { left: auto; right: 0.95rem; }
+
+/* Mode Grand */
+[dir="rtl"] #menu.big .m-online { margin-left: 0; margin-right: auto; }
+[dir="rtl"] #menu.big .m-side { border-right: 0; border-left: 1px solid var(--line); }
+[dir="rtl"] .m-side-item { border-left: 0; border-right: 3px solid transparent; border-radius: 8px 0 0 8px; text-align: right; }
+[dir="rtl"] .m-side-item.on { border-right-color: #5695C8; }
+
+/* Gestion des rôles */
+[dir="rtl"] .r-side { border-right: 0; border-left: 1px solid rgba(255,255,255,.08); }
+[dir="rtl"] .r-role { border-left: 0; border-right: 3px solid transparent; text-align: right; }
+[dir="rtl"] .r-role.on { border-right-color: #5695C8; }
+[dir="rtl"] .r-role .lv { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .r-top h2 { margin-right: 0; margin-left: auto; }
+[dir="rtl"] .r-search .r-in { padding-left: .9rem; padding-right: 2.3rem; }
+[dir="rtl"] .r-search svg { left: auto; right: .8rem; }
+[dir="rtl"] .r-sw::after { left: auto; right: .2rem; }
+[dir="rtl"] .r-perm.on .r-sw::after { transform: translateX(-1.2rem); }
+
+/* Panneaux : « 12 / 64 », « 14:30 » restent dans l'ordre de lecture des chiffres */
+[dir="rtl"] .p-card b, [dir="rtl"] .p-mono { direction: ltr; unicode-bidi: isolate; text-align: right; }

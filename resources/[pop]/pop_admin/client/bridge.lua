@@ -71,7 +71,7 @@ RegisterNUICallback('vehicleAction', function(data, cb)
         AdminClose()
         local ped = PlayerPedId()
         SetEntityCoords(ped, x, y, z + 1.0, false, false, false, true)
-        AdminNotify(('Téléporté au véhicule %s'):format(tostring(data.plate or '')), 'success')
+        AdminNotify(L('tp_vehicle', tostring(data.plate or '')), 'success')
     elseif data.do_ == 'delete' then
         TriggerServerEvent('pop_admin:deleteVehicle', data.plate)
     end

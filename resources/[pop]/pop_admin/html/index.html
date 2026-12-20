@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <title>pop_admin</title>
@@ -8,22 +8,23 @@
   <link rel="stylesheet" href="big.css">
   <link rel="stylesheet" href="roles.css">
   <link rel="stylesheet" href="panels.css">
+  <link rel="stylesheet" href="rtl.css">
 </head>
 <body>
     <!-- Menu principal : liste façon GTA, en haut à droite -->
     <div id="menu" class="hidden">
         <div class="m-card">
             <div class="m-head">
-                <button type="button" class="m-back" id="m-back" aria-label="Retour">‹</button>
+                <button type="button" class="m-back" id="m-back" aria-label="Retour" data-i18n-aria="ui_back">‹</button>
                 <div class="m-circle">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg>
                 </div>
                 <div class="m-titles">
-                    <span class="m-title" id="m-title">Administration</span>
-                    <span class="m-sub"><span id="m-sub">Menu principal</span> · <span id="m-count">1/1</span></span>
+                    <span class="m-title" id="m-title" data-i18n="ui_admin">Administration</span>
+                    <span class="m-sub"><span id="m-sub" data-i18n="ui_main_menu">Menu principal</span> · <span id="m-count">1/1</span></span>
                 </div>
                 <span class="m-online"><span class="m-dot"></span><span id="m-online">0 en ligne</span></span>
-                <button type="button" class="m-close" id="m-close" aria-label="Fermer">✕</button>
+                <button type="button" class="m-close" id="m-close" aria-label="Fermer" data-i18n-aria="ui_close">✕</button>
             </div>
             <nav class="m-side" id="m-side"></nav>
             <div class="m-list" id="m-list"></div>
@@ -32,15 +33,15 @@
         </div>
         <div class="m-desc" id="m-desc"></div>
         <div class="m-input hidden" id="m-input">
-            <label id="m-input-label">Saisie</label>
+            <label id="m-input-label" data-i18n="ui_input">Saisie</label>
             <input id="m-input-field" type="text" autocomplete="off" spellcheck="false">
-            <span class="m-input-hint"><b>Entrée</b> Valider · <b>Échap</b> Annuler</span>
+            <span class="m-input-hint"><b data-i18n="ui_key_enter">Entrée</b> <span data-i18n="ui_validate">Valider</span> · <b data-i18n="ui_key_esc">Échap</b> <span data-i18n="ui_cancel">Annuler</span></span>
         </div>
         <div class="m-keys">
-            <span><b>↑↓</b> Naviguer</span>
-            <span><b>←→</b> Choisir</span>
-            <span><b>Entrée</b> Valider</span>
-            <span><b>Retour</b> Revenir</span>
+            <span><b>↑↓</b> <span data-i18n="ui_nav">Naviguer</span></span>
+            <span><b>←→</b> <span data-i18n="ui_choose">Choisir</span></span>
+            <span><b data-i18n="ui_key_enter">Entrée</b> <span data-i18n="ui_validate">Valider</span></span>
+            <span><b data-i18n="ui_key_back">Retour</b> <span data-i18n="ui_go_back">Revenir</span></span>
         </div>
     </div>
 
@@ -51,19 +52,19 @@
             <span class="sp-name" id="sp-name"></span>
             <span class="sp-dist" id="sp-dist"></span>
         </div>
-        <div class="sp-hint" id="sp-hint">Visez un joueur · <b>[F]</b> Options · <b>[F6]</b> Quitter</div>
+        <div class="sp-hint" id="sp-hint"></div>
     </div>
 
     <!-- Gestion des rôles : grand panneau, à la souris -->
     <div id="roles" class="hidden">
         <div class="r-card">
             <header class="r-head">
-                <div><h1>Gestion des rôles</h1><p>Gérez la hiérarchie et les permissions des rôles.</p></div>
-                <button type="button" class="r-x" id="r-close" aria-label="Fermer">✕</button>
+                <div><h1 data-i18n="ui_roles">Gestion des rôles</h1><p data-i18n="ui_roles_head_desc">Gérez la hiérarchie et les permissions des rôles.</p></div>
+                <button type="button" class="r-x" id="r-close" aria-label="Fermer" data-i18n-aria="ui_close">✕</button>
             </header>
             <div class="r-body">
                 <aside class="r-side">
-                    <div class="r-side-head"><b>Hiérarchie</b><button type="button" class="r-btn" id="r-new">＋ Créer un rôle</button></div>
+                    <div class="r-side-head"><b data-i18n="ui_hierarchy">Hiérarchie</b><button type="button" class="r-btn" id="r-new" data-i18n="ui_role_create_btn">＋ Créer un rôle</button></div>
                     <div class="r-list" id="r-list"></div>
                 </aside>
                 <section class="r-main" id="r-main"></section>
@@ -76,7 +77,7 @@
         <div class="r-card">
             <header class="r-head">
                 <div><h1 id="p-title"></h1><p id="p-sub"></p></div>
-                <button type="button" class="r-x" id="p-close" aria-label="Fermer">✕</button>
+                <button type="button" class="r-x" id="p-close" aria-label="Fermer" data-i18n-aria="ui_close">✕</button>
             </header>
             <div class="r-body" id="p-body">
                 <aside class="r-side" id="p-side"></aside>
@@ -85,6 +86,7 @@
         </div>
     </div>
 
+    <script src="i18n.js"></script>
     <script src="app.js"></script>
     <script src="roles.js"></script>
     <script src="panels.js"></script>

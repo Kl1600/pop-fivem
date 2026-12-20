@@ -22,7 +22,7 @@
     let armed = false, t = null;
     b.addEventListener('click', () => {
       if (!armed) {
-        armed = true; b.textContent = 'Cliquer encore pour confirmer'; b.classList.add('armed');
+        armed = true; b.textContent = T('ui_confirm_click'); b.classList.add('armed');
         t = setTimeout(() => { armed = false; b.textContent = label; b.classList.remove('armed'); }, 4000);
         return;
       }
@@ -97,6 +97,15 @@
     if (!p || !isOpen() || !p.onData) return;
     p.onData(action, msg, ctx());
   }
+
+  // Langue reçue après coup : titre et page refaits.
+  window.addEventListener('pop:i18n', () => {
+    const p = page();
+    if (!p || !isOpen()) return;
+    $('#p-title').textContent = p.title || '';
+    $('#p-sub').textContent = p.sub || '';
+    render();
+  });
 
   $('#p-close').addEventListener('click', close);
   // Échap ferme le panneau (et pas le menu en dessous) : même code que roles.js.

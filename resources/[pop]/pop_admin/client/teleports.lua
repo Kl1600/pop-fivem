@@ -17,7 +17,7 @@ RegisterNUICallback('tpSave', function(data, cb)
     if type(label) == 'string' and label:match('%S') then
         TriggerServerEvent('pop_admin:tp:save', label)
     else
-        AdminNotify('Donne un nom à la position', 'error')
+        AdminNotify(L('tp_name_required'), 'error')
     end
     cb({})
 end)
@@ -72,7 +72,7 @@ RegisterNetEvent('pop_admin:tp:apply', function(d)
         SetEntityCoords(ped, x + 0.0, y + 0.0, z + 0.0, false, false, false, true)
     end
     SetEntityHeading(ent, h + 0.0)
-    AdminNotify(('Téléporté : %s'):format(tostring(d.label or '')), 'success')
+    AdminNotify(L('tp_done', tostring(d.label or '')), 'success')
 
     -- Attente ponctuelle du chargement du sol (2 s maximum) pour ne pas tomber à travers la carte.
     if Admin.noclip then return end

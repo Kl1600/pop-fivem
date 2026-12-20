@@ -1,5 +1,8 @@
 Config = {}
 
+-- Language / langue : 'fr', 'en', 'es', 'de', 'ar' (texts in locales/, textes dans locales/).
+Config.Locale = 'fr'
+
 -- =====================================================================
 --  ACCÈS / PERMISSIONS
 -- =====================================================================
@@ -84,7 +87,8 @@ Config.FullAccessAce = 'pop_admin.full'
 -- Les groupes ESX existants reçoivent ce rôle tant qu'aucun rôle n'a été attribué dans le menu.
 Config.GroupRoles = { owner = 'founder', superadmin = 'director', admin = 'admin', mod = 'moderator' }
 
--- Permissions disponibles (clé, libellé affiché).
+-- Permissions disponibles (clé, libellé). Le libellé affiché vient de locales/ (clé perm_<permission>, points remplacés par _) ;
+-- celui-ci ne sert qu'en secours si la clé manque.
 Config.Permissions = {
     { 'menu',             'Accès au menu staff' },
     { 'self',             'Actions sur soi (godmode, invisible, soins)' },

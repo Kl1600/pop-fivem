@@ -148,11 +148,11 @@ RegisterCommand(COMMAND, function(src, args)
     if src <= 0 or not ready then return end
     local text = FW.Clean(table.concat(type(args) == 'table' and args or {}, ' '), MAX_LEN)
     if text == '' then
-        notify(src, ('Utilisation : /%s <ton message>'):format(COMMAND), 'error')
+        notify(src, L('report_usage', COMMAND), 'error')
         return
     end
     if FW.Len(text) < MIN_LEN then
-        notify(src, ('Message trop court (%s caractères minimum)'):format(MIN_LEN), 'error')
+        notify(src, L('report_too_short', MIN_LEN), 'error')
         return
     end
     local lic = FW.License(src)
@@ -160,7 +160,7 @@ RegisterCommand(COMMAND, function(src, args)
 
     local nowMs = GetGameTimer()
     if lastMsg[lic] and nowMs - lastMsg[lic] < MSG_GAP then
-        notify(src, 'Doucement, attends quelques secondes', 'error')
+        notify(src, L('report_slow'), 'error')
         return
     end
 
@@ -171,7 +171,7 @@ RegisterCommand(COMMAND, function(src, args)
     if r then
         -- Report déjà ouvert : on ajoute le message.
         if #r.messages >= MAX_MSG then
-            notify(src, ('Ton report #%s a atteint la limite de messages'):format(r.id), 'error')
+            notify(src, L('report_full', r.id), 'error')
             return
         end
         lastMsg[lic] = nowMs
@@ -187,7 +187,7 @@ RegisterCommand(COMMAND, function(src, args)
 
     -- Nouveau report.
     if lastCreate[lic] and now - lastCreate[lic] < COOLDOWN then
-        notify(src, ('Patiente %s s avant un nouveau report'):format(COOLDOWN - (now - lastCreate[lic])), 'error')
+        notify(src, L('report_cooldown', COOLDOWN - (now - lastCreate[lic])), 'error')
         return
     end
     lastMsg[lic] = nowMs        -- posés avant l'INSERT : bloque un double /report pendant l'attente
@@ -210,10 +210,10 @@ RegisterCommand(COMMAND, function(src, args)
     toPlayer(r, 'sent')
     broadcast(r)
     alert('new', r)
-    Discord.Log('reports', 'Nouveau report', {
-        { name = 'Joueur', value = Discord.Who(src) },
-        { name = 'Messages', value = text },
-        { name = 'Référence', value = '#' .. newId, inline = true },
+    Discord.Log('reports', L('dlog_report_new'), {
+        { name = L('dlog_f_player'), value = Discord.Who(src) },
+        { name = L('dlog_f_messages'), value = text },
+        { name = L('dlog_f_ref'), value = '#' .. newId, inline = true },
     })
 end, false)
 
@@ -265,7 +265,7 @@ RegisterNetEvent('pop_admin:reports:get', function(id)
     if not Staff.Throttle(src, 'reportGet', 300) then return end
     local row = MySQL.single.await("SELECT * FROM pop_admin_reports WHERE id = ? AND status = 'closed'", { id })
     if not row then
-        notify(src, 'Report introuvable ou déjà clôturé', 'error')
+        notify(src, L('report_not_found'), 'error')
         return
     end
     local ok, msgs = pcall(json.decode, row.messages or '[]')
@@ -281,7 +281,7 @@ end)
 -- Report ouvert ou notification d'erreur.
 local function openReport(src, id)
     local r = reports[tonumber(id) or -1]
-    if not r then notify(src, 'Report introuvable ou déjà clôturé', 'error') end
+    if not r then notify(src, L('report_not_found'), 'error') end
     return r
 end
 
@@ -303,7 +303,7 @@ RegisterNetEvent('pop_admin:reports:claim', function(id)
     if r.status == 'claimed' and r.claimedLicense == FW.License(src) then return end
     claim(src, r)
     broadcast(r)
-    notify(src, ('Report #%s pris en charge'):format(r.id), 'success')
+    notify(src, L('report_claim_done', r.id), 'success')
     TriggerClientEvent('pop_admin:reports:detail', src, detail(r, FW.License(src)))
 end)
 
@@ -318,7 +318,7 @@ RegisterNetEvent('pop_admin:reports:reply', function(id, text)
     if text == '' then return end
     if #r.messages >= MAX_MSG then
         -- NOTE: pas de clé dédiée côté staff, on réutilise report_full.
-        notify(src, ('Ton report #%s a atteint la limite de messages'):format(r.id), 'error')
+        notify(src, L('report_full', r.id), 'error')
         return
     end
     -- Report libre : pris en charge automatiquement par l'auteur de la réponse.
@@ -351,16 +351,16 @@ RegisterNetEvent('pop_admin:reports:close', function(id)
 
     toPlayer(r, 'closed')
     broadcast(r)
-    notify(src, ('Report #%s clôturé'):format(r.id), 'success')
+    notify(src, L('report_close_done', r.id), 'success')
     TriggerClientEvent('pop_admin:reports:detail', src, detail(r, FW.License(src)))
 
     -- Conversation dans la description (tronquée par Discord.Log).
     local lines = {}
     for _, m in ipairs(r.messages) do lines[#lines + 1] = ('**%s** : %s'):format(m.name or '?', m.text or '') end
-    Discord.Log('reports', 'Report clôturé', {
-        { name = 'Joueur', value = ('%s\n%s'):format(r.name or '?', r.license or '?') },
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Référence', value = '#' .. r.id, inline = true },
+    Discord.Log('reports', L('dlog_report_closed'), {
+        { name = L('dlog_f_player'), value = ('%s\n%s'):format(r.name or '?', r.license or '?') },
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_ref'), value = '#' .. r.id, inline = true },
     }, table.concat(lines, '\n'))
 end)
 

@@ -50,7 +50,7 @@ end
 RegisterNetEvent('pop_admin:warned', function(reason)
     -- Les codes de couleur GTA (~r~...) sont retirés du motif affiché.
     reason = tostring(reason or ''):gsub('~', '')
-    AdminNotify(('Tu as reçu un avertissement : %s'):format(reason), 'error', WARN_DURATION)
+    AdminNotify(L('warned_player', reason), 'error', WARN_DURATION)
 
     warnToken = warnToken + 1
     local token = warnToken
@@ -64,7 +64,7 @@ RegisterNetEvent('pop_admin:warned', function(reason)
             Wait(0)
         end
         BeginScaleformMovieMethod(movie, 'SHOW_SHARD_MIDSIZED_MESSAGE')
-        ScaleformMovieMethodAddParamTextureNameString('AVERTISSEMENT')
+        ScaleformMovieMethodAddParamTextureNameString(L('warned_title'))
         ScaleformMovieMethodAddParamTextureNameString(reason)
         EndScaleformMovieMethod()
 

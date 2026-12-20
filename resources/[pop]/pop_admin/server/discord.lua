@@ -11,10 +11,8 @@ local KNOWN = {}
 for _, c in ipairs(CATEGORIES) do KNOWN[c] = true end
 
 -- Libellés affichés (clés discord_cat_*).
-local CAT_LABEL = {
-    sanctions = 'Sanctions', money = 'Argent', items = 'Items',
-    roles = 'Rôles', reports = 'Reports', connections = 'Connexions',
-}
+local CAT_LABEL = {}
+for _, c in ipairs(CATEGORIES) do CAT_LABEL[c] = L('discord_cat_' .. c) end
 
 -- Couleurs existantes uniquement (#e74c3c, #3ddc84, #5695C8, blanc).
 local COLORS = {
@@ -187,14 +185,14 @@ end
 -- « Nom (ID 3)\nlicense:... » ; console : « Console ».
 function Discord.Who(src)
     src = tonumber(src)
-    if not src or src <= 0 then return 'Console' end
+    if not src or src <= 0 then return L('console') end
     return ('%s (ID %d)\n%s'):format(FW.PlayerName(src), src, FW.License(src) or '?')
 end
 
 -- Identifiants affichables : ID, license et mention Discord (jamais d'IP).
 function Discord.Ids(src)
     src = tonumber(src)
-    if not src or src <= 0 then return 'Console' end
+    if not src or src <= 0 then return L('console') end
     local out = ('ID %d\n%s'):format(src, FW.License(src) or '?')
     local did = FW.DiscordId(src)
     if did then out = out .. '\n<@' .. did .. '>' end
@@ -220,16 +218,16 @@ RegisterNetEvent('pop_admin:discord:test', function(category)
     if not Need(src, 'logs.discord') then return end
     if type(category) ~= 'string' or not KNOWN[category] then return end
     if not Staff.Throttle(src, 'discordTest', 10000) then
-        TriggerClientEvent('pop_admin:notify', src, 'Doucement, attends quelques secondes', 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('report_slow'), 'error')
         return
     end
-    local ok = Discord.Log(category, 'Test des logs', {
-        { name = 'Staff', value = Discord.Who(src) },
+    local ok = Discord.Log(category, L('dlog_test'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
     })
     if ok then
-        TriggerClientEvent('pop_admin:notify', src, ('Message de test envoyé (%s)'):format(CAT_LABEL[category]), 'success')
+        TriggerClientEvent('pop_admin:notify', src, L('discord_test_sent', CAT_LABEL[category]), 'success')
     else
-        TriggerClientEvent('pop_admin:notify', src, ('Aucun webhook pour %s'):format(CAT_LABEL[category]), 'error')
+        TriggerClientEvent('pop_admin:notify', src, L('discord_not_configured', CAT_LABEL[category]), 'error')
     end
 end)
 

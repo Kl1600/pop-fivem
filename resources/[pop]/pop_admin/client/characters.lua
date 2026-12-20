@@ -11,12 +11,12 @@ end
 -- Sauvegarde le perso actuel : on lit le skin courant et on l'envoie au serveur.
 RegisterNUICallback('charSave', function(data, cb)
     if not hasSkinchanger() then
-        AdminNotify('Ressource skinchanger absente', 'error')
+        AdminNotify(L('res_missing', 'skinchanger'), 'error')
         cb({ ok = false }); return
     end
     local skin = exports['skinchanger']:GetSkin()
     if type(skin) ~= 'table' or skin.sex == nil then
-        AdminNotify("Impossible de lire l'apparence actuelle", 'error')
+        AdminNotify(L('skin_read_failed'), 'error')
         cb({ ok = false }); return
     end
     TriggerServerEvent('pop_admin:chars:save', {
@@ -53,5 +53,5 @@ RegisterNetEvent('pop_admin:chars:apply', function(skin, label)
     TriggerEvent('skinchanger:loadSkin', skin)
     Wait(300)
     TriggerServerEvent('esx_skin:save', skin)
-    AdminNotify(('Personnage incarné : %s'):format(tostring(label or '')), 'success')
+    AdminNotify(L('char_applied', tostring(label or '')), 'success')
 end)

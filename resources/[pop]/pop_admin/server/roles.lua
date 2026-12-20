@@ -184,7 +184,12 @@ local function snapshot(src)
         out[#out + 1] = { id = r.id, label = r.label, level = r.level, perms = perms, count = n, members = c[r.id] or 0, editable = r.level < my }
     end
     local labels = {}
-    for i, p in ipairs(Config.Permissions) do labels[i] = { key = p[1], label = p[2] } end
+    -- Libellé traduit (clé perm_<permission>, points remplacés par _), sinon celui de Config.Permissions.
+    for i, p in ipairs(Config.Permissions) do
+        local lk = 'perm_' .. p[1]:gsub('%.', '_')
+        local tr = L(lk)
+        labels[i] = { key = p[1], label = tr ~= lk and tr or p[2] }
+    end
     return { roles = out, permissions = labels, myLevel = my, mine = Roles.PermList(src),
         canManage = Roles.Has(src, 'roles.manage'), canAssign = Roles.Has(src, 'roles.assign') }
 end
@@ -216,7 +221,7 @@ RegisterNetEvent('pop_admin:roles:save', function(data)
     local label = clean(data.label, 40)
     local level = math.floor(tonumber(data.level) or 0)
     if label == '' or level < 0 or level >= my then
-        return TriggerClientEvent('pop_admin:notify', src, 'Niveau trop élevé ou nom vide', 'error')
+        return TriggerClientEvent('pop_admin:notify', src, L('role_invalid'), 'error')
     end
     local set = {}
     if type(data.perms) == 'table' then
@@ -225,17 +230,17 @@ RegisterNetEvent('pop_admin:roles:save', function(data)
     local rid = tonumber(data.id)
     if rid then
         local r = byId[rid]
-        if not r or r.level >= my then return TriggerClientEvent('pop_admin:notify', src, 'Ce rôle est au-dessus de votre niveau', 'error') end
+        if not r or r.level >= my then return TriggerClientEvent('pop_admin:notify', src, L('role_above_level'), 'error') end
         -- Les permissions que l'on n'a pas soi-même restent comme elles étaient.
         for k in pairs(r.perms) do if not Roles.Has(src, k) then set[k] = true end end
         MySQL.update.await('UPDATE pop_admin_roles SET label = ?, level = ?, perms = ? WHERE id = ?', { label, level, encodePerms(set), rid })
     else
         MySQL.insert.await('INSERT INTO pop_admin_roles (label, level, perms) VALUES (?, ?, ?)', { label, level, encodePerms(set) })
     end
-    Discord.Log('roles', 'Rôle enregistré', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Rôle', value = label, inline = true },
-        { name = 'Niveau', value = tostring(level), inline = true },
+    Discord.Log('roles', L('dlog_role_save'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_role'), value = label, inline = true },
+        { name = L('dlog_f_level'), value = tostring(level), inline = true },
     })
     reload()
     send(src)
@@ -249,10 +254,10 @@ RegisterNetEvent('pop_admin:roles:delete', function(rid)
     if not r or r.level >= Roles.Level(src) then return end
     MySQL.update.await('DELETE FROM pop_admin_members WHERE role_id = ?', { r.id })
     MySQL.update.await('DELETE FROM pop_admin_roles WHERE id = ?', { r.id })
-    Discord.Log('roles', 'Rôle supprimé', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Rôle', value = r.label, inline = true },
-        { name = 'Niveau', value = tostring(r.level), inline = true },
+    Discord.Log('roles', L('dlog_role_delete'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_role'), value = r.label, inline = true },
+        { name = L('dlog_f_level'), value = tostring(r.level), inline = true },
     })
     reload()
     send(src)
@@ -282,7 +287,7 @@ RegisterNetEvent('pop_admin:roles:assign', function(target, rid, ident)
         local x = ESX.GetPlayerFromId(t)
         if not x then return end
         idf, name = x.identifier, x.getName()
-        if t ~= src and Roles.Level(t) >= my then return TriggerClientEvent('pop_admin:notify', src, 'Ce joueur est au-dessus de votre niveau', 'error') end
+        if t ~= src and Roles.Level(t) >= my then return TriggerClientEvent('pop_admin:notify', src, L('role_target_above'), 'error') end
     elseif type(ident) == 'string' and members[ident] then
         idf = ident
         local cur = byId[members[ident]]
@@ -294,20 +299,20 @@ RegisterNetEvent('pop_admin:roles:assign', function(target, rid, ident)
         MySQL.update.await('DELETE FROM pop_admin_members WHERE identifier = ?', { idf })
     else
         local r = byId[rid]
-        if not r or r.level >= my then return TriggerClientEvent('pop_admin:notify', src, 'Rôle au-dessus de votre niveau', 'error') end
+        if not r or r.level >= my then return TriggerClientEvent('pop_admin:notify', src, L('role_assign_above'), 'error') end
         MySQL.insert.await('INSERT INTO pop_admin_members (identifier, role_id, name) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE role_id = VALUES(role_id), name = COALESCE(VALUES(name), name)', { idf, rid, name })
     end
     local role = byId[rid]
-    Discord.Log('roles', 'Rôle attribué', {
-        { name = 'Staff', value = Discord.Who(src) },
-        { name = 'Joueur', value = t and Discord.Who(t) or idf },
-        { name = 'Rôle', value = role and role.label or '-', inline = true },
-        { name = 'Niveau', value = role and tostring(role.level) or '0', inline = true },
+    Discord.Log('roles', L('dlog_role_assign'), {
+        { name = L('dlog_f_staff'), value = Discord.Who(src) },
+        { name = L('dlog_f_player'), value = t and Discord.Who(t) or idf },
+        { name = L('dlog_f_role'), value = role and role.label or '-', inline = true },
+        { name = L('dlog_f_level'), value = role and tostring(role.level) or '0', inline = true },
     })
     reload()
     send(src)
     sendAll()
-    TriggerClientEvent('pop_admin:notify', src, 'Rôle mis à jour', 'success')
+    TriggerClientEvent('pop_admin:notify', src, L('role_updated'), 'success')
 end)
 
 exports('HasPermission', function(src, perm) return Roles.Has(tonumber(src), perm) end)

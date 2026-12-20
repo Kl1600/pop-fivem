@@ -35,7 +35,7 @@ function AdminToggleNoclip()
         else
             Admin.wasInvisible = true
         end
-        AdminNotify('Noclip activé', 'success')
+        AdminNotify(L('noclip_on'), 'success')
         CreateThread(function()
             local speed = 1.0
             while Admin.noclip do
@@ -86,7 +86,7 @@ function AdminToggleNoclip()
         if Admin.wasInvisible == false and Admin.invisible == true then
             Admin.invisible = false
         end
-        AdminNotify('Noclip désactivé', 'success')
+        AdminNotify(L('noclip_off'), 'success')
     end
 end
 
@@ -97,7 +97,7 @@ function AdminStartSpectate(serverId)
     if not serverId then return end
     local target = GetPlayerFromServerId(serverId)
     if target == -1 then
-        AdminNotify('Joueur hors de portée', 'error'); return
+        AdminNotify(L('player_out_of_range'), 'error'); return
     end
     AdminClose()
     Admin.spec.spectating = serverId
@@ -108,7 +108,7 @@ function AdminStartSpectate(serverId)
     RequestCollisionAtCoord(tc.x, tc.y, tc.z)
     NetworkSetInSpectatorMode(true, targetPed)
     SetEntityVisible(myPed, false, false)
-    AdminNotify('Spectate : ' .. (nameById[serverId] or GetPlayerName(target)), 'success')
+    AdminNotify(L('spectate_start', nameById[serverId] or GetPlayerName(target)), 'success')
 
     local lastSpectatedPed = targetPed
     CreateThread(function()
@@ -124,7 +124,7 @@ function AdminStartSpectate(serverId)
             SetTextFont(4); SetTextScale(0.0, 0.45); SetTextColour(255, 255, 255, 220)
             SetTextOutline(); SetTextCentre(true)
             BeginTextCommandDisplayText('STRING')
-            AddTextComponentSubstringPlayerName('~y~SPECTATE~s~ ' .. (nameById[serverId] or '') .. '  -  ~r~RETOUR ARRIÈRE~s~ pour quitter')
+            AddTextComponentSubstringPlayerName(L('spectate_help', nameById[serverId] or ''))
             EndTextCommandDisplayText(0.5, 0.92)
             if IsControlJustPressed(0, 177) then -- Backspace
                 AdminStopSpectate()
@@ -140,7 +140,7 @@ function AdminStopSpectate()
     Admin.spec.spectating = nil
     NetworkSetInSpectatorMode(false, PlayerPedId())
     SetEntityVisible(PlayerPedId(), true, false)
-    AdminNotify('Spectate terminé', 'success')
+    AdminNotify(L('spectate_end'), 'success')
 end
 
 -- =====================================================================
@@ -154,7 +154,7 @@ function AdminToggleSpec()
     send_spec_state(true)
     AdminRefreshFocus()
     TriggerServerEvent('pop_admin:requestPlayers')
-    AdminNotify('Mode spec — visez un joueur, ' .. (Config.SpecKey or 'F') .. ' pour les options', 'info')
+    AdminNotify(L('spec_mode_hint', Config.SpecKey or 'F'), 'info')
     CreateThread(specLoop)
 end
 
@@ -208,7 +208,7 @@ function specLoop()
                 lastSpecSent = best.sid .. ':' .. d
                 AdminSend('specTarget', {
                     sid = best.sid,
-                    name = nameById[best.sid] or ('Joueur ' .. best.sid),
+                    name = nameById[best.sid] or L('player_n', best.sid),
                     dist = d,
                 })
             end
@@ -231,13 +231,13 @@ RegisterCommand('pop_admin_speckey', function()
         Admin.spec.active = false  -- fige la visée pendant le choix
         AdminSend('specOpen', {
             sid = t.sid,
-            name = nameById[t.sid] or ('Joueur ' .. t.sid),
+            name = nameById[t.sid] or L('player_n', t.sid),
         })
         Admin.open = true
         AdminRefreshFocus()
     end
 end, false)
-RegisterKeyMapping('pop_admin_speckey', 'Admin : options sur la cible (mode spec)', 'keyboard', Config.SpecKey or 'F')
+RegisterKeyMapping('pop_admin_speckey', L('key_spec'), 'keyboard', Config.SpecKey or 'F')
 
 -- Reprise / fermeture du panneau d'options spec depuis la NUI.
 RegisterNUICallback('specResume', function(_, cb)
@@ -280,7 +280,7 @@ end
 function AdminToggleNames()
     Admin.shownames = not Admin.shownames
     if Admin.shownames then
-        AdminNotify('Affichage des noms activé', 'success')
+        AdminNotify(L('names_on'), 'success')
         TriggerServerEvent('pop_admin:requestPlayers')
         -- Thread pour le dessin des tags
         CreateThread(function()
@@ -294,7 +294,7 @@ function AdminToggleNames()
                         local dist = #(coords - myCoords)
                         if dist < 120.0 then
                             local serverId = GetPlayerServerId(player)
-                            local name = nameById[serverId] or GetPlayerName(player) or ("Joueur " .. serverId)
+                            local name = nameById[serverId] or GetPlayerName(player) or L('player_n', serverId)
                             local text = ("[%d] %s"):format(serverId, name)
                             DrawText3D(vector3(coords.x, coords.y, coords.z + 1.1), text, 255, 255, 255)
                         end
@@ -316,6 +316,6 @@ function AdminToggleNames()
             end
         end)
     else
-        AdminNotify('Affichage des noms désactivé', 'success')
+        AdminNotify(L('names_off'), 'success')
     end
 end

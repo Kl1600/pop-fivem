@@ -30,7 +30,7 @@ RegisterNetEvent('pop_admin:duty:state', function(state)
     AdminSend('duty', { state = state })
     if dutyAsked then
         dutyAsked = false
-        AdminNotify(state and 'En service : tu reçois les reports' or 'Hors service', 'success')
+        AdminNotify(state and L('duty_on') or L('duty_off'), 'success')
     end
 end)
 

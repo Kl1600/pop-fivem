@@ -11,7 +11,7 @@
     const box = c.el('div', 'p-side-top');
     if (S.tpCanManage) {
       const name = c.el('input', 'r-in');
-      name.placeholder = 'Nom de la position'; name.maxLength = 40; name.value = label; name.dataset.keep = 'tp_label';
+      name.placeholder = T('ui_tp_name'); name.maxLength = 40; name.value = label; name.dataset.keep = 'tp_label';
       const save = () => {
         const v = name.value.trim();
         if (!v) return;
@@ -21,12 +21,12 @@
       name.addEventListener('input', () => { label = name.value; });
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
       box.appendChild(name);
-      box.appendChild(c.button('Enregistrer ma position', 'acc', save));
+      box.appendChild(c.button(T('ui_tp_save'), 'acc', save));
       const old = window.AdminPersonas ? window.AdminPersonas.count() : 0;
-      if (old) box.appendChild(c.button(`Importer mes positions locales (${old})`, null, () => { window.AdminPersonas.importAll(); c.rerender(); }));
+      if (old) box.appendChild(c.button(T('ui_tp_import', old), null, () => { window.AdminPersonas.importAll(); c.rerender(); }));
     }
     const search = c.el('input', 'r-in');
-    search.placeholder = 'Rechercher'; search.value = query; search.dataset.keep = 'tp_q';
+    search.placeholder = T('ui_search'); search.value = query; search.dataset.keep = 'tp_q';
     search.addEventListener('input', () => { query = search.value; c.rerender(); });
     box.appendChild(search);
     side.appendChild(box);
@@ -38,17 +38,17 @@
     const all = S.teleports || [];
     const l = q ? all.filter(t => String(t.label).toLowerCase().includes(q) || String(t.by || '').toLowerCase().includes(q)) : all;
 
-    main.appendChild(c.el('h3', 'p-h3', `${all.length} position(s)`));
-    if (!l.length) { if (q) main.appendChild(c.el('p', 'r-empty', 'Aucun résultat')); return; }
+    main.appendChild(c.el('h3', 'p-h3', T('ui_tp_count', all.length)));
+    if (!l.length) { if (q) main.appendChild(c.el('p', 'r-empty', T('ui_no_result'))); return; }
     const grid = c.el('div', 'p-tps');
     l.forEach(t => {
       const card = c.el('div', 'p-tp');
       card.appendChild(c.el('b', null, t.label));
-      card.appendChild(c.el('small', null, `Par ${t.by || '?'} · ${f.date(t.at)}`));
+      card.appendChild(c.el('small', null, T('ui_tp_by', t.by || '?', f.date(t.at))));
       card.appendChild(c.el('small', 'p-mono', `${round(t.x)}, ${round(t.y)}, ${round(t.z)}`));
       const acts = c.el('div', 'p-acts');
-      acts.appendChild(c.button('Se téléporter', 'acc', () => { c.post('tpGo', { id: t.id }).then(() => c.post('close')); }));
-      if (S.tpCanManage) acts.appendChild(c.twoClick('Supprimer', 'danger', () => c.post('tpDelete', { id: t.id })));
+      acts.appendChild(c.button(T('ui_tp_go'), 'acc', () => { c.post('tpGo', { id: t.id }).then(() => c.post('close')); }));
+      if (S.tpCanManage) acts.appendChild(c.twoClick(T('ui_delete'), 'danger', () => c.post('tpDelete', { id: t.id })));
       card.appendChild(acts);
       grid.appendChild(card);
     });
@@ -56,8 +56,8 @@
   }
 
   window.PanelUI.register('teleports', {
-    title: 'Téléportations',
-    sub: 'Positions partagées par le staff.',
+    get title() { return T('ui_teleports'); },
+    get sub() { return T('ui_teleports_desc'); },
     side: true,
 
     onOpen(c) { label = ''; query = ''; c.post('tpRequest'); },

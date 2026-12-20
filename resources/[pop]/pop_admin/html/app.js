@@ -49,21 +49,22 @@ function fmtTime(ts) {
 }
 function durLabel(m) {
     m = Number(m) || 0;
-    if (m <= 0) return 'Permanent';
-    if (m % 1440 === 0) return `${m / 1440} j`;
-    if (m % 60 === 0) return `${m / 60} h`;
-    return `${m} min`;
+    if (m <= 0) return T('dur_perm');
+    if (m % 1440 === 0) return T('dur_days', m / 1440);
+    if (m % 60 === 0) return T('dur_hours', m / 60);
+    return T('dur_minutes', m);
 }
-const TYPE_LABEL = { warn: 'Avertissement', kick: 'Expulsion', ban: 'Ban' };
-function sanctionLabel(s) { return s.type === 'ban' ? `Ban · ${durLabel(s.minutes)}` : (TYPE_LABEL[s.type] || s.type); }
+// Getters : le texte suit la langue reçue après le chargement de la page.
+const TYPE_LABEL = { get warn() { return T('ui_type_warn'); }, get kick() { return T('ui_type_kick'); }, get ban() { return T('ui_type_ban'); } };
+function sanctionLabel(s) { return s.type === 'ban' ? `${TYPE_LABEL.ban} · ${durLabel(s.minutes)}` : (TYPE_LABEL[s.type] || s.type); }
 function sanctionStatus(s) {
     if (s.type !== 'ban') return '';
-    if (s.revoked) return `levé par ${s.revokedBy || '?'} le ${fmtDate(s.revokedAt)}`;
-    return s.active ? 'en cours' : 'expiré';
+    if (s.revoked) return T('ui_status_revoked', s.revokedBy || '?', fmtDate(s.revokedAt));
+    return s.active ? T('ui_status_active') : T('ui_status_expired');
 }
-const countsText = (c) => `${c.warns || 0} avert. · ${c.kicks || 0} expuls. · ${c.bans || 0} ban`;
-const DISCORD_LABEL = { sanctions: 'Sanctions', money: 'Argent', items: 'Items', roles: 'Rôles', reports: 'Reports', connections: 'Connexions' };
-const LOADING = { type: 'button', label: 'Chargement…', disabled: true };
+const countsText = (c) => T('ui_counts', c.warns || 0, c.kicks || 0, c.bans || 0);
+const discordLabel = (key) => T(`discord_cat_${key}`);
+const loading = () => ({ type: 'button', label: T('ui_loading'), disabled: true });
 
 /* ============== ANCIENNES POSITIONS LOCALES (import unique vers les téléportations partagées) ============== */
 function loadPersonas() { try { const a = JSON.parse(localStorage.getItem('tab_admin_personas') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -118,9 +119,9 @@ function listValue(key, options, def = 0) {
 const optLabel = (o) => (Array.isArray(o) ? o[0] : String(o));
 
 const QTY = [1, 5, 10, 25, 50, 100];
-const ACCOUNTS = [['Cash', 'money'], ['Banque', 'bank'], ['Argent sale', 'black_money']];
+const accounts = () => [[T('ui_acc_cash'), 'money'], [T('ui_acc_bank'), 'bank'], [T('ui_acc_black'), 'black_money']];
 const GROUPS = ['user', 'mod', 'admin', 'superadmin'];
-const STYLES = [['Liste', 'list'], ['Grand', 'big']];
+const styles = () => [[T('ui_style_list'), 'list'], [T('ui_style_big'), 'big']];
 let DURATIONS = [];
 function buildDurations() { DURATIONS = (S.cfg.banDurations || []).map(m => [durLabel(m), Number(m) || 0]); }
 buildDurations();
@@ -139,97 +140,97 @@ const findJob = (name) => S.jobs.find(j => j.name === name);
 /* ============== DÉFINITION DES MENUS ============== */
 const MENUS = {
     root: () => ({
-        title: 'Administration', sub: 'Menu principal',
+        title: T('ui_admin'), sub: T('ui_main_menu'),
         items: [
             can('dashboard') && (S.style === 'big'
-                ? btn('Tableau de bord', () => openPanel('dash'), { icon: 'dash', right: '›', desc: 'Joueurs, staff, reports et état du serveur.' })
-                : sub('Tableau de bord', 'dash', null, { icon: 'dash', right: S.dash ? `${S.dash.staffOnDuty} en service` : '', desc: 'Joueurs, staff, reports et état du serveur.', onEnter: () => post('dashRequest') })),
-            can('self') && sub('Personnel', 'self', null, { icon: 'self', right: (S.self && S.self.godmode) ? 'Godmode actif' : '', desc: 'Noclip, godmode, invisible, soins, téléportation.' }),
-            can('players.view') && sub('Joueurs', 'players', null, { icon: 'players', right: String(S.players.length), desc: 'Joueurs connectés et actions.', onEnter: () => post('requestPlayers') }),
+                ? btn(T('ui_dashboard'), () => openPanel('dash'), { icon: 'dash', right: '›', desc: T('ui_dashboard_desc') })
+                : sub(T('ui_dashboard'), 'dash', null, { icon: 'dash', right: S.dash ? T('ui_n_on_duty', S.dash.staffOnDuty) : '', desc: T('ui_dashboard_desc'), onEnter: () => post('dashRequest') })),
+            can('self') && sub(T('ui_self'), 'self', null, { icon: 'self', right: (S.self && S.self.godmode) ? T('ui_godmode_active') : '', desc: T('ui_self_desc') }),
+            can('players.view') && sub(T('ui_players'), 'players', null, { icon: 'players', right: String(S.players.length), desc: T('ui_players_desc'), onEnter: () => post('requestPlayers') }),
             can('reports.view') && (S.style === 'big'
-                ? btn('Reports', () => openPanel('reports'), { icon: 'reports', right: S.reportOpenCount > 0 ? `${S.reportOpenCount}  ›` : '›', desc: "Demandes d'aide des joueurs." })
-                : sub('Reports', 'reports', null, { icon: 'reports', right: S.reportOpenCount > 0 ? String(S.reportOpenCount) : '', desc: "Demandes d'aide des joueurs.", onEnter: () => post('reportsRequest', { scope: 'open' }) })),
+                ? btn(T('ui_reports'), () => openPanel('reports'), { icon: 'reports', right: S.reportOpenCount > 0 ? `${S.reportOpenCount}  ›` : '›', desc: T('ui_reports_desc') })
+                : sub(T('ui_reports'), 'reports', null, { icon: 'reports', right: S.reportOpenCount > 0 ? String(S.reportOpenCount) : '', desc: T('ui_reports_desc'), onEnter: () => post('reportsRequest', { scope: 'open' }) })),
             can('sanctions.view') && (S.style === 'big'
-                ? btn('Sanctions', () => openPanel('sanctions'), { icon: 'sanctions', right: '›', desc: 'Historique des avertissements, expulsions et bans.' })
-                : sub('Sanctions', 'sanctions', null, { icon: 'sanctions', desc: 'Historique des avertissements, expulsions et bans.', onEnter: () => { vals.sc_q = ''; S.sanctionsQuery = ''; post('sanctionsSearch', { query: '' }); } })),
+                ? btn(T('ui_sanctions'), () => openPanel('sanctions'), { icon: 'sanctions', right: '›', desc: T('ui_sanctions_desc') })
+                : sub(T('ui_sanctions'), 'sanctions', null, { icon: 'sanctions', desc: T('ui_sanctions_desc'), onEnter: () => { vals.sc_q = ''; S.sanctionsQuery = ''; post('sanctionsSearch', { query: '' }); } })),
             can('teleports.use') && (S.style === 'big'
-                ? btn('Téléportations', () => openPanel('teleports'), { icon: 'teleports', right: '›', desc: 'Positions partagées par le staff.' })
-                : sub('Téléportations', 'teleports', null, { icon: 'teleports', desc: 'Positions partagées par le staff.', onEnter: () => post('tpRequest') })),
-            can('vehicles') && sub('Véhicules', 'vehicles', null, { icon: 'vehicles', desc: 'Apparition, réparation, véhicules persistants.' }),
-            can('players.items') && sub('Items', 'items', null, { icon: 'items', desc: 'Donner un item à soi ou à un joueur.', onEnter: () => post('requestItems') }),
-            can('jobs.manage') && sub('Jobs', 'jobs', null, { icon: 'jobs', desc: 'Jobs, grades et argent des sociétés.', onEnter: () => post('requestJobs') }),
-            can('world') && sub('Monde', 'world', null, { icon: 'world', right: S.tw ? `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}` : '', desc: 'Heure, météo et blackout.' }),
-            can('chars') && sub('Personnages', 'chars', null, { icon: 'chars', desc: 'Apparences staff, positions et modèles.', onEnter: () => post('charRequest') }),
+                ? btn(T('ui_teleports'), () => openPanel('teleports'), { icon: 'teleports', right: '›', desc: T('ui_teleports_desc') })
+                : sub(T('ui_teleports'), 'teleports', null, { icon: 'teleports', desc: T('ui_teleports_desc'), onEnter: () => post('tpRequest') })),
+            can('vehicles') && sub(T('ui_vehicles'), 'vehicles', null, { icon: 'vehicles', desc: T('ui_vehicles_desc') }),
+            can('players.items') && sub(T('ui_items'), 'items', null, { icon: 'items', desc: T('ui_items_desc'), onEnter: () => post('requestItems') }),
+            can('jobs.manage') && sub(T('ui_jobs'), 'jobs', null, { icon: 'jobs', desc: T('ui_jobs_desc'), onEnter: () => post('requestJobs') }),
+            can('world') && sub(T('ui_world'), 'world', null, { icon: 'world', right: S.tw ? `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}` : '', desc: T('ui_world_desc') }),
+            can('chars') && sub(T('ui_chars'), 'chars', null, { icon: 'chars', desc: T('ui_chars_desc'), onEnter: () => post('charRequest') }),
             can('roles.view') && (S.style === 'big'
-                ? btn('Gestion des rôles', () => openRoles(), { icon: 'roles', right: '›', desc: 'Hiérarchie du staff, permissions de chaque rôle et membres.' })
-                : sub('Gestion des rôles', 'roles', null, { icon: 'roles', desc: 'Hiérarchie du staff, permissions de chaque rôle et membres.', onEnter: () => post('rolesData') })),
-            sub('Outils', 'tools', null, { icon: 'tools', desc: 'Affichage du menu, éditeurs et logs de déconnexion.' }),
+                ? btn(T('ui_roles'), () => openRoles(), { icon: 'roles', right: '›', desc: T('ui_roles_desc') })
+                : sub(T('ui_roles'), 'roles', null, { icon: 'roles', desc: T('ui_roles_desc'), onEnter: () => post('rolesData') })),
+            sub(T('ui_tools'), 'tools', null, { icon: 'tools', desc: T('ui_tools_desc') }),
         ].filter(Boolean),
     }),
 
     self: () => {
         const q = (id) => () => post('quickAction', { id });
         return {
-            title: 'Personnel', sub: 'Actions sur soi',
+            title: T('ui_self'), sub: T('ui_self_sub'),
             items: [
-                toggle('En service', S.duty, () => post('dutySet', { state: !S.duty }), { desc: 'En service, tu reçois les alertes de reports.' }),
-                toggle('Noclip', S.self.noclip, q('noclip'),{ desc: `Raccourci : [${S.cfg.keys.noclip || 'F7'}]. Shift rapide, Alt lent.` }),
-                toggle('Godmode', S.self.godmode, q('godmode')),
-                toggle('Invisible', S.self.invisible, q('invisible')),
-                toggle('Afficher les noms', S.self.shownames, q('shownames')),
-                btn('Mode spec', q('spec'), { desc: `Visez un joueur puis [${S.cfg.keys.spec || 'F'}] pour ses options.` }),
-                sep('Soins'),
-                btn('Se soigner', q('heal')),
-                btn('Se réanimer', q('revive')),
-                sep('Déplacement'),
-                btn('Téléport au point GPS', q('tpm')),
-                btn('Copier mes coordonnées', q('copycoords'), { desc: 'Copie un vector4 dans le presse-papiers.' }),
-                btn('Nettoyer la zone (50 m)', q('cleararea')),
+                toggle(T('ui_on_duty'), S.duty, () => post('dutySet', { state: !S.duty }), { desc: T('ui_on_duty_desc') }),
+                toggle(T('ui_noclip'), S.self.noclip, q('noclip'),{ desc: T('ui_noclip_desc', S.cfg.keys.noclip || 'F7') }),
+                toggle(T('ui_godmode'), S.self.godmode, q('godmode')),
+                toggle(T('ui_invisible'), S.self.invisible, q('invisible')),
+                toggle(T('ui_show_names'), S.self.shownames, q('shownames')),
+                btn(T('ui_spec_mode'), q('spec'), { desc: T('ui_spec_desc', S.cfg.keys.spec || 'F') }),
+                sep(T('ui_care')),
+                btn(T('ui_heal_self'), q('heal')),
+                btn(T('ui_revive_self'), q('revive')),
+                sep(T('ui_movement')),
+                btn(T('ui_tp_waypoint'), q('tpm')),
+                btn(T('ui_copy_coords'), q('copycoords'), { desc: T('ui_copy_coords_desc') }),
+                btn(T('ui_clear_area'), q('cleararea')),
             ],
         };
     },
 
     players: () => {
-        const items = [btn('Actualiser la liste', () => post('requestPlayers'))];
+        const items = [btn(T('ui_refresh_list'), () => post('requestPlayers'))];
         const sorted = [...S.players].sort((a, b) => a.id - b.id);
-        if (!sorted.length) items.push({ type: 'button', label: 'Aucun joueur', disabled: true });
+        if (!sorted.length) items.push({ type: 'button', label: T('ui_no_player'), disabled: true });
         sorted.forEach(p => items.push(sub(`[${p.id}] ${p.name}`, 'player', { id: p.id, name: p.name }, {
             right: p.jobLabel || p.job || '',
-            desc: `${p.jobLabel || p.job || ''} ${p.grade ? '· ' + p.grade : ''} · groupe ${p.group || 'user'}`,
+            desc: `${p.jobLabel || p.job || ''} ${p.grade ? '· ' + p.grade : ''} · ${T('ui_group_n', p.group || 'user')}`,
         })));
-        return { title: 'Joueurs', sub: `${S.players.length} connecté(s)`, items };
+        return { title: T('ui_players'), sub: T('ui_n_connected', S.players.length), items };
     },
 
     player: (a) => {
-        const p = findPlayer(a.id) || { id: a.id, name: a.name || `Joueur ${a.id}` };
+        const p = findPlayer(a.id) || { id: a.id, name: a.name || T('player_n', a.id) };
         const act = (action, extra = {}) => () => post('playerAction', Object.assign({ action, target: p.id }, extra));
         return {
             title: p.name, sub: `ID ${p.id}${p.jobLabel ? ' · ' + p.jobLabel : ''}`,
             items: [
-                btn('Aller à', act('goto')),
-                btn('Amener', act('bring')),
-                btn('Spectate', act('spectate'), { desc: 'Suivre le joueur. [RETOUR] pour quitter.' }),
-                btn('Geler', act('freeze')),
-                btn('Dégeler', act('unfreeze')),
-                btn('Soigner', act('heal')),
-                btn('Réanimer', act('revive')),
-                btn('Tuer', act('kill'), { confirm: true, danger: true }),
-                can('players.warn') && sub('Avertir', 'warn', { id: p.id, name: p.name }, { onEnter: () => { vals.warn_reason = ''; } }),
-                sub('Expulser', 'kick', { id: p.id, name: p.name }, { danger: true, onEnter: () => { vals.kick_reason = ''; } }),
-                sub('Bannir', 'ban', { id: p.id, name: p.name }, { danger: true }),
+                btn(T('ui_goto'), act('goto')),
+                btn(T('ui_bring'), act('bring')),
+                btn(T('ui_spectate'), act('spectate'), { desc: T('ui_spectate_desc') }),
+                btn(T('target_freeze'), act('freeze')),
+                btn(T('target_unfreeze'), act('unfreeze')),
+                btn(T('target_heal'), act('heal')),
+                btn(T('target_revive'), act('revive')),
+                btn(T('ui_kill'), act('kill'), { confirm: true, danger: true }),
+                can('players.warn') && sub(T('ui_warn'), 'warn', { id: p.id, name: p.name }, { onEnter: () => { vals.warn_reason = ''; } }),
+                sub(T('ui_kick'), 'kick', { id: p.id, name: p.name }, { danger: true, onEnter: () => { vals.kick_reason = ''; } }),
+                sub(T('ui_ban'), 'ban', { id: p.id, name: p.name }, { danger: true }),
                 can('sanctions.view') && (S.style === 'big'
-                    ? btn('Sanctions', () => openPanel('sanctions', { target: p.id }), { right: '›' })
-                    : sub('Sanctions', 'sanctionsPlayer', { target: p.id, name: p.name }, { onEnter: () => { S.sanctionsHist = null; post('sanctionsPlayer', { target: p.id }); } })),
-                sep('Gestion'),
-                sub('Argent', 'money', { id: p.id, name: p.name }),
-                sub('Job', 'pjob', { id: p.id, name: p.name }, { right: p.jobLabel || '' }),
-                list('Groupe', `grp_${p.id}`, GROUPS, {
+                    ? btn(T('ui_sanctions'), () => openPanel('sanctions', { target: p.id }), { right: '›' })
+                    : sub(T('ui_sanctions'), 'sanctionsPlayer', { target: p.id, name: p.name }, { onEnter: () => { S.sanctionsHist = null; post('sanctionsPlayer', { target: p.id }); } })),
+                sep(T('ui_manage')),
+                sub(T('ui_money'), 'money', { id: p.id, name: p.name }),
+                sub(T('ui_job'), 'pjob', { id: p.id, name: p.name }, { right: p.jobLabel || '' }),
+                list(T('ui_group'), `grp_${p.id}`, GROUPS, {
                     def: Math.max(0, GROUPS.indexOf(p.group || 'user')),
-                    desc: '←→ pour choisir, [ENTRÉE] pour appliquer.',
+                    desc: T('ui_list_hint'),
                     action: () => post('playerAction', { action: 'setgroup', target: p.id, group: listValue(`grp_${p.id}`, GROUPS, Math.max(0, GROUPS.indexOf(p.group || 'user'))) }),
                 }),
-                sub('Donner un item', 'items', { target: p.id, name: p.name }, { onEnter: () => post('requestItems') }),
-                can('roles.assign') && sub('Rôle staff', 'prole', { id: p.id, name: p.name }, { onEnter: () => post('rolesData') }),
+                sub(T('ui_give_item'), 'items', { target: p.id, name: p.name }, { onEnter: () => post('requestItems') }),
+                can('roles.assign') && sub(T('ui_staff_role'), 'prole', { id: p.id, name: p.name }, { onEnter: () => post('rolesData') }),
             ].filter(Boolean),
         };
     },
@@ -237,66 +238,66 @@ const MENUS = {
     /* ---- Gestion des rôles, version liste (mode Petit) ---- */
     roles: () => {
         const R = S.roles;
-        if (!R) return { title: 'Gestion des rôles', sub: 'Chargement…', items: [{ type: 'button', label: 'Chargement…', disabled: true }] };
+        if (!R) return { title: T('ui_roles'), sub: T('ui_loading'), items: [loading()] };
         const items = [];
-        if (R.canManage) items.push(sub('Créer un rôle', 'roleNew', null, { right: '＋', onEnter: () => { vals.rn_name = ''; vals.rn_level = String(Math.max(0, Math.min(R.myLevel - 1, 1))); } }));
-        items.push(sep('Hiérarchie'));
+        if (R.canManage) items.push(sub(T('ui_role_create'), 'roleNew', null, { right: '＋', onEnter: () => { vals.rn_name = ''; vals.rn_level = String(Math.max(0, Math.min(R.myLevel - 1, 1))); } }));
+        items.push(sep(T('ui_hierarchy')));
         R.roles.forEach(r => items.push(sub(r.label, 'role', { id: r.id }, {
-            icon: r.editable ? null : 'lock', right: `niv. ${r.level}`,
-            desc: r.editable ? `${r.count} permission(s) · ${r.members} membre(s)` : 'Rôle au-dessus de votre niveau : lecture seule.',
+            icon: r.editable ? null : 'lock', right: T('ui_lvl_short', r.level),
+            desc: r.editable ? T('ui_role_desc', r.count, r.members) : T('ui_role_readonly'),
             onEnter: () => { vals[`rl_name_${r.id}`] = r.label; vals[`rl_level_${r.id}`] = String(r.level); delete S.rdraft[r.id]; },
         })));
-        return { title: 'Gestion des rôles', sub: `Votre niveau : ${R.myLevel >= 1000 ? 'accès total' : R.myLevel}`, items };
+        return { title: T('ui_roles'), sub: T('ui_your_level', R.myLevel >= 1000 ? T('ui_full_access') : R.myLevel), items };
     },
 
     role: (a) => {
         const r = roleById(a.id);
-        if (!r) return { title: 'Rôle', sub: 'Introuvable', items: [] };
+        if (!r) return { title: T('ui_role'), sub: T('ui_not_found'), items: [] };
         const R = S.roles, edit = r.editable && R.canManage;
         const d = draftOf(r);
         const items = [
-            sub(`Permissions`, 'rolePerms', { id: r.id }, { right: `${d.size} / ${R.permissions.length}`, desc: edit ? 'Activer ou retirer des permissions.' : 'Voir les permissions de ce rôle.' }),
-            sub('Membres', 'roleMembers', { id: r.id }, { right: String(r.members), onEnter: () => post('rolesMembers', { id: r.id }) }),
+            sub(T('ui_permissions'), 'rolePerms', { id: r.id }, { right: `${d.size} / ${R.permissions.length}`, desc: edit ? T('ui_perms_edit_desc') : T('ui_perms_view_desc') }),
+            sub(T('ui_members'), 'roleMembers', { id: r.id }, { right: String(r.members), onEnter: () => post('rolesMembers', { id: r.id }) }),
         ];
         if (edit) {
-            items.push(sep('Modifier'));
-            items.push(field('Nom', `rl_name_${r.id}`, { placeholder: r.label }));
-            items.push(field('Niveau', `rl_level_${r.id}`, { numeric: true, desc: `Inférieur à votre niveau (${R.myLevel >= 1000 ? 'accès total' : R.myLevel}).` }));
-            items.push(btn('Enregistrer', () => saveRole(r), { desc: 'Enregistre le nom, le niveau et les permissions.' }));
-            items.push(btn('Supprimer le rôle', () => { post('rolesDelete', { id: r.id }); back(); }, { confirm: true, danger: true }));
+            items.push(sep(T('ui_edit')));
+            items.push(field(T('ui_name'), `rl_name_${r.id}`, { placeholder: r.label }));
+            items.push(field(T('ui_level'), `rl_level_${r.id}`, { numeric: true, desc: T('ui_level_below', R.myLevel >= 1000 ? T('ui_full_access') : R.myLevel) }));
+            items.push(btn(T('ui_save'), () => saveRole(r), { desc: T('ui_save_role_desc') }));
+            items.push(btn(T('ui_role_delete'), () => { post('rolesDelete', { id: r.id }); back(); }, { confirm: true, danger: true }));
         } else {
-            items.push({ type: 'button', label: 'Au-dessus de votre niveau : non modifiable', disabled: true });
+            items.push({ type: 'button', label: T('ui_role_locked'), disabled: true });
         }
-        return { title: r.label, sub: `Niveau ${r.level}`, items };
+        return { title: r.label, sub: T('ui_level_n', r.level), items };
     },
 
     rolePerms: (a) => {
         const r = roleById(a.id);
-        if (!r) return { title: 'Permissions', sub: '', items: [] };
+        if (!r) return { title: T('ui_permissions'), sub: '', items: [] };
         const R = S.roles, edit = r.editable && R.canManage, d = draftOf(r);
         const items = R.permissions.map(p => {
             const mine = R.mine[p.key] === true;
             return toggle(p.label, d.has(p.key), () => { if (d.has(p.key)) d.delete(p.key); else d.add(p.key); }, {
-                disabled: !edit || !mine, desc: !edit ? 'Lecture seule.' : (mine ? p.key : 'Vous n’avez pas cette permission : impossible de la donner.'),
+                disabled: !edit || !mine, desc: !edit ? T('ui_readonly') : (mine ? p.key : T('ui_perm_not_mine')),
             });
         });
-        if (edit) items.push(btn('Enregistrer', () => { saveRole(r); back(); }));
-        return { title: 'Permissions', sub: `${r.label} · ${d.size} / ${R.permissions.length}`, items };
+        if (edit) items.push(btn(T('ui_save'), () => { saveRole(r); back(); }));
+        return { title: T('ui_permissions'), sub: `${r.label} · ${d.size} / ${R.permissions.length}`, items };
     },
 
     roleMembers: (a) => {
         const r = roleById(a.id);
-        if (!r) return { title: 'Membres', sub: '', items: [] };
+        if (!r) return { title: T('ui_members'), sub: '', items: [] };
         const R = S.roles, list = S.rmembers[r.id];
         const items = [];
-        if (R.canAssign && r.editable) items.push(sub('Ajouter un joueur', 'roleAdd', { id: r.id }, { right: '＋', onEnter: () => post('requestPlayers') }));
-        if (!list) items.push({ type: 'button', label: 'Chargement…', disabled: true });
-        else if (!list.length) items.push({ type: 'button', label: 'Aucun membre', disabled: true, desc: 'Les groupes ESX reçoivent aussi un rôle par défaut.' });
+        if (R.canAssign && r.editable) items.push(sub(T('ui_add_player'), 'roleAdd', { id: r.id }, { right: '＋', onEnter: () => post('requestPlayers') }));
+        if (!list) items.push(loading());
+        else if (!list.length) items.push({ type: 'button', label: T('ui_no_member'), disabled: true, desc: T('ui_no_member_desc') });
         else list.forEach(m => items.push(btn(m.name, () => { post('rolesAssign', { ident: m.ident, role: 0 }); setTimeout(() => post('rolesMembers', { id: r.id }), 300); }, {
-            right: m.online ? `ID ${m.online}` : 'hors ligne', confirm: true, danger: true,
-            disabled: !(R.canAssign && r.editable), desc: '[ENTRÉE] deux fois pour retirer du rôle.',
+            right: m.online ? `ID ${m.online}` : T('ui_offline'), confirm: true, danger: true,
+            disabled: !(R.canAssign && r.editable), desc: T('ui_member_remove_desc'),
         })));
-        return { title: 'Membres', sub: r.label, items };
+        return { title: T('ui_members'), sub: r.label, items };
     },
 
     roleAdd: (a) => {
@@ -306,42 +307,42 @@ const MENUS = {
             setTimeout(() => post('rolesMembers', { id: a.id }), 300);
             back();
         }, { right: p.jobLabel || '' }));
-        if (!items.length) items.push({ type: 'button', label: 'Aucun joueur', disabled: true });
-        return { title: 'Ajouter au rôle', sub: r ? r.label : '', items };
+        if (!items.length) items.push({ type: 'button', label: T('ui_no_player'), disabled: true });
+        return { title: T('ui_role_add'), sub: r ? r.label : '', items };
     },
 
     roleNew: () => {
         const R = S.roles || { myLevel: 0 };
         return {
-            title: 'Créer un rôle', sub: `Niveau maximum : ${R.myLevel >= 1000 ? 'illimité' : R.myLevel - 1}`,
+            title: T('ui_role_create'), sub: T('ui_level_max', R.myLevel >= 1000 ? T('ui_unlimited') : R.myLevel - 1),
             items: [
-                field('Nom', 'rn_name', { placeholder: 'Ex. Modérateur senior' }),
-                field('Niveau', 'rn_level', { numeric: true }),
-                btn('Créer', () => {
+                field(T('ui_name'), 'rn_name', { placeholder: T('ui_role_name_ph') }),
+                field(T('ui_level'), 'rn_level', { numeric: true }),
+                btn(T('ui_create'), () => {
                     const label = (vals.rn_name || '').trim();
                     if (!label) return;
                     post('rolesSave', { label, level: parseInt(vals.rn_level, 10) || 0, perms: ['menu'] });
                     back();
-                }, { desc: 'Le rôle est créé avec l’accès au menu ; ajoutez ses permissions ensuite.' }),
+                }, { desc: T('ui_role_new_desc') }),
             ],
         };
     },
 
     prole: (a) => {
         const roles = (S.roles && S.roles.roles) || [];
-        const items = [btn('Aucun rôle (retirer)', () => post('rolesAssign', { target: a.id, role: 0 }), { confirm: true, danger: true })];
+        const items = [btn(T('ui_no_role'), () => post('rolesAssign', { target: a.id, role: 0 }), { confirm: true, danger: true })];
         roles.forEach(r => items.push(btn(r.label, () => post('rolesAssign', { target: a.id, role: r.id }), {
-            right: `niv. ${r.level}`, disabled: !r.editable, desc: r.editable ? `${r.count} permission(s)` : 'Rôle au-dessus de votre niveau.',
+            right: T('ui_lvl_short', r.level), disabled: !r.editable, desc: r.editable ? T('ui_n_perms', r.count) : T('ui_role_above'),
         })));
-        return { title: 'Rôle staff', sub: a.name, items };
+        return { title: T('ui_staff_role'), sub: a.name, items };
     },
 
     ban: (a) => ({
-        title: 'Bannir', sub: a.name,
+        title: T('ui_ban'), sub: a.name,
         items: [
-            field('Motif', 'ban_reason', { max: 120 }),
-            list('Durée', 'ban_dur', DURATIONS),
-            btn('Confirmer le bannissement', () => post('playerAction', {
+            field(T('ui_reason'), 'ban_reason', { max: 120 }),
+            list(T('ui_duration'), 'ban_dur', DURATIONS),
+            btn(T('ui_ban_confirm'), () => post('playerAction', {
                 action: 'ban', target: a.id,
                 reason: vals.ban_reason || '', minutes: listValue('ban_dur', DURATIONS),
             }), { confirm: true, danger: true }),
@@ -349,18 +350,18 @@ const MENUS = {
     }),
 
     warn: (a) => ({
-        title: 'Avertir', sub: a.name,
+        title: T('ui_warn'), sub: a.name,
         items: [
-            field('Motif', 'warn_reason', { max: 120 }),
-            btn("Envoyer l'avertissement", () => post('playerAction', { action: 'warn', target: a.id, reason: vals.warn_reason || '' }), { confirm: true }),
+            field(T('ui_reason'), 'warn_reason', { max: 120 }),
+            btn(T('ui_warn_send'), () => post('playerAction', { action: 'warn', target: a.id, reason: vals.warn_reason || '' }), { confirm: true }),
         ],
     }),
 
     kick: (a) => ({
-        title: 'Expulser', sub: a.name,
+        title: T('ui_kick'), sub: a.name,
         items: [
-            field('Motif', 'kick_reason', { max: 120 }),
-            btn("Confirmer l'expulsion", () => post('playerAction', { action: 'kick', target: a.id, reason: vals.kick_reason || '' }), { confirm: true, danger: true }),
+            field(T('ui_reason'), 'kick_reason', { max: 120 }),
+            btn(T('ui_kick_confirm'), () => post('playerAction', { action: 'kick', target: a.id, reason: vals.kick_reason || '' }), { confirm: true, danger: true }),
         ],
     }),
 
@@ -368,125 +369,125 @@ const MENUS = {
     dash: () => {
         const d = S.dash;
         const items = [];
-        if (!d) items.push(LOADING);
+        if (!d) items.push(loading());
         else {
             const t = d.time || {};
             const res = d.resources || {};
-            items.push(btn('Joueurs en ligne', null, { right: `${d.players} / ${d.maxPlayers}` }));
-            items.push(btn('Staff en service', null, { right: `${d.staffOnDuty} / ${d.staffOnline}` }));
-            const rep = { right: `${d.reportsOpen} · ${d.reportsClaimed} pris en charge` };
+            items.push(btn(T('ui_players_online'), null, { right: `${d.players} / ${d.maxPlayers}` }));
+            items.push(btn(T('ui_staff_on_duty'), null, { right: `${d.staffOnDuty} / ${d.staffOnline}` }));
+            const rep = { right: `${d.reportsOpen} · ${T('ui_reports_claimed', d.reportsClaimed)}` };
             items.push(can('reports.view')
-                ? sub('Reports ouverts', 'reports', null, Object.assign(rep, { onEnter: () => post('reportsRequest', { scope: 'open' }) }))
-                : btn('Reports ouverts', null, rep));
-            items.push(btn('Sanctions du jour', null, { right: String(d.sanctionsToday) }));
-            items.push(btn('Ressources', null, { right: `${res.started} / ${res.total}`, desc: `${res.started} démarrées sur ${res.total}` }));
-            items.push(btn('Heure du jeu', null, { right: `${pad(t.hour || 0)}:${pad(t.minute || 0)} · ${t.weather || ''}` }));
-            items.push(btn('Heure serveur', null, { right: d.serverTime || '' }));
+                ? sub(T('ui_reports_open'), 'reports', null, Object.assign(rep, { onEnter: () => post('reportsRequest', { scope: 'open' }) }))
+                : btn(T('ui_reports_open'), null, rep));
+            items.push(btn(T('ui_sanctions_today'), null, { right: String(d.sanctionsToday) }));
+            items.push(btn(T('ui_resources'), null, { right: `${res.started} / ${res.total}`, desc: T('ui_resources_started', res.started, res.total) }));
+            items.push(btn(T('ui_game_time'), null, { right: `${pad(t.hour || 0)}:${pad(t.minute || 0)} · ${t.weather || ''}` }));
+            items.push(btn(T('ui_server_time'), null, { right: d.serverTime || '' }));
         }
         items.push(sep(''));
-        items.push(toggle('En service', S.duty, () => post('dutySet', { state: !S.duty }), { desc: 'En service, tu reçois les alertes de reports.' }));
-        items.push(btn('Actualiser', () => post('dashRequest')));
-        return { title: 'Tableau de bord', sub: d ? d.serverTime : 'Chargement…', items };
+        items.push(toggle(T('ui_on_duty'), S.duty, () => post('dutySet', { state: !S.duty }), { desc: T('ui_on_duty_desc') }));
+        items.push(btn(T('ui_refresh'), () => post('dashRequest')));
+        return { title: T('ui_dashboard'), sub: d ? d.serverTime : T('ui_loading'), items };
     },
 
     /* ---- v2 : reports (mode Petit) ---- */
     reports: () => {
         const items = [
-            btn('Actualiser', () => post('reportsRequest', { scope: 'open' })),
-            sub('Historique', 'reportsHistory', null, { onEnter: () => post('reportsRequest', { scope: 'history' }) }),
-            sep(`Ouverts (${S.reports.length})`),
+            btn(T('ui_refresh'), () => post('reportsRequest', { scope: 'open' })),
+            sub(T('ui_reports_history'), 'reportsHistory', null, { onEnter: () => post('reportsRequest', { scope: 'history' }) }),
+            sep(T('ui_reports_tab_open', S.reports.length)),
         ];
-        if (!S.reports.length) items.push({ type: 'button', label: 'Aucun report ouvert', disabled: true });
+        if (!S.reports.length) items.push({ type: 'button', label: T('ui_reports_none'), disabled: true });
         [...S.reports].sort((x, y) => x.id - y.id).forEach(r => items.push(sub(`#${r.id} ${r.name}`, 'report', { id: r.id }, {
-            right: r.status === 'claimed' ? `Pris : ${r.claimedBy || '?'}` : 'Libre',
+            right: r.status === 'claimed' ? T('ui_report_taken', r.claimedBy || '?') : T('ui_report_free'),
             desc: r.preview || '',
             onEnter: () => { if (!S.report || S.report.id !== r.id) S.report = null; post('reportGet', { id: r.id }); },
         })));
-        return { title: 'Reports', sub: "Demandes d'aide des joueurs.", items };
+        return { title: T('ui_reports'), sub: T('ui_reports_desc'), items };
     },
 
     reportsHistory: () => {
-        const items = [sep(`Clôturés (${S.reportsHistory.length})`)];
+        const items = [sep(T('ui_reports_closed_list', S.reportsHistory.length))];
         S.reportsHistory.forEach(r => items.push(sub(`#${r.id} ${r.name}`, 'report', { id: r.id }, {
             right: fmtDate(r.closedAt), desc: r.preview || '',
             onEnter: () => { if (!S.report || S.report.id !== r.id) S.report = null; post('reportGet', { id: r.id }); },
         })));
-        return { title: 'Historique', sub: 'Reports', items };
+        return { title: T('ui_reports_history'), sub: T('ui_reports'), items };
     },
 
     report: (a) => {
         const r = S.report && S.report.id === a.id ? S.report : null;
-        if (!r) return { title: `Report #${a.id}`, sub: 'Chargement…', items: [LOADING] };
-        const items = [sep('Conversation')];
-        (r.messages || []).forEach(msg => items.push(btn(`${msg.name} : ${msg.text}`, null, {
+        if (!r) return { title: T('ui_report_title', a.id), sub: T('ui_loading'), items: [loading()] };
+        const items = [sep(T('ui_report_conversation'))];
+        (r.messages || []).forEach(msg => items.push(btn(T('ui_msg_line', msg.name, msg.text), null, {
             right: fmtTime(msg.at), desc: `${msg.text} · ${fmtDate(msg.at)}`,
         })));
         if (r.status === 'closed') {
             items.push(sep(''));
-            items.push(btn(`Clôturé par ${r.closedBy || '?'} le ${fmtDate(r.closedAt)}`, null));
+            items.push(btn(T('ui_report_closed_by', r.closedBy || '?', fmtDate(r.closedAt)), null));
         } else if (can('reports.manage')) {
-            items.push(sep('Actions'));
-            if (r.status === 'claimed' && !r.claimedByMe) items.push(btn('Reprendre', () => post('reportClaim', { id: r.id }), { confirm: true, right: r.claimedBy || '' }));
-            else if (r.status !== 'claimed') items.push(btn('Prendre en charge', () => post('reportClaim', { id: r.id })));
+            items.push(sep(T('ui_report_actions')));
+            if (r.status === 'claimed' && !r.claimedByMe) items.push(btn(T('ui_report_takeover'), () => post('reportClaim', { id: r.id }), { confirm: true, right: r.claimedBy || '' }));
+            else if (r.status !== 'claimed') items.push(btn(T('ui_report_claim'), () => post('reportClaim', { id: r.id })));
             const key = `rp_reply_${r.id}`;
-            items.push(field('Répondre', key, {
+            items.push(field(T('ui_report_reply'), key, {
                 max: S.cfg.reportMaxLength,
                 onSubmit: (v) => { if (v) post('reportReply', { id: r.id, text: v }); vals[key] = ''; },
             }));
             if (r.src && can('players.teleport')) {
-                items.push(btn('Aller au joueur', () => post('playerAction', { action: 'goto', target: r.src })));
-                items.push(btn('Amener le joueur', () => post('playerAction', { action: 'bring', target: r.src })));
+                items.push(btn(T('ui_report_goto'), () => post('playerAction', { action: 'goto', target: r.src })));
+                items.push(btn(T('ui_report_bring'), () => post('playerAction', { action: 'bring', target: r.src })));
             }
-            items.push(btn('Clôturer', () => post('reportClose', { id: r.id }), { confirm: true, danger: true }));
+            items.push(btn(T('ui_report_close'), () => post('reportClose', { id: r.id }), { confirm: true, danger: true }));
         }
-        return { title: `Report #${r.id}`, sub: `${r.name} · ${r.src ? 'ID ' + r.src : 'hors ligne'}`, items };
+        return { title: T('ui_report_title', r.id), sub: `${r.name} · ${r.src ? 'ID ' + r.src : T('ui_offline')}`, items };
     },
 
     /* ---- v2 : sanctions (mode Petit) ---- */
     sanctions: () => {
         const list = S.sanctionsFound || [];
-        const items = [field('Rechercher', 'sc_q', {
-            placeholder: 'Nom ou license', max: 32,
+        const items = [field(T('ui_search'), 'sc_q', {
+            placeholder: T('ui_search_hint'), max: 32,
             onSubmit: (v) => post('sanctionsSearch', { query: v }),
         })];
-        items.push(sep(S.sanctionsQuery ? `Résultats pour « ${S.sanctionsQuery} »` : `Joueurs sanctionnés (${list.length})`));
-        if (!list.length) items.push({ type: 'button', label: 'Aucun résultat', disabled: true });
+        items.push(sep(S.sanctionsQuery ? T('ui_results_for', S.sanctionsQuery) : T('ui_sanctioned_players', list.length)));
+        if (!list.length) items.push({ type: 'button', label: T('ui_no_result'), disabled: true });
         list.forEach(p => items.push(sub(p.char ? `${p.name} · ${p.char}` : p.name, 'sanctionsPlayer', { target: p.license, name: p.name }, {
             right: countsText(p), danger: !!p.banned, desc: p.license,
             onEnter: () => { S.sanctionsHist = null; post('sanctionsPlayer', { target: p.license }); },
         })));
-        return { title: 'Sanctions', sub: 'Historique des avertissements, expulsions et bans.', items };
+        return { title: T('ui_sanctions'), sub: T('ui_sanctions_desc'), items };
     },
 
     sanctionsPlayer: (a) => {
         const h = S.sanctionsHist;
         const match = h && (typeof a.target === 'number' ? h.online === a.target : h.license === a.target);
-        if (!match) return { title: a.name || 'Sanctions', sub: 'Chargement…', items: [LOADING] };
+        if (!match) return { title: a.name || T('ui_sanctions'), sub: T('ui_loading'), items: [loading()] };
         const c = h.counts || {};
         const list = h.list || [];
         const items = [
-            btn('Avertissement', null, { right: String(c.warn || 0) }),
-            btn('Expulsion', null, { right: String(c.kick || 0) }),
-            btn('Ban', null, { right: String(c.ban || 0) }),
+            btn(TYPE_LABEL.warn, null, { right: String(c.warn || 0) }),
+            btn(TYPE_LABEL.kick, null, { right: String(c.kick || 0) }),
+            btn(TYPE_LABEL.ban, null, { right: String(c.ban || 0) }),
         ];
         if (h.banned && can('sanctions.unban')) {
             const active = list.find(s => s.id === h.banned);
-            items.push(btn('Lever le bannissement', () => post('sanctionUnban', { id: h.banned }), {
+            items.push(btn(T('ui_unban'), () => post('sanctionUnban', { id: h.banned }), {
                 confirm: true, danger: true, disabled: !!active && active.canUnban === false,
             }));
         }
         if (h.online) {
             const who = { id: h.online, name: h.name };
-            if (can('players.warn')) items.push(sub('Avertir', 'warn', who, { onEnter: () => { vals.warn_reason = ''; } }));
-            if (can('players.kick')) items.push(sub('Expulser', 'kick', who, { danger: true, onEnter: () => { vals.kick_reason = ''; } }));
-            if (can('players.ban')) items.push(sub('Bannir', 'ban', who, { danger: true }));
+            if (can('players.warn')) items.push(sub(T('ui_warn'), 'warn', who, { onEnter: () => { vals.warn_reason = ''; } }));
+            if (can('players.kick')) items.push(sub(T('ui_kick'), 'kick', who, { danger: true, onEnter: () => { vals.kick_reason = ''; } }));
+            if (can('players.ban')) items.push(sub(T('ui_ban'), 'ban', who, { danger: true }));
         }
-        items.push(sep(`Historique (${list.length})`));
+        items.push(sep(T('ui_history_n', list.length)));
         list.forEach(s => {
             const st = sanctionStatus(s);
             items.push(sub(sanctionLabel(s), 'sanction', { id: s.id }, {
                 right: fmtDate(s.createdAt), danger: !!s.active,
-                desc: `${s.reason} · par ${s.author}${st ? ' · ' + st : ''}`,
+                desc: `${s.reason} · ${T('ui_by', s.author)}${st ? ' · ' + st : ''}`,
             }));
         });
         return { title: h.name || a.name || '?', sub: h.online ? `ID ${h.online} · ${h.license}` : h.license, items };
@@ -495,14 +496,14 @@ const MENUS = {
     sanction: (a) => {
         const h = S.sanctionsHist;
         const s = h && (h.list || []).find(x => x.id === a.id);
-        if (!s) return { title: 'Sanctions', sub: '', items: [] };
+        if (!s) return { title: T('ui_sanctions'), sub: '', items: [] };
         const info = (label, value) => btn(label, null, { right: value, desc: value });
-        const items = [info('Type', TYPE_LABEL[s.type] || s.type), info('Motif', s.reason), info('Auteur', s.author), info('Date', fmtDate(s.createdAt))];
+        const items = [info(T('ui_type'), TYPE_LABEL[s.type] || s.type), info(T('ui_reason'), s.reason), info(T('ui_author'), s.author), info(T('ui_date'), fmtDate(s.createdAt))];
         if (s.type === 'ban') {
-            items.push(info('Durée', durLabel(s.minutes)));
-            items.push(info('Fin', s.expiresAt ? fmtDate(s.expiresAt) : 'Permanent'));
-            items.push(info('Statut', sanctionStatus(s)));
-            if (s.active && s.canUnban && can('sanctions.unban')) items.push(btn('Lever le bannissement', () => post('sanctionUnban', { id: s.id }), { confirm: true, danger: true }));
+            items.push(info(T('ui_duration'), durLabel(s.minutes)));
+            items.push(info(T('ui_end'), s.expiresAt ? fmtDate(s.expiresAt) : T('dur_perm')));
+            items.push(info(T('ui_status'), sanctionStatus(s)));
+            if (s.active && s.canUnban && can('sanctions.unban')) items.push(btn(T('ui_unban'), () => post('sanctionUnban', { id: s.id }), { confirm: true, danger: true }));
         }
         return { title: sanctionLabel(s), sub: `#${s.id} · ${h.name || ''}`, items };
     },
@@ -511,53 +512,53 @@ const MENUS = {
     teleports: () => {
         const items = [];
         if (S.tpCanManage) {
-            items.push(field('Enregistrer ma position', 'tp_label', {
-                placeholder: 'Nom de la position', max: 40,
+            items.push(field(T('ui_tp_save'), 'tp_label', {
+                placeholder: T('ui_tp_name'), max: 40,
                 onSubmit: (v) => { if (v) post('tpSave', { label: v }); vals.tp_label = ''; },
             }));
             const old = loadPersonas().length;
-            if (old) items.push(btn(`Importer mes positions locales (${old})`, () => importPersonas()));
+            if (old) items.push(btn(T('ui_tp_import', old), () => importPersonas()));
         }
-        items.push(sep(`${S.teleports.length} position(s)`));
+        items.push(sep(T('ui_tp_count', S.teleports.length)));
         S.teleports.forEach(t => items.push(sub(t.label, 'teleport', { id: t.id }, {
-            right: t.by || '', desc: `Par ${t.by || '?'} · ${fmtDate(t.at)}`,
+            right: t.by || '', desc: T('ui_tp_by', t.by || '?', fmtDate(t.at)),
         })));
-        return { title: 'Téléportations', sub: 'Positions partagées par le staff.', items };
+        return { title: T('ui_teleports'), sub: T('ui_teleports_desc'), items };
     },
 
     teleport: (a) => {
         const t = S.teleports.find(x => x.id === a.id);
-        if (!t) return { title: 'Téléportations', sub: '', items: [] };
-        const by = `Par ${t.by || '?'} · ${fmtDate(t.at)}`;
+        if (!t) return { title: T('ui_teleports'), sub: '', items: [] };
+        const by = T('ui_tp_by', t.by || '?', fmtDate(t.at));
         return {
             title: t.label, sub: by,
             items: [
-                btn('Se téléporter', () => post('tpGo', { id: t.id }), { desc: by }),
-                S.tpCanManage && btn('Supprimer', () => { post('tpDelete', { id: t.id }); back(); }, { confirm: true, danger: true }),
+                btn(T('ui_tp_go'), () => post('tpGo', { id: t.id }), { desc: by }),
+                S.tpCanManage && btn(T('ui_delete'), () => { post('tpDelete', { id: t.id }); back(); }, { confirm: true, danger: true }),
             ].filter(Boolean),
         };
     },
 
     /* ---- v2 : logs Discord ---- */
     discord: () => {
-        const items = (S.discord || []).map(c => btn(DISCORD_LABEL[c.key] || c.key, c.configured ? () => post('discordTest', { category: c.key }) : null, {
-            right: c.configured ? 'Configuré' : 'Non configuré',
+        const items = (S.discord || []).map(c => btn(discordLabel(c.key), c.configured ? () => post('discordTest', { category: c.key }) : null, {
+            right: c.configured ? T('ui_discord_on') : T('ui_discord_off'),
             confirm: !!c.configured,
-            desc: c.configured ? 'Envoyer un test' : 'Webhooks dans server.cfg : set pop_admin_webhook_<catégorie> "url"',
+            desc: c.configured ? T('ui_discord_test') : T('ui_discord_desc'),
         }));
-        if (!items.length) items.push(LOADING);
-        return { title: 'Logs Discord', sub: 'Webhooks dans server.cfg : set pop_admin_webhook_<catégorie> "url"', items };
+        if (!items.length) items.push(loading());
+        return { title: T('ui_discord'), sub: T('ui_discord_desc'), items };
     },
 
     money: (a) => ({
-        title: 'Argent', sub: a.name,
+        title: T('ui_money'), sub: a.name,
         items: [
-            list('Compte', 'mn_acc', ACCOUNTS),
-            field('Montant', 'mn_amount', { numeric: true, desc: 'Négatif pour retirer.' }),
-            btn('Valider', () => {
+            list(T('ui_account'), 'mn_acc', accounts()),
+            field(T('ui_amount'), 'mn_amount', { numeric: true, desc: T('ui_amount_desc') }),
+            btn(T('ui_validate'), () => {
                 const amount = parseInt(vals.mn_amount, 10) || 0;
                 if (!amount) return;
-                post('playerAction', { action: 'money', target: a.id, account: listValue('mn_acc', ACCOUNTS), amount });
+                post('playerAction', { action: 'money', target: a.id, account: listValue('mn_acc', accounts()), amount });
             }, { right: vals.mn_amount ? money(parseInt(vals.mn_amount, 10) || 0) : '' }),
         ],
     }),
@@ -567,11 +568,11 @@ const MENUS = {
         const jobName = listValue(`pj_job`, jobs);
         const grades = ((findJob(jobName) || {}).grades || []).map(g => [`${g.grade} · ${g.label}`, g.grade]);
         return {
-            title: 'Job', sub: a.name,
+            title: T('ui_job'), sub: a.name,
             items: [
-                list('Job', 'pj_job', jobs, { onChange: () => { sel.pj_grade = 0; } }),
-                list('Grade', 'pj_grade', grades.length ? grades : [['0', 0]]),
-                btn('Définir', () => post('playerAction', {
+                list(T('ui_job'), 'pj_job', jobs, { onChange: () => { sel.pj_grade = 0; } }),
+                list(T('ui_grade'), 'pj_grade', grades.length ? grades : [['0', 0]]),
+                btn(T('ui_set'), () => post('playerAction', {
                     action: 'setjob', target: a.id, job: jobName, grade: listValue('pj_grade', grades.length ? grades : [['0', 0]]),
                 })),
             ],
@@ -581,64 +582,64 @@ const MENUS = {
     items: (a) => {
         a = a || {};
         const q = (vals.it_q || '').toLowerCase();
-        const targets = [['Moi', null], ...S.players.map(p => [`[${p.id}] ${p.name}`, p.id])];
-        const items = [field('Rechercher', 'it_q', { live: true })];
-        items.push(list('Quantité', 'it_qty', QTY));
-        if (!a.target) items.push(list('Cible', 'it_target', targets));
-        items.push(sep(`Items${q ? ' · « ' + vals.it_q + ' »' : ''}`));
+        const targets = [[T('ui_me'), null], ...S.players.map(p => [`[${p.id}] ${p.name}`, p.id])];
+        const items = [field(T('ui_search'), 'it_q', { live: true })];
+        items.push(list(T('ui_qty'), 'it_qty', QTY));
+        if (!a.target) items.push(list(T('ui_target'), 'it_target', targets));
+        items.push(sep(`${T('ui_items')}${q ? ' · ' + T('ui_quoted', vals.it_q) : ''}`));
         const filtered = S.items.filter(it => !q || (it.label || '').toLowerCase().includes(q) || (it.id || '').toLowerCase().includes(q));
-        if (!S.items.length) items.push({ type: 'button', label: 'Chargement / pop_inventory absent', disabled: true });
+        if (!S.items.length) items.push({ type: 'button', label: T('ui_items_missing'), disabled: true });
         filtered.forEach(it => items.push(btn(it.label || it.id, () => post('giveItem', {
             item: it.id, qty: listValue('it_qty', QTY),
             target: a.target || listValue('it_target', targets),
         }), { right: it.id })));
-        return { title: 'Items', sub: a.target ? `Pour ${a.name}` : `${filtered.length} item(s)`, items };
+        return { title: T('ui_items'), sub: a.target ? T('ui_for_n', a.name) : T('ui_n_items', filtered.length), items };
     },
 
     vehicles: () => ({
-        title: 'Véhicules', sub: 'Gestion',
+        title: T('ui_vehicles'), sub: T('ui_manage'),
         items: [
-            field('Modèle', 'veh_model', { placeholder: 'adder' }),
-            btn('Faire apparaître', () => post('quickAction', { id: 'spawnveh', model: (vals.veh_model || '').trim() || 'adder' })),
-            btn('Réparer mon véhicule', () => post('quickAction', { id: 'fix' })),
-            btn('Supprimer mon véhicule', () => post('quickAction', { id: 'dv' })),
-            sub('Véhicules persistants', 'persist', null, { onEnter: () => post('requestVehicles') }),
-            sep('Apparition rapide'),
+            field(T('ui_model'), 'veh_model', { placeholder: 'adder' }),
+            btn(T('ui_spawn'), () => post('quickAction', { id: 'spawnveh', model: (vals.veh_model || '').trim() || 'adder' })),
+            btn(T('ui_fix_mine'), () => post('quickAction', { id: 'fix' })),
+            btn(T('ui_delete_mine'), () => post('quickAction', { id: 'dv' })),
+            sub(T('ui_persist'), 'persist', null, { onEnter: () => post('requestVehicles') }),
+            sep(T('ui_quick_spawn')),
             ...S.cfg.quickVehicles.map(m => btn(m, () => post('quickAction', { id: 'spawnveh', model: m }))),
         ],
     }),
 
     persist: () => {
-        const items = [btn('Actualiser', () => post('requestVehicles'))];
-        if (!S.vehicles.length) items.push({ type: 'button', label: 'Aucun véhicule persistant', disabled: true });
-        S.vehicles.forEach(v => items.push(sub(v.plate, 'persistveh', { plate: v.plate }, { right: v.model || '', desc: v.owner ? `Propriétaire : ${v.owner}` : '' })));
-        return { title: 'Persistants', sub: `${S.vehicles.length} véhicule(s)`, items };
+        const items = [btn(T('ui_refresh'), () => post('requestVehicles'))];
+        if (!S.vehicles.length) items.push({ type: 'button', label: T('ui_no_persist'), disabled: true });
+        S.vehicles.forEach(v => items.push(sub(v.plate, 'persistveh', { plate: v.plate }, { right: v.model || '', desc: v.owner ? T('ui_owner', v.owner) : '' })));
+        return { title: T('ui_persist_short'), sub: T('ui_n_vehicles', S.vehicles.length), items };
     },
 
     persistveh: (a) => {
         const v = S.vehicles.find(x => x.plate === a.plate) || { plate: a.plate };
         return {
-            title: v.plate, sub: v.model || 'Véhicule',
+            title: v.plate, sub: v.model || T('ui_vehicle'),
             items: [
-                btn('Aller au véhicule', () => post('vehicleAction', { do_: 'goto', plate: v.plate, x: v.x, y: v.y, z: v.z })),
-                btn('Supprimer', () => { post('vehicleAction', { do_: 'delete', plate: v.plate }); back(); }, { confirm: true, danger: true }),
+                btn(T('ui_goto_vehicle'), () => post('vehicleAction', { do_: 'goto', plate: v.plate, x: v.x, y: v.y, z: v.z })),
+                btn(T('ui_delete'), () => { post('vehicleAction', { do_: 'delete', plate: v.plate }); back(); }, { confirm: true, danger: true }),
             ],
         };
     },
 
     jobs: () => {
-        const items = [sub('Créer un job', 'jobcreate')];
-        items.push(sep(`${S.jobs.length} job(s)`));
+        const items = [sub(T('ui_job_create'), 'jobcreate')];
+        items.push(sep(T('ui_n_jobs', S.jobs.length)));
         S.jobs.forEach(j => items.push(sub(j.label, 'job', { name: j.name }, { right: j.name })));
-        return { title: 'Jobs', sub: 'Gestion des jobs', items };
+        return { title: T('ui_jobs'), sub: T('ui_jobs_manage'), items };
     },
 
     jobcreate: () => ({
-        title: 'Créer un job', sub: 'Nouveau job',
+        title: T('ui_job_create'), sub: T('ui_job_new'),
         items: [
-            field('Nom technique', 'jc_name', { placeholder: 'mecano' }),
-            field('Libellé', 'jc_label', { placeholder: 'Mécano' }),
-            btn('Créer', () => {
+            field(T('ui_tech_name'), 'jc_name', { placeholder: 'mecano' }),
+            field(T('ui_label'), 'jc_label', { placeholder: T('ui_job_label_ph') }),
+            btn(T('ui_create'), () => {
                 if (!vals.jc_name) return;
                 post('jobAction', { do_: 'create', name: vals.jc_name.trim(), label: (vals.jc_label || vals.jc_name).trim() });
             }),
@@ -652,27 +653,27 @@ const MENUS = {
         return {
             title: j.label, sub: j.name,
             items: [
-                list('Grade', `jg_${j.name}`, gopts),
-                btn('Me mettre ce job', () => post('jobAction', { do_: 'setself', job: j.name, grade: listValue(`jg_${j.name}`, gopts) })),
-                sub('Ajouter un grade', 'jobgrade', { name: j.name, label: j.label }),
-                field('Argent société', 'js_amount', { numeric: true, desc: 'Montant à ajouter (négatif pour retirer).' }),
-                btn('Appliquer à la société', () => {
+                list(T('ui_grade'), `jg_${j.name}`, gopts),
+                btn(T('ui_job_set_self'), () => post('jobAction', { do_: 'setself', job: j.name, grade: listValue(`jg_${j.name}`, gopts) })),
+                sub(T('ui_grade_add'), 'jobgrade', { name: j.name, label: j.label }),
+                field(T('ui_society_money'), 'js_amount', { numeric: true, desc: T('ui_society_desc') }),
+                btn(T('ui_society_apply'), () => {
                     const amount = parseInt(vals.js_amount, 10) || 0;
                     if (amount) post('jobAction', { do_: 'society', job: j.name, amount });
                 }),
-                btn('Supprimer le job', () => { post('jobAction', { do_: 'delete', job: j.name }); back(); }, { confirm: true, danger: true }),
+                btn(T('ui_job_delete'), () => { post('jobAction', { do_: 'delete', job: j.name }); back(); }, { confirm: true, danger: true }),
             ],
         };
     },
 
     jobgrade: (a) => ({
-        title: 'Nouveau grade', sub: a.label,
+        title: T('ui_grade_new'), sub: a.label,
         items: [
-            field('Niveau', 'jg_level', { numeric: true, placeholder: '0' }),
-            field('Nom technique', 'jg_name', { placeholder: 'recrue' }),
-            field('Libellé', 'jg_label', { placeholder: 'Recrue' }),
-            field('Salaire', 'jg_salary', { numeric: true, placeholder: '0' }),
-            btn('Ajouter', () => {
+            field(T('ui_level'), 'jg_level', { numeric: true, placeholder: '0' }),
+            field(T('ui_tech_name'), 'jg_name', { placeholder: 'recrue' }),
+            field(T('ui_label'), 'jg_label', { placeholder: T('grade_recruit') }),
+            field(T('ui_salary'), 'jg_salary', { numeric: true, placeholder: '0' }),
+            btn(T('ui_add'), () => {
                 if (!vals.jg_name) return;
                 post('jobAction', {
                     do_: 'addgrade', job: a.name, level: parseInt(vals.jg_level, 10) || 0,
@@ -684,80 +685,80 @@ const MENUS = {
     }),
 
     world: () => {
-        const hours = Array.from({ length: 24 }, (_, h) => [`${pad(h)} h`, h]);
+        const hours = Array.from({ length: 24 }, (_, h) => [T('ui_hour_n', pad(h)), h]);
         const minutes = [0, 15, 30, 45].map(m => [pad(m), m]);
         const weathers = S.cfg.weathers.length ? S.cfg.weathers : ['EXTRASUNNY'];
         return {
-            title: 'Monde', sub: `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}`,
+            title: T('ui_world'), sub: `${pad(S.tw.hour)}:${pad(S.tw.minute)} · ${S.tw.weather}`,
             items: [
-                list('Heure', 'tw_h', hours, { def: S.tw.hour }),
-                list('Minutes', 'tw_m', minutes, { def: Math.floor(S.tw.minute / 15) }),
-                btn("Appliquer l'heure", () => post('setTime', {
+                list(T('ui_hour'), 'tw_h', hours, { def: S.tw.hour }),
+                list(T('ui_minutes'), 'tw_m', minutes, { def: Math.floor(S.tw.minute / 15) }),
+                btn(T('ui_time_apply'), () => post('setTime', {
                     hour: listValue('tw_h', hours, S.tw.hour), minute: listValue('tw_m', minutes, Math.floor(S.tw.minute / 15)), frozen: S.tw.frozen,
                 })),
-                toggle("Geler l'heure", S.tw.frozen, () => post('freezeTime', { frozen: !S.tw.frozen })),
-                list('Météo', 'tw_w', weathers, {
+                toggle(T('ui_time_freeze'), S.tw.frozen, () => post('freezeTime', { frozen: !S.tw.frozen })),
+                list(T('ui_weather'), 'tw_w', weathers, {
                     def: Math.max(0, weathers.indexOf(S.tw.weather)),
-                    desc: '←→ pour choisir, [ENTRÉE] pour appliquer.',
+                    desc: T('ui_list_hint'),
                     action: () => post('setWeather', { weather: listValue('tw_w', weathers, Math.max(0, weathers.indexOf(S.tw.weather))) }),
                 }),
-                toggle('Blackout', S.tw.blackout, () => post('setBlackout', { state: !S.tw.blackout })),
+                toggle(T('ui_blackout'), S.tw.blackout, () => post('setBlackout', { state: !S.tw.blackout })),
             ],
         };
     },
 
     chars: () => {
         const items = [
-            field('Sauvegarder mon apparence', 'ch_label', {
-                placeholder: 'Nom du personnage',
-                desc: 'Saisissez un nom pour enregistrer votre apparence actuelle.',
+            field(T('ui_char_save'), 'ch_label', {
+                placeholder: T('ui_char_name'),
+                desc: T('ui_char_save_desc'),
                 onSubmit: (v) => { if (v) { post('charSave', { label: v }); setTimeout(() => post('charRequest'), 600); } vals.ch_label = ''; },
             }),
-            sub('Modèles de ped', 'peds'),
-            sep(`Apparences staff (${S.chars.length})`),
+            sub(T('ui_ped_models'), 'peds'),
+            sep(T('ui_char_list', S.chars.length)),
         ];
         S.chars.forEach(c => items.push(sub(c.label || c.name || `#${c.id}`, 'char', { id: c.id, label: c.label || c.name })));
-        return { title: 'Personnages', sub: 'Staff', items };
+        return { title: T('ui_chars'), sub: T('ui_staff'), items };
     },
 
     char: (a) => ({
-        title: a.label || 'Personnage', sub: 'Apparence staff',
+        title: a.label || T('ui_char'), sub: T('ui_char_sub'),
         items: [
-            btn('Incarner', () => post('charLoad', { id: a.id })),
-            btn('Supprimer', () => { post('charDelete', { id: a.id }); back(); }, { confirm: true, danger: true }),
+            btn(T('ui_apply'), () => post('charLoad', { id: a.id })),
+            btn(T('ui_delete'), () => { post('charDelete', { id: a.id }); back(); }, { confirm: true, danger: true }),
         ],
     }),
 
     peds: () => ({
-        title: 'Modèles', sub: 'Incarner un ped',
+        title: T('ui_models'), sub: T('ui_ped_apply'),
         items: S.cfg.pedModels.map(p => btn(p.label, () => post('persona', { do_: 'model', model: p.model, label: p.label }), { right: p.model })),
     }),
 
     tools: () => ({
-        title: 'Outils', sub: 'Éditeurs',
+        title: T('ui_tools'), sub: T('ui_editors'),
         items: [
-            list('Affichage du menu', 'style', STYLES, {
+            list(T('ui_menu_style'), 'style', styles(), {
                 def: S.style === 'big' ? 1 : 0,
-                desc: 'Liste : en haut à droite, au clavier. Grand : panneau au centre, à la souris. ←→ puis [ENTRÉE].',
-                action: () => setStyle(listValue('style', STYLES, S.style === 'big' ? 1 : 0)),
+                desc: T('ui_menu_style_desc'),
+                action: () => setStyle(listValue('style', styles(), S.style === 'big' ? 1 : 0)),
             }),
-            can('tools') && btn('Éditeur de zones (MapZones)', () => post('openMapZones')),
-            can('tools') && btn('Éditeur de portes', () => post('openDoorbuilder')),
-            can('logs') && sub('Logs de déconnexion', 'logs', null, { onEnter: () => post('requestLogs') }),
-            can('logs.discord') && sub('Logs Discord', 'discord', null, { onEnter: () => post('discordRequest') }),
+            can('tools') && btn(T('ui_mapzones'), () => post('openMapZones')),
+            can('tools') && btn(T('ui_doors'), () => post('openDoorbuilder')),
+            can('logs') && sub(T('ui_disco_logs'), 'logs', null, { onEnter: () => post('requestLogs') }),
+            can('logs.discord') && sub(T('ui_discord'), 'discord', null, { onEnter: () => post('discordRequest') }),
         ].filter(Boolean),
     }),
 
     logs: () => {
         const items = [
-            btn('Actualiser', () => post('requestLogs')),
-            btn('Vider les logs', () => post('clearLogs'), { confirm: true, danger: true }),
-            sep(`${S.logs.length} entrée(s)`),
+            btn(T('ui_refresh'), () => post('requestLogs')),
+            btn(T('ui_logs_clear'), () => post('clearLogs'), { confirm: true, danger: true }),
+            sep(T('ui_n_entries', S.logs.length)),
         ];
         S.logs.forEach(l => items.push(btn(l.name || l.ident || '?', () => {
             if (l.x !== undefined) post('logGoto', { x: l.x, y: l.y, z: l.z });
-        }, { right: l.category || '', desc: `${l.reason || ''}${l.x !== undefined ? ' · [ENTRÉE] pour aller au point' : ''}` })));
-        return { title: 'Logs', sub: 'Déconnexions', items };
+        }, { right: l.category || '', desc: `${l.reason || ''}${l.x !== undefined ? ' · ' + T('ui_log_goto_hint') : ''}` })));
+        return { title: T('ui_logs'), sub: T('ui_disconnections'), items };
     },
 };
 
@@ -851,13 +852,16 @@ function rightHtml(it, isSel) {
         }
         case 'input': {
             const v = vals[it.key];
-            return `<span>${v ? esc(v) : (isSel ? 'Saisir…' : '—')}</span>`;
+            return `<span>${v ? esc(v) : (isSel ? esc(T('ui_type_in')) : '—')}</span>`;
         }
         default:
-            if (confirmKey && isSel && it.confirm) return `<span style="color:var(--danger)">Confirmer ?</span>`;
-            return it.right ? `<span>${esc(it.right)}</span>` : '';
+            if (confirmKey && isSel && it.confirm) return `<span style="color:var(--danger)">${esc(T('ui_confirm_q'))}</span>`;
+            return it.right ? `<span>${esc(rtlArrow(it.right))}</span>` : '';
     }
 }
+
+// Droite à gauche : la flèche « › » d'un bouton (mode Grand) pointe vers la gauche.
+const rtlArrow = (s) => (document.documentElement.dir === 'rtl' ? String(s).replace(/›/g, '‹') : s);
 
 function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -881,7 +885,7 @@ function render() {
     fixIndex(m, c);
     $('#m-title').textContent = m.title;
     $('#m-sub').textContent = m.sub || '';
-    $('#m-online').textContent = `${S.players.length} en ligne`;
+    $('#m-online').textContent = T('ui_n_online', S.players.length);
 
     const n = m.items.length;
     const selCount = m.items.filter(selectable).length;
@@ -908,7 +912,7 @@ function render() {
 
     const it = m.items[c.index];
     let desc = (it && it.desc) || '';
-    if (it && it.confirm && confirmKey) desc = 'Appuyez encore sur [ENTRÉE] pour confirmer.';
+    if (it && it.confirm && confirmKey) desc = T('ui_confirm_enter');
     $('#m-desc').textContent = desc;
 }
 
@@ -1053,6 +1057,14 @@ function copyText(text) {
     } catch (e) {}
 }
 
+/* Texte du viseur du mode spec (touches de la config). */
+function specHint() {
+    $('#sp-hint').innerHTML = `${esc(T('ui_spec_aim'))} · <b>[${esc(S.cfg.keys.spec || 'F')}]</b> ${esc(T('ui_options'))} · <b>[${esc(S.cfg.keys.open || 'F6')}]</b> ${esc(T('ui_quit'))}`;
+}
+
+/* Langue reçue (html/i18n.js) : les textes calculés en JS sont refaits. */
+window.addEventListener('pop:i18n', () => { buildDurations(); specHint(); render(); });
+
 /* ============== MESSAGES DEPUIS LUA ============== */
 window.addEventListener('message', (ev) => {
     const m = ev.data || {};
@@ -1066,7 +1078,7 @@ window.addEventListener('message', (ev) => {
                 reportMaxLength: Number(m.reportMaxLength) || 250,
             };
             buildDurations();
-            $('#sp-hint').innerHTML = `Visez un joueur · <b>[${esc(S.cfg.keys.spec || 'F')}]</b> Options · <b>[${esc(S.cfg.keys.open || 'F6')}]</b> Quitter`;
+            specHint();
             break;
         case 'open':
             S.style = m.style === 'big' ? 'big' : 'list';

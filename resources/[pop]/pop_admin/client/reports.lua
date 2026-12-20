@@ -6,8 +6,8 @@
 local COMMAND = Config.Reports and Config.Reports.Command or 'report'
 
 local function addSuggestion()
-    TriggerEvent('chat:addSuggestion', '/' .. COMMAND, 'Contacter le staff', {
-        { name = 'texte', help = 'Explique ton problème' },
+    TriggerEvent('chat:addSuggestion', '/' .. COMMAND, L('report_suggestion'), {
+        { name = L('report_suggestion_arg'), help = L('report_suggestion_help') },
     })
 end
 
@@ -73,9 +73,9 @@ RegisterNetEvent('pop_admin:reports:alert', function(kind, report)
     if type(report) ~= 'table' then return end
     local msg
     if kind == 'new' then
-        msg = ('Nouveau report #%s de %s : %s'):format(str(report.id), str(report.name), str(report.preview))
+        msg = L('report_new_staff', str(report.id), str(report.name), str(report.preview))
     elseif kind == 'message' then
-        msg = ('Report #%s : nouveau message de %s'):format(str(report.id), str(report.name))
+        msg = L('report_msg_staff', str(report.id), str(report.name))
     else
         return
     end
@@ -86,16 +86,16 @@ end)
 -- ---------- Joueur (tous les joueurs, pas de test Admin.isAdmin) ----------
 RegisterNetEvent('pop_admin:reports:player', function(kind, id, text, staff)
     if kind == 'sent' then
-        AdminNotify(('Report #%s envoyé au staff'):format(str(id)), 'success')
+        AdminNotify(L('report_sent', str(id)), 'success')
     elseif kind == 'added' then
-        AdminNotify(('Message ajouté à ton report #%s'):format(str(id)), 'success')
+        AdminNotify(L('report_added', str(id)), 'success')
     elseif kind == 'claimed' then
-        AdminNotify(('%s prend ton report en charge'):format(str(staff)), 'info')
+        AdminNotify(L('report_claimed_player', str(staff)), 'info')
     elseif kind == 'reply' then
-        AdminNotify(('Staff (%s) : %s'):format(str(staff), str(text)), 'info', 12000)
+        AdminNotify(L('report_reply_player', str(staff), str(text)), 'info', 12000)
         PlaySoundFrontend(-1, 'Text_Arrive_Tone', 'Phone_SoundSet_Default', true)
     elseif kind == 'closed' then
-        AdminNotify(('Ton report #%s est clôturé. Merci !'):format(str(id)), 'success')
+        AdminNotify(L('report_closed_player', str(id)), 'success')
     end
 end)
 

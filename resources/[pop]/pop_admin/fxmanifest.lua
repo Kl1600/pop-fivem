@@ -10,6 +10,7 @@ description 'Menu admin liste façon GTA (haut à gauche, clavier) : joueurs, it
 ui_page 'html/index.html'
 
 files {
+    'html/i18n.js',
     'html/glass.css',
     'html/index.html',
     'html/style.css',
@@ -18,6 +19,7 @@ files {
     'html/big.css',
     'html/roles.js',
     'html/panels.css',
+    'html/rtl.css',
     'html/panels.js',
     'html/p-dash.js',
     'html/p-reports.js',
@@ -25,7 +27,11 @@ files {
     'html/p-teleports.js'
 }
 
-shared_script 'config.lua'
+shared_scripts {
+    'config.lua',
+    'shared/locale.lua',
+    'locales/*.lua'
+}
 
 client_scripts {
     'client/main.lua',

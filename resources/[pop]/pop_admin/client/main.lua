@@ -112,11 +112,11 @@ end
 
 -- duration (ms, facultatif) : notifications longues (réponse du staff à un report).
 function AdminNotify(msg, kind, duration)
-    local payload = { title = 'Admin', message = tostring(msg or ''), duration = type(duration) == 'number' and duration or 3500 }
+    local payload = { title = L('notify_title'), message = tostring(msg or ''), duration = type(duration) == 'number' and duration or 3500 }
     if kind == 'success' then
         payload.icon = 'fas fa-check'; payload.badge = 'OK'; payload.badgeColor = '#4ad07a'
     elseif kind == 'error' then
-        payload.icon = 'fas fa-triangle-exclamation'; payload.badge = 'ERREUR'; payload.badgeColor = '#ef5b6a'
+        payload.icon = 'fas fa-triangle-exclamation'; payload.badge = L('badge_error'); payload.badgeColor = '#ef5b6a'
     else
         payload.icon = 'fas fa-circle-info'
     end
@@ -137,6 +137,7 @@ end)
 --  ACCÈS
 -- =====================================================================
 local openMenu
+local localeSent = false
 
 -- Utilisé par pop_chat pour cacher le chat quand le menu admin est ouvert.
 exports('IsMenuOpen', function()
@@ -148,7 +149,7 @@ RegisterNetEvent('pop_admin:setAccess', function(allowed, openAfter, perms)
     Admin.perms = type(perms) == 'table' and perms or {}
     send('perms', { perms = Admin.perms })
     if openAfter then
-        if Admin.isAdmin then openMenu() else AdminNotify("Accès refusé", 'error') end
+        if Admin.isAdmin then openMenu() else AdminNotify(L('access_denied'), 'error') end
     end
 end)
 
@@ -170,6 +171,11 @@ openMenu = function()
     end
     Admin.open = true
     Admin.minimized = false
+    if not localeSent then
+        -- Secours si la page a chargé avant le callback 'pop:ready' : la langue part avec la première ouverture.
+        localeSent = true
+        send('pop:locale', { locale = GetLocaleTable() })
+    end
     send('config', {
         keys = { open = Config.OpenKey, spec = Config.SpecKey, noclip = Config.NoclipKey },
         weathers = Config.Weathers,
@@ -215,7 +221,7 @@ local function toggleMenu()
 end
 
 RegisterCommand('pop_admin_open', toggleMenu, false)
-RegisterKeyMapping('pop_admin_open', 'Admin : ouvrir / fermer le menu', 'keyboard', Config.OpenKey or 'F6')
+RegisterKeyMapping('pop_admin_open', L('key_open'), 'keyboard', Config.OpenKey or 'F6')
 
 RegisterCommand('pop_admin_noclip', function()
     if not Admin.isAdmin or not Admin.perms.noclip then return end
@@ -228,11 +234,16 @@ RegisterCommand('pop_admin_noclip', function()
         })
     end
 end, false)
-RegisterKeyMapping('pop_admin_noclip', 'Admin : noclip', 'keyboard', Config.NoclipKey or 'F7')
+RegisterKeyMapping('pop_admin_noclip', L('key_noclip'), 'keyboard', Config.NoclipKey or 'F7')
 
 -- =====================================================================
 --  CALLBACKS NUI GÉNÉRAUX
 -- =====================================================================
+-- Langue de la NUI (html/i18n.js la demande au chargement de la page).
+RegisterNUICallback('pop:ready', function(_, cb)
+    cb({ locale = GetLocaleTable() })
+end)
+
 -- Sécurité Échap : si la NUI a caché le menu, le Lua arrête de bloquer les touches.
 RegisterNUICallback('menuHidden', function(_, cb)
     if Admin.open and not Admin.spec.active then
@@ -316,7 +327,7 @@ end)
 RegisterNUICallback('logGoto', function(data, cb)
     if data and data.x then
         SetEntityCoords(PlayerPedId(), data.x + 0.0, data.y + 0.0, data.z + 0.0, false, false, false, true)
-        AdminNotify('Téléporté au point de déconnexion', 'success')
+        AdminNotify(L('tp_disconnect_point'), 'success')
     end
     cb({})
 end)
@@ -385,38 +396,38 @@ RegisterNUICallback('quickAction', function(data, cb)
         SetEntityInvincible(PlayerPedId(), Admin.godmode)
         SetPlayerInvincible(PlayerId(), Admin.godmode)
         if Admin.godmode then AdminStartGodmode() end
-        AdminNotify(Admin.godmode and 'Godmode activé' or 'Godmode désactivé', 'success')
+        AdminNotify(Admin.godmode and L('godmode_on') or L('godmode_off'), 'success')
     elseif id == 'invisible' then
         Admin.invisible = not Admin.invisible
         SetEntityVisible(PlayerPedId(), not Admin.invisible, false)
-        AdminNotify(Admin.invisible and 'Invisible' or 'Visible', 'success')
+        AdminNotify(Admin.invisible and L('invisible_on') or L('invisible_off'), 'success')
     elseif id == 'heal' then
         TriggerEvent('pop_admin:heal')
-        AdminNotify('Soigné', 'success')
+        AdminNotify(L('healed_self'), 'success')
     elseif id == 'revive' then
         TriggerEvent('pop_admin:revive')
-        AdminNotify('Réanimé', 'success')
+        AdminNotify(L('revived_self'), 'success')
     elseif id == 'fix' then
         local veh = GetVehiclePedIsIn(PlayerPedId(), false)
         if veh ~= 0 then
             SetVehicleFixed(veh); SetVehicleDeformationFixed(veh)
             SetVehicleEngineHealth(veh, 1000.0); SetVehiclePetrolTankHealth(veh, 1000.0)
-            AdminNotify('Véhicule réparé', 'success')
+            AdminNotify(L('veh_repaired'), 'success')
         else
-            AdminNotify('Pas dans un véhicule', 'error')
+            AdminNotify(L('not_in_vehicle'), 'error')
         end
     elseif id == 'tpm' then
         AdminTeleportToWaypoint()
     elseif id == 'cleararea' then
         local c = GetEntityCoords(PlayerPedId())
         ClearAreaOfVehicles(c.x, c.y, c.z, 50.0, false, false, false, false, false)
-        AdminNotify('Zone nettoyée', 'success')
+        AdminNotify(L('area_cleared'), 'success')
     elseif id == 'copycoords' then
         local ped = PlayerPedId()
         local c = GetEntityCoords(ped)
         local str = ('vector4(%.2f, %.2f, %.2f, %.2f)'):format(c.x, c.y, c.z, GetEntityHeading(ped))
         print('[pop_admin] ' .. str)
-        send('copyText', { text = str, label = 'Coordonnées copiées' })
+        send('copyText', { text = str, label = L('coords_copied') })
     elseif id == 'spec' then
         AdminToggleSpec()
     elseif id == 'shownames' then
@@ -425,7 +436,7 @@ RegisterNUICallback('quickAction', function(data, cb)
         AdminSpawnVehicle(data.model)
     elseif id == 'dv' then
         local veh = GetVehiclePedIsIn(PlayerPedId(), false)
-        if veh ~= 0 then DeleteEntity(veh); AdminNotify('Véhicule supprimé', 'success') end
+        if veh ~= 0 then DeleteEntity(veh); AdminNotify(L('veh_deleted'), 'success') end
     end
     send('selfState', {
         noclip = Admin.noclip, godmode = Admin.godmode,
@@ -441,7 +452,7 @@ end)
 function AdminTeleportToWaypoint()
     local blip = GetFirstBlipInfoId(8)
     if not DoesBlipExist(blip) then
-        AdminNotify('Aucun point GPS', 'error'); return
+        AdminNotify(L('no_waypoint'), 'error'); return
     end
     local coords = GetBlipInfoIdCoord(blip)
     local ped = PlayerPedId()
@@ -455,20 +466,20 @@ function AdminTeleportToWaypoint()
             break
         end
     end
-    AdminNotify('Téléporté au point GPS', 'success')
+    AdminNotify(L('tp_waypoint'), 'success')
 end
 
 function AdminSpawnVehicle(model)
     model = tostring(model or 'adder')
     local hash = GetHashKey(model)
     if not IsModelInCdimage(hash) or not IsModelAVehicle(hash) then
-        AdminNotify('Modèle invalide : ' .. model, 'error'); return
+        AdminNotify(L('invalid_model', model), 'error'); return
     end
     RequestModel(hash)
     local t = GetGameTimer()
     while not HasModelLoaded(hash) do
         Wait(0)
-        if GetGameTimer() - t > 5000 then AdminNotify('Chargement échoué', 'error'); return end
+        if GetGameTimer() - t > 5000 then AdminNotify(L('load_failed'), 'error'); return end
     end
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)
@@ -477,7 +488,7 @@ function AdminSpawnVehicle(model)
     SetPedIntoVehicle(ped, veh, -1)
     SetVehicleNumberPlateText(veh, 'ADMIN')
     SetModelAsNoLongerNeeded(hash)
-    AdminNotify('Véhicule : ' .. model, 'success')
+    AdminNotify(L('veh_spawned', model), 'success')
 end
 
 RegisterNUICallback('persona', function(data, cb)
@@ -489,7 +500,7 @@ RegisterNUICallback('persona', function(data, cb)
     elseif data.do_ == 'goto' and data.x then
         SetEntityCoords(PlayerPedId(), data.x + 0.0, data.y + 0.0, data.z + 0.0, false, false, false, true)
         if data.h then SetEntityHeading(PlayerPedId(), data.h + 0.0) end
-        AdminNotify('Téléporté : ' .. tostring(data.label or ''), 'success')
+        AdminNotify(L('tp_done', tostring(data.label or '')), 'success')
     elseif data.do_ == 'model' and data.model then
         local hash = GetHashKey(data.model)
         RequestModel(hash)
@@ -498,9 +509,9 @@ RegisterNUICallback('persona', function(data, cb)
         if HasModelLoaded(hash) then
             SetPlayerModel(PlayerId(), hash)
             SetModelAsNoLongerNeeded(hash)
-            AdminNotify('Incarné : ' .. tostring(data.label or data.model), 'success')
+            AdminNotify(L('model_applied', tostring(data.label or data.model)), 'success')
         else
-            AdminNotify('Modèle introuvable', 'error')
+            AdminNotify(L('model_not_found'), 'error')
         end
     end
     cb({})
@@ -514,7 +525,7 @@ RegisterNUICallback('openMapZones', function(_, cb)
     if GetResourceState('MapZones') == 'started' then
         ExecuteCommand('mapzones')
     else
-        AdminNotify('Ressource MapZones absente', 'error')
+        AdminNotify(L('res_missing', 'MapZones'), 'error')
     end
     cb({})
 end)
@@ -528,7 +539,7 @@ RegisterNUICallback('openDoorbuilder', function(_, cb)
         -- le serveur revérifie les droits admin avant d'ouvrir
         TriggerServerEvent('pop_doorlock:builder:request')
     else
-        AdminNotify('Ressource pop_doorlock absente', 'error')
+        AdminNotify(L('res_missing', 'pop_doorlock'), 'error')
     end
     cb({})
 end)
