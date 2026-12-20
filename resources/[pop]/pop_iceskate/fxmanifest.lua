@@ -17,12 +17,14 @@ client_scripts {
     'client/compat.lua',
     'client/skate.lua',
     'client/main.lua',
+    'client/tp_temp.lua', -- TEMPORAIRE
 }
 
 server_scripts {
     'bridge/server.lua',
     'server/compat.lua',
     'server/main.lua',
+    'server/tp_temp.lua', -- TEMPORAIRE
 }
 
 escrow_ignore {
