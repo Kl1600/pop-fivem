@@ -1,141 +1,232 @@
--- Dépôt de chèques.
--- Émetteur débité : coffre entreprise (chèque d'entreprise) ou compte ESX 'bank' de l'émetteur.
--- Bénéficiaire crédité : compte ESX 'bank' du joueur, ou coffre de l'entreprise si le chèque
--- est à l'ordre d'une entreprise (seul son patron peut alors l'encaisser).
+-- Chèques (logique v1 et checksystem gardée, table banking_checks inchangée).
+-- Écriture : aucun débit, le chèque est un objet 'check' avec meta + une ligne 'active'.
+-- Dépôt : réservation atomique, puis débit de l'émetteur, crédit du bénéficiaire, retrait de l'objet.
 
-local ESX, INV = Bank.ESX, Bank.INV
+local function heldChecks(src)
+    local out = {}
+    for _, it in ipairs(Bank.Items.List(src, 'check')) do
+        if it.meta.checkId ~= nil then out[#out + 1] = it end
+    end
+    return out
+end
 
-local SQL_BANK_ADD = "UPDATE users SET accounts = JSON_SET(accounts, '$.bank', JSON_EXTRACT(accounts, '$.bank') + ?) WHERE identifier = ?"
-local SQL_BANK_REMOVE = "UPDATE users SET accounts = JSON_SET(accounts, '$.bank', JSON_EXTRACT(accounts, '$.bank') - ?) WHERE identifier = ? AND JSON_EXTRACT(accounts, '$.bank') >= ?"
+------------------------------------------------------------------------
+-- Chèques portés
+------------------------------------------------------------------------
 
-local function findHeldCheck(src, checkId)
-    for _, item in ipairs(Bank.GetHeldChecks(src)) do
-        if item.meta.checkId == checkId then return item end
+Bank.Register('pop_bank:getChecks', { session = 'bank' }, function(ctx)
+    local checks = {}
+    for _, it in ipairs(heldChecks(ctx.src)) do
+        local m = it.meta
+        checks[#checks + 1] = {
+            checkId = tostring(m.checkId),
+            amount = math.floor(tonumber(m.montant) or 0),
+            payee = tostring(m.beneficiaire or ''),
+            companyLabel = m.issuerCompanyLabel,
+            memo = tostring(m.motif or ''),
+        }
+    end
+    return true, { checks = checks }
+end)
+
+------------------------------------------------------------------------
+-- Dépôt (§10.6)
+------------------------------------------------------------------------
+
+local SQL_REVERT = "UPDATE banking_checks SET status = 'active', deposited_at = NULL WHERE unique_check_id = ?"
+
+Bank.Register('pop_bank:depositCheque', {
+    args = function(checkId)
+        if type(checkId) == 'number' then checkId = tostring(math.floor(checkId)) end
+        if type(checkId) ~= 'string' or #checkId < 1 or #checkId > 50 then return nil, 'check_not_found' end
+        return { checkId = checkId }
+    end,
+    session = 'bank', lock = true,
+}, function(ctx, a)
+    local src, checkId = ctx.src, a.checkId
+    local row = Bank.Sql.single('SELECT * FROM banking_checks WHERE unique_check_id = ?', { checkId })
+    if not row then return false, 'check_not_found' end
+    if row.status ~= 'active' then return false, 'check_already_used' end
+
+    local held
+    for _, it in ipairs(heldChecks(src)) do
+        if tostring(it.meta.checkId) == checkId then
+            held = it
+            break
+        end
+    end
+    if not held then return false, 'check_not_held' end
+
+    local amount = math.floor(tonumber(row.amount) or 0)
+    if amount <= 0 then return false, 'check_invalid' end
+
+    -- Bénéficiaire : entreprise (label exact) → seul son patron, crédit sur le compte d'entreprise.
+    local orderJob, orderLabel = Bank.FindJobByLabel(row.receiver_name)
+    if orderJob then
+        local boss, job = Bank.IsBoss(src)
+        if not boss or job.name ~= orderJob then return false, 'check_boss_only', { orderLabel } end
+    end
+
+    -- Émetteur : entreprise du chéquier ou compte perso (en ligne ou non).
+    local issuerJob = row.issuer_company
+    if issuerJob ~= nil and not Bank.ValidJob(issuerJob) then return false, 'check_invalid' end
+    local issuerOwner = issuerJob and ('company_' .. issuerJob) or row.issuer_identifier
+    if issuerJob then
+        local balance = Bank.Company.Get(issuerJob)
+        if not balance or balance < amount then return false, 'issuer_no_funds' end
+    else
+        local online = Bank.Mode ~= 'internal' and Bank.FindOnline(row.issuer_identifier)
+        if online and Bank.Accounts.Get(online) < amount then return false, 'issuer_no_funds' end
+    end
+
+    -- Réservation atomique : un autre dépôt du même chèque obtient affected = 0.
+    local claimed = Bank.Sql.update(
+        "UPDATE banking_checks SET status = 'deposited', deposited_at = NOW() WHERE unique_check_id = ? AND status = 'active'",
+        { checkId })
+    if claimed ~= 1 then return false, 'check_just_used' end
+
+    local function revertClaim() Bank.Sql.update(SQL_REVERT, { checkId }) end
+
+    -- 1. Débit de l'émetteur.
+    local debited
+    if issuerJob then
+        debited = Bank.Company.Remove(issuerJob, amount, 'pop_bank cheque')
+    else
+        debited = Bank.Accounts.RemoveOwner(row.issuer_identifier, amount, 'pop_bank cheque')
+    end
+    if not debited then
+        revertClaim()
+        return false, 'issuer_no_funds'
+    end
+    local function refundIssuer()
+        if issuerJob then return Bank.Company.Add(issuerJob, amount, 'pop_bank refund') end
+        return Bank.Accounts.AddOwner(row.issuer_identifier, amount, 'pop_bank refund')
+    end
+
+    -- 2. Crédit du bénéficiaire.
+    local credited
+    if orderJob then
+        credited = Bank.Company.Add(orderJob, amount, 'pop_bank cheque')
+    else
+        credited = Bank.Accounts.Add(src, amount, 'pop_bank cheque')
+    end
+    if not credited then
+        refundIssuer()
+        revertClaim()
+        return false, orderJob and 'company_unavailable' or 'error'
+    end
+
+    -- 3. Retrait de l'objet chèque.
+    if not Bank.Items.Remove(src, held) then
+        if orderJob then Bank.Company.Remove(orderJob, amount, 'pop_bank refund')
+        else Bank.Accounts.Remove(src, amount, 'pop_bank refund') end
+        refundIssuer()
+        revertClaim()
+        return false, 'check_not_held'
+    end
+
+    local receiverOwner = orderJob and ('company_' .. orderJob) or ctx.identifier
+    local issuerDisplay = held.meta.issuerCompanyLabel or row.account_number
+    Bank.AddHistory(issuerOwner, 'cheque_out', amount, row.receiver_name, nil, 0, nil)
+    Bank.AddHistory(receiverOwner, 'cheque_in', amount, issuerDisplay, nil,
+        orderJob and (Bank.Company.Get(orderJob) or 0) or Bank.Accounts.Get(src), src)
+    Bank.Notify(src, L('check_cashed', Bank.Money(amount)), 'success')
+    Bank.Log('log_cheque_cashed', {
+        log_amount = Bank.Money(amount), log_target = row.receiver_name, log_note = checkId,
+    }, src)
+    return true, Bank.BuildState(src, ctx.identifier, ctx.session)
+end)
+
+------------------------------------------------------------------------
+-- Écriture (chéquier porté, depuis l'inventaire : pas de session)
+------------------------------------------------------------------------
+
+Bank.Register('pop_bank:chequeInfo', {
+    args = function(ref)
+        if type(ref) ~= 'string' then return nil, 'checkbook_missing' end
+        return { ref = ref }
+    end,
+}, function(ctx, a)
+    local info, err = Bank.ChequeInfo(ctx.src, a.ref)
+    if not info then return false, err end
+    return true, info
+end)
+
+local function newCheckId()
+    for _ = 1, 5 do
+        local id = ('CHK-%d-%d'):format(os.time(), math.random(1000, 9999))
+        local exists = Bank.Sql.scalar('SELECT 1 FROM banking_checks WHERE unique_check_id = ?', { id })
+        if exists == nil then return id end
     end
     return nil
 end
 
--- Vérification du solde de l'émetteur avant de réserver le chèque.
-local function issuerHasFunds(row, debitChestId, amount)
-    if debitChestId then
-        local available = INV:GetStaticChestItemCount(debitChestId, 'cash')
-        return available ~= nil and available >= amount
-    end
-    local issuer = ESX.GetPlayerFromIdentifier(row.issuer_identifier)
-    return not issuer or issuer.getAccount('bank').money >= amount
-end
+Bank.Register('pop_bank:writeCheque', {
+    args = function(ref, payee, amount, memo)
+        if type(ref) ~= 'string' then return nil, 'checkbook_missing' end
+        payee = Bank.CleanText(payee, 60)
+        if not payee or utf8.len(payee) < 2 then return nil, 'cheque_invalid_payee' end
+        local n = Bank.ValidAmount(amount)
+        if not n then return nil, 'invalid_amount' end
+        if memo ~= nil and type(memo) ~= 'string' then return nil, 'error' end
+        return { ref = ref, payee = payee, amount = n, memo = Bank.CleanText(memo or '', 60) }
+    end,
+    lock = true,
+}, function(ctx, a)
+    local src = ctx.src
+    if not Bank.ChequeWriteEnabled() then return false, 'cheques_disabled' end
+    local book = Bank.Items.Find(src, 'checkbook', a.ref) or Bank.Items.Find(src, 'checkbook_company', a.ref)
+    if not book then return false, 'checkbook_missing' end
 
--- Débite l'émetteur (solde revérifié). Renvoie removed, refund().
-local function debitIssuer(row, debitChestId, amount)
-    if debitChestId then
-        local removed = INV:RemoveItemFromStaticChest(debitChestId, 'cash', amount)
-        return removed, function() INV:AddItemToStaticChest(debitChestId, 'cash', amount) end
-    end
+    local meta = {}
+    for k, v in pairs(book.meta) do meta[k] = v end
+    local issued = math.floor(tonumber(meta.chequesIssued) or 0)
+    local max = Config.Cheques.PerCheckbook
+    if issued >= max then return false, 'checkbook_empty', { max } end
 
-    local issuer = ESX.GetPlayerFromIdentifier(row.issuer_identifier)
-    if issuer then
-        local removed = false
-        if issuer.getAccount('bank').money >= amount then
-            issuer.removeAccountMoney('bank', amount, 'Chèque débité')
-            removed = true
-        end
-        return removed, function()
-            local p = ESX.GetPlayerFromIdentifier(row.issuer_identifier)
-            if p then
-                p.addAccountMoney('bank', amount, 'Chèque annulé')
-            else
-                MySQL.update(SQL_BANK_ADD, { amount, row.issuer_identifier })
-            end
-        end
+    -- Entreprise émettrice lue dans la meta du chéquier, jamais envoyée par le client.
+    local company, companyLabel
+    if book.name == 'checkbook_company' then
+        company = meta.company
+        if not Bank.ValidJob(company) then return false, 'check_invalid' end
+        companyLabel = tostring(meta.companyLabel or company)
     end
 
-    -- Émetteur hors ligne : débit direct en base, seulement si le solde suffit.
-    local changed = MySQL.update.await(SQL_BANK_REMOVE, { amount, row.issuer_identifier, amount })
-    return (changed or 0) > 0, function()
-        MySQL.update(SQL_BANK_ADD, { amount, row.issuer_identifier })
-    end
-end
+    local accountNumber = Bank.GetAccountNumber(company and ('company_' .. company) or ctx.identifier)
+    local checkId = accountNumber and newCheckId()
+    if not checkId then return false, 'error' end
 
--- Crédite le bénéficiaire. Renvoie true si crédité.
-local function creditReceiver(src, creditChestId, amount)
-    if creditChestId then
-        return INV:AddItemToStaticChest(creditChestId, 'cash', amount) == true, 'receiver_full'
-    end
-    local receiver = ESX.GetPlayerFromId(src)
-    if not receiver then return false end
-    receiver.addAccountMoney('bank', amount, 'Chèque encaissé')
-    return true
-end
+    local insertId = Bank.Sql.insert([[INSERT INTO banking_checks
+        (unique_check_id, issuer_identifier, account_number, receiver_name, issuer_company, amount, status)
+        VALUES (?, ?, ?, ?, ?, ?, 'active')]],
+        { checkId, ctx.identifier, accountNumber, a.payee, company, a.amount })
+    if not insertId then return false, 'error' end
 
--- Après réservation du chèque en base : débit, crédit, retrait de l'objet. Annule tout en cas d'échec.
-local function settle(src, checkId, row, heldItem, amount, debitChestId, creditChestId)
-    local function revertClaim()
-        MySQL.update("UPDATE banking_checks SET status = 'active', deposited_at = NULL WHERE unique_check_id = ?", { checkId })
-    end
-
-    local removed, refundIssuer = debitIssuer(row, debitChestId, amount)
-    if not removed then
-        Bank.Notify(src, L('issuer_no_funds'), Bank.ICON_WARN)
-        revertClaim()
-        return
+    local given = Bank.Items.Give(src, 'check', {
+        checkId = checkId,
+        beneficiaire = a.payee,
+        montant = a.amount,
+        numeroCompte = accountNumber,
+        issuerCompany = company,
+        issuerCompanyLabel = companyLabel,
+        motif = a.memo,
+    })
+    if not given then
+        Bank.Sql.update('DELETE FROM banking_checks WHERE id = ?', { insertId })
+        return false, 'inventory_full'
     end
 
-    local credited, reason = creditReceiver(src, creditChestId, amount)
-    if not credited then
-        refundIssuer()
-        if reason then Bank.Notify(src, L(reason), Bank.ICON_WARN) end
-        revertClaim()
-        return
+    meta.chequesIssued = issued + 1
+    if meta.chequesIssued >= max then
+        Bank.Items.Remove(src, book)
+        Bank.Notify(src, L('checkbook_thrown'), 'info')
+    else
+        Bank.Items.SetMeta(src, book, meta)
     end
 
-    INV:removeItemById(src, heldItem.id)
-    Bank.Notify(src, L('check_cashed', amount), Bank.ICON_OK)
-end
-
-RegisterNetEvent('pop_bank:depositCheque', function(checkId)
-    local src = source
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer or type(checkId) ~= 'string' and type(checkId) ~= 'number' then return end
-    if not Bank.IsNearBank(src) then return end
-
-    MySQL.single('SELECT * FROM banking_checks WHERE unique_check_id = ?', { checkId }, function(row)
-        if not row then return Bank.Notify(src, L('check_not_found'), Bank.ICON_WARN) end
-        if row.status ~= 'active' then return Bank.Notify(src, L('check_already_used'), Bank.ICON_WARN) end
-
-        local heldItem = findHeldCheck(src, checkId)
-        if not heldItem then return Bank.Notify(src, L('check_not_held'), Bank.ICON_WARN) end
-
-        local amount = tonumber(row.amount)
-        if not amount or amount <= 0 then return Bank.Notify(src, L('check_invalid'), Bank.ICON_WARN) end
-
-        local debitChestId = row.issuer_company and Bank.CompanyChestId(row.issuer_company) or nil
-
-        local creditChestId = nil
-        local orderJobName, orderJobLabel = Bank.FindJobByLabel(row.receiver_name)
-        if orderJobName then
-            local boss, job = Bank.IsBoss(xPlayer)
-            if not boss or job.name ~= orderJobName then
-                return Bank.Notify(src, L('check_boss_only', orderJobLabel), Bank.ICON_WARN)
-            end
-            creditChestId = Bank.CompanyChestId(orderJobName)
-        end
-
-        if not issuerHasFunds(row, debitChestId, amount) then
-            return Bank.Notify(src, L('issuer_no_funds'), Bank.ICON_WARN)
-        end
-
-        -- Réservation atomique : si une autre requête a déjà déposé ce chèque, affected = 0.
-        MySQL.update(
-            "UPDATE banking_checks SET status = 'deposited', deposited_at = NOW() WHERE unique_check_id = ? AND status = 'active'",
-            { checkId },
-            function(affected)
-                if not affected or affected == 0 then
-                    return Bank.Notify(src, L('check_just_used'), Bank.ICON_WARN)
-                end
-                CreateThread(function() -- thread : requêtes .await possibles
-                    settle(src, checkId, row, heldItem, amount, debitChestId, creditChestId)
-                end)
-            end
-        )
-    end)
+    Bank.Log('log_cheque_created', {
+        log_amount = Bank.Money(a.amount), log_target = a.payee, log_note = a.memo ~= '' and a.memo or checkId,
+    }, src)
+    Bank.Debug('cheque %s written by %s', checkId, src)
+    return true, { id = checkId, amount = a.amount }
 end)

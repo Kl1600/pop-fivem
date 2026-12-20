@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title>pop_bank</title>
+  <link rel="stylesheet" href="kit/pop.css">
+  <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Icônes SVG inline (aucun CDN) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-atm" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M7 15h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17M7 9v8h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M7 14.5h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-cheque" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 14.5c1.2-1.6 2.2-1.6 3 0s1.8 1.6 3 0M15 14.5h3M6.5 9.5h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-company" viewBox="0 0 24 24"><path d="M4 20V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v14M14 10h5a1 1 0 0 1 1 1v9M3 20h18M7.5 9h3M7.5 12.5h3M7.5 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <!-- Banque / distributeur -->
+  <section id="bank" class="pop-fade" aria-live="polite">
+    <header class="bk-head">
+      <div class="bk-badge"><svg class="ico" id="bkIcon"><use href="#i-bank"/></svg></div>
+      <div class="bk-titles">
+        <div class="bk-label" id="bkLabel"></div>
+        <div class="bk-sub">
+          <span data-locale="account_number"></span>
+          <span class="num bk-account" id="bkAccount"></span>
+          <button class="bk-iconbtn" id="bkCopy" type="button"><svg class="ico"><use href="#i-copy"/></svg></button>
+        </div>
+      </div>
+      <button class="bk-iconbtn bk-close" id="bkClose" type="button"><svg class="ico"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="bk-balance">
+      <div class="bk-caption" data-locale="balance"></div>
+      <div class="bk-big num" id="bkBalance"></div>
+      <div class="bk-cash" id="bkCashRow"><span data-locale="cash"></span><span class="num" id="bkCash"></span></div>
+    </div>
+
+    <nav class="bk-tabs" id="bkTabs">
+      <button type="button" class="bk-tab" data-tab="account" data-locale="tab_account"></button>
+      <button type="button" class="bk-tab" data-tab="transfer" data-locale="tab_transfer"></button>
+      <button type="button" class="bk-tab" data-tab="history" data-locale="tab_history"></button>
+      <button type="button" class="bk-tab" data-tab="company" data-locale="tab_company"></button>
+      <button type="button" class="bk-tab" data-tab="cheques" data-locale="tab_cheques"></button>
+      <button type="button" class="bk-tab" data-tab="services" data-locale="tab_services"></button>
+    </nav>
+
+    <div class="bk-body">
+      <!-- Compte -->
+      <div class="bk-pane" data-pane="account">
+        <label class="bk-field">
+          <span class="bk-caption" data-locale="amount"></span>
+          <span class="bk-input"><span class="bk-cur" data-cur></span><input type="text" inputmode="numeric" id="accAmount" autocomplete="off" placeholder="0"></span>
+        </label>
+        <div class="bk-chips" id="accQuick"></div>
+        <div class="bk-row">
+          <button type="button" class="bk-btn is-primary" id="accDeposit" data-locale="deposit"></button>
+          <button type="button" class="bk-btn" id="accWithdraw" data-locale="withdraw"></button>
+        </div>
+        <div class="bk-err" id="accErr"></div>
+        <div class="bk-mini" id="accMini">
+          <div class="bk-caption" data-locale="tab_history"></div>
+          <div class="bk-list" id="accHistory"></div>
+        </div>
+      </div>
+
+      <!-- Virement -->
+      <div class="bk-pane" data-pane="transfer">
+        <div id="trForm">
+          <label class="bk-field">
+            <span class="bk-caption" data-locale="transfer_to"></span>
+            <span class="bk-input"><input type="text" id="trTarget" maxlength="20" autocomplete="off" data-ph="transfer_hint"></span>
+          </label>
+          <label class="bk-field">
+            <span class="bk-caption" data-locale="amount"></span>
+            <span class="bk-input"><span class="bk-cur" data-cur></span><input type="text" inputmode="numeric" id="trAmount" autocomplete="off" placeholder="0"></span>
+          </label>
+          <label class="bk-field">
+            <span class="bk-caption" data-locale="note"></span>
+            <span class="bk-input"><input type="text" id="trNote" maxlength="60" autocomplete="off"></span>
+          </label>
+          <div class="bk-row">
+            <button type="button" class="bk-btn is-primary is-wide" id="trSend" data-locale="send"></button>
+          </div>
+        </div>
+        <div class="bk-confirm" id="trConfirm">
+          <div class="bk-confirm-icon"><svg class="ico"><use href="#i-out"/></svg></div>
+          <div class="bk-confirm-text" id="trConfirmText"></div>
+          <div class="bk-confirm-note" id="trConfirmNote"></div>
+          <div class="bk-row">
+            <button type="button" class="bk-btn" id="trBack" data-locale="cancel"></button>
+            <button type="button" class="bk-btn is-primary" id="trGo" data-locale="confirm"></button>
+          </div>
+        </div>
+        <div class="bk-err" id="trErr"></div>
+      </div>
+
+      <!-- Historique -->
+      <div class="bk-pane" data-pane="history">
+        <div class="bk-list" id="hiList"></div>
+        <button type="button" class="bk-btn is-ghost is-wide" id="hiMore" data-locale="history_more"></button>
+        <div class="bk-err" id="hiErr"></div>
+      </div>
+
+      <!-- Entreprise -->
+      <div class="bk-pane" data-pane="company">
+        <div class="bk-card">
+          <div class="bk-card-head">
+            <svg class="ico"><use href="#i-company"/></svg>
+            <span id="coLabel"></span>
+            <span class="num bk-muted" id="coAccount"></span>
+          </div>
+          <div class="bk-caption" data-locale="company_balance"></div>
+          <div class="bk-mid num" id="coBalance"></div>
+        </div>
+        <label class="bk-field">
+          <span class="bk-caption" data-locale="amount"></span>
+          <span class="bk-input"><span class="bk-cur" data-cur></span><input type="text" inputmode="numeric" id="coAmount" autocomplete="off" placeholder="0"></span>
+        </label>
+        <div class="bk-row">
+          <button type="button" class="bk-btn is-primary" id="coDeposit" data-locale="company_deposit"></button>
+          <button type="button" class="bk-btn" id="coWithdraw" data-locale="company_withdraw"></button>
+        </div>
+        <div class="bk-err" id="coErr"></div>
+        <div class="bk-caption bk-sep" data-locale="tab_history"></div>
+        <div class="bk-list" id="coList"></div>
+        <button type="button" class="bk-btn is-ghost is-wide" id="coMore" data-locale="history_more"></button>
+      </div>
+
+      <!-- Chèques -->
+      <div class="bk-pane" data-pane="cheques">
+        <div class="bk-list" id="chList"></div>
+        <div class="bk-err" id="chErr"></div>
+      </div>
+
+      <!-- Services -->
+      <div class="bk-pane" data-pane="services">
+        <div class="bk-list" id="svList"></div>
+        <div class="bk-err" id="svErr"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chèque : document dessiné (exception diégétique) -->
+  <section id="cheque" class="pop-fade">
+    <div class="cq-paper">
+      <div class="cq-head">
+        <div class="cq-brand">
+          <svg class="ico"><use href="#i-bank"/></svg>
+          <div>
+            <div class="cq-title" data-locale="cheque_title"></div>
+            <div class="cq-bank" data-locale="bank_title"></div>
+          </div>
+        </div>
+        <div class="cq-date">
+          <span class="cq-lbl" data-locale="cheque_date"></span>
+          <span class="cq-line num" id="cqDate"></span>
+        </div>
+      </div>
+
+      <div class="cq-banner" id="cqBanner"></div>
+
+      <div class="cq-grid">
+        <label class="cq-field cq-payee">
+          <span class="cq-lbl" data-locale="cheque_pay_to"></span>
+          <input type="text" id="cqPayee" maxlength="60" autocomplete="off" data-ph="cheque_payee_ph">
+        </label>
+        <label class="cq-field cq-amount">
+          <span class="cq-lbl" data-locale="cheque_amount"></span>
+          <span class="cq-amountbox"><span class="cq-cur" id="cqCur"></span><input type="text" inputmode="numeric" id="cqAmount" autocomplete="off" placeholder="0"></span>
+        </label>
+      </div>
+
+      <label class="cq-field">
+        <span class="cq-lbl" data-locale="cheque_words"></span>
+        <input type="text" id="cqWords" maxlength="80" autocomplete="off">
+      </label>
+
+      <div class="cq-grid cq-bottom">
+        <label class="cq-field cq-memo">
+          <span class="cq-lbl" data-locale="cheque_memo"></span>
+          <input type="text" id="cqMemo" maxlength="60" autocomplete="off">
+        </label>
+        <label class="cq-field cq-sign">
+          <span class="cq-lbl" data-locale="cheque_signature"></span>
+          <input type="text" id="cqSignature" readonly tabindex="-1">
+        </label>
+      </div>
+
+      <div class="cq-foot">
+        <span class="cq-remaining" id="cqRemaining"></span>
+        <span class="cq-err" id="cqErr"></span>
+        <div class="cq-actions">
+          <button type="button" class="cq-btn" id="cqCancel" data-locale="cancel"></button>
+          <button type="button" class="cq-btn is-primary" id="cqSign" data-locale="cheque_sign"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="kit/pop.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

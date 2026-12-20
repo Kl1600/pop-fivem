@@ -4,17 +4,11 @@ lua54 'yes'
 
 name 'pop_bank'
 author 'KL'
-version '1.1.0'
-description 'Agences bancaires : consultation de compte et dépôt de chèques'
+description 'Bank: branches, ATMs, transfers, history, company account, cheques, bank card, safes'
 
-dependencies {
-    'es_extended',
-    'oxmysql',
-    'ox_lib',
-    'ox_target',
-    'pop_inventory',
-    'checksystem',
-}
+-- Seule dépendance obligatoire : oxmysql. Framework, inventaire, target, pop_inventory,
+-- pop_logs et systèmes de société sont détectés au démarrage (bridge/, GetResourceState).
+dependency 'oxmysql'
 
 shared_scripts {
     'config.lua',
@@ -23,17 +17,30 @@ shared_scripts {
 }
 
 client_scripts {
-    '@ox_lib/init.lua',
     'bridge/client.lua',
     'client/main.lua',
+    'client/nui.lua',
+    'client/cheques.lua',
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     'bridge/server.lua',
     'server/common.lua',
+    'server/database.lua',
     'server/accounts.lua',
+    'server/company.lua',
+    'server/items.lua',
+    'server/bank.lua',
     'server/cheques.lua',
+    'server/exports.lua',
+}
+
+ui_page 'web/index.html'
+
+files {
+    'web/index.html',
+    'web/**',
 }
 
 escrow_ignore {
@@ -41,3 +48,5 @@ escrow_ignore {
     'locales/*.lua',
     'bridge/*.lua',
 }
+
+version '2.0.0'
