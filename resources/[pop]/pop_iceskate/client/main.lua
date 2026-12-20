@@ -3,10 +3,17 @@
 -- (Comptoirs et activation de la glisse sur la glace.)
 
 local myState = ('player:%s'):format(GetPlayerServerId(PlayerId()))
+local function dbg(msg, ...)
+    if Config.Debug then print(('^5[pop_iceskate] ' .. msg .. '^7'):format(...)) end
+end
+
 local watching = false
+-- Copie locale de l'état : dans un handler de state bag, LocalPlayer.state n'a pas encore
+-- la nouvelle valeur. On garde donc celle reçue par le handler.
+local myRink = LocalPlayer.state.pop_iceskate
 
 local function rentedRink()
-    return LocalPlayer.state.pop_iceskate
+    return myRink
 end
 
 local function inZone(p, z)
@@ -33,8 +40,10 @@ local function watch()
             local ped = PlayerPedId()
             local on = rink and canSkate(ped) and inZone(GetEntityCoords(ped), rink.zone)
             if on and not Skate.active then
+                if Config.Debug then print('^5[pop_iceskate] on the ice: glide ON^7') end
                 Skate.Start()
             elseif not on and Skate.active then
+                if Config.Debug then print('^5[pop_iceskate] off the ice: glide OFF^7') end
                 Skate.Stop()
             end
             Wait(250)
@@ -46,9 +55,10 @@ end
 
 AddStateBagChangeHandler('pop_iceskate', myState, function(_, _, value)
     dbg('state pop_iceskate = %s', tostring(value))
+    myRink = value
     if value then
         Ice.Notify(L('rented'), 'success')
-        SetTimeout(0, watch)
+        watch()
     else
         Skate.Stop()
     end
@@ -60,10 +70,6 @@ local function lacing(label)
         canCancel = true,
         anim = a and { dict = a.dict, clip = a.clip, flag = a.flag or 1 } or nil,
     })
-end
-
-local function dbg(msg, ...)
-    if Config.Debug then print(('^5[pop_iceskate] ' .. msg .. '^7'):format(...)) end
 end
 
 local function rent(index)
