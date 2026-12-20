@@ -1,4 +1,4 @@
--- TEMPORAIRE (tests) : reçoit le /tp validé par le serveur. Fondu noir de 300 ms, puis
+-- TEMPORAIRE (tests) : reçoit le /patinoire validé par le serveur. Fondu noir de 300 ms, puis
 -- placement à 2 m devant le comptoir. À supprimer avec server/tp_temp.lua.
 
 RegisterNetEvent('pop_iceskate:client:tpTemp', function(index)
