@@ -29,6 +29,7 @@ Callback.Register('pop_ems:setDuty', function(src, stationIndex, state)
         Ems.duty[src] = stationIndex
         Player(src).state:set('popEmsDuty', true, true)
         Ems.setFrameworkDuty(src, true)
+        Ems.setStatus(src, 'available') -- v2 : statut radio et liste des unités
         Ems.log('%s on duty (station %d)', src, stationIndex)
         -- Appels déjà ouverts renvoyés dans la réponse (le client n'est pas encore en service
         -- localement : un event envoyé avant la réponse serait ignoré).
@@ -120,6 +121,9 @@ local function onLeave(src)
     -- Comme patient : appel et transport libérés.
     if Ems.closeCallOf(src) then changed = true end
     if Ems.transported[src] then Ems.releaseTransport(src, false) end
+    -- v2 : siège libéré (l'équipement reste en place), housse supprimée.
+    if Ems.seated[src] then Ems.unseat(src, false) end
+    if Ems.bagged[src] then Ems.unbag(src, false) end
 
     -- Comme secouriste : service, véhicule, appels pris, action en cours.
     -- forced = true : sur un unload (joueur toujours connecté), le client reçoit dutyOff ;
@@ -149,6 +153,17 @@ AddEventHandler('onResourceStop', function(res)
         if GetPlayerName(patient) then Player(patient).state:set('popEmsTransport', nil, true) end
     end
     for src in pairs(Ems.duty) do
-        if GetPlayerName(src) then Player(src).state:set('popEmsDuty', false, true) end
+        if GetPlayerName(src) then
+            Player(src).state:set('popEmsDuty', false, true)
+            Player(src).state:set('popEmsStatus', nil, true)
+        end
+    end
+    -- v2 : aucun prop fantôme (brancards, fauteuils, sacs, housses), statebags patients remis à nil.
+    for netId in pairs(Ems.equipment) do Ems.deleteObject(netId) end
+    for patient in pairs(Ems.seated) do
+        if GetPlayerName(patient) then Player(patient).state:set('popEmsSeat', nil, true) end
+    end
+    for patient in pairs(Ems.bagged) do
+        if GetPlayerName(patient) then Player(patient).state:set('popEmsBagged', nil, true) end
     end
 end)

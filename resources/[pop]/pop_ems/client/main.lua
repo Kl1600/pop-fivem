@@ -1,5 +1,6 @@
 -- pop_ems : client. État local (service), vestiaire et tenue, garage, blips des hôpitaux,
--- helpers partagés (animations, modèles, sons, portes), exports client et nettoyage.
+-- helpers partagés (animations, modèles, sons, portes, équipements v2, panneaux NUI, hint,
+-- moniteur), option de gestion (pop_management), exports client et nettoyage.
 -- Le serveur décide de tout : le client affiche et demande.
 
 Ems = {
@@ -129,6 +130,254 @@ function Ems.SetRearDoors(veh, open)
     end
 end
 
+------------------------------------------------------------------------
+-- Helpers v2 : modèles, entités réseau, équipements, NUI (panneaux, sons, hint, moniteur)
+------------------------------------------------------------------------
+
+local myServerId = nil
+
+--- Server id du joueur local (mis en cache).
+function Ems.MyId()
+    if not myServerId or myServerId == 0 then myServerId = GetPlayerServerId(PlayerId()) end
+    return myServerId
+end
+
+local firstModels = {} -- [liste de config] = { index, hash } | false
+
+--- Premier modèle de la liste présent dans les fichiers du jeu : index, hash ; nil si aucun.
+function Ems.FirstModel(list)
+    if type(list) ~= 'table' then return nil end
+    local c = firstModels[list]
+    if c == nil then
+        c = false
+        for i, m in ipairs(list) do
+            local hash = type(m) == 'string' and joaat(m) or m
+            if hash and IsModelInCdimage(hash) then
+                c = { i, hash }
+                break
+            end
+        end
+        firstModels[list] = c
+        if not c and Config.Debug then
+            print(('[pop_ems] no valid model in list: %s'):format(table.concat(list, ', ')))
+        end
+    end
+    if not c then return nil end
+    return c[1], c[2]
+end
+
+--- Config d'un équipement (stretcher, wheelchair, bag, bodybag), ou nil.
+local EQUIP_CFG_KEY = { stretcher = 'Stretcher', wheelchair = 'Wheelchair', bag = 'MedBag', bodybag = 'BodyBag' }
+function Ems.EquipConfig(kind)
+    local key = EQUIP_CFG_KEY[kind]
+    local cfg = key and Config[key]
+    return type(cfg) == 'table' and cfg or nil
+end
+
+--- Fonctionnalité activée dans la config et au moins un modèle valide.
+function Ems.EquipEnabled(kind)
+    local cfg = Ems.EquipConfig(kind)
+    return cfg ~= nil and cfg.enabled == true and Ems.FirstModel(cfg.models) ~= nil
+end
+
+--- Liste des modèles d'un équipement (pour Bridge.Target.AddModel), {} si désactivé.
+function Ems.EquipModels(kind)
+    local cfg = Ems.EquipConfig(kind)
+    if not cfg or cfg.enabled ~= true or type(cfg.models) ~= 'table' then return {} end
+    return cfg.models
+end
+
+--- Statebag popEmsEquip d'une entité réseau (lecture pour l'affichage seulement), ou nil.
+function Ems.EquipState(entity)
+    if not entity or entity == 0 or not DoesEntityExist(entity) then return nil end
+    if not NetworkGetEntityIsNetworked(entity) then return nil end
+    local s = Entity(entity).state.popEmsEquip
+    return type(s) == 'table' and s or nil
+end
+
+--- Entité d'un netId si elle existe, sans attendre.
+function Ems.EntityFromNet(netId)
+    if math.type(netId) ~= 'integer' or not NetworkDoesEntityExistWithNetworkId(netId) then return nil end
+    local e = NetworkGetEntityFromNetworkId(netId)
+    if e == 0 or not DoesEntityExist(e) then return nil end
+    return e
+end
+
+--- Attend qu'une entité réseau existe (timeout en ms, 3 s par défaut). Renvoie l'entité, ou nil.
+function Ems.WaitEntity(netId, timeoutMs)
+    if math.type(netId) ~= 'integer' then return nil end
+    local timeout = GetGameTimer() + (timeoutMs or 3000)
+    while not NetworkDoesEntityExistWithNetworkId(netId) and GetGameTimer() < timeout do Wait(50) end
+    return Ems.EntityFromNet(netId)
+end
+
+--- Ped d'un joueur à partir de son server id, ou nil s'il n'est pas à portée.
+function Ems.PedOfServerId(id)
+    if math.type(id) ~= 'integer' then return nil end
+    local player = GetPlayerFromServerId(id)
+    if player == -1 then return nil end
+    local ped = GetPlayerPed(player)
+    if ped == 0 or not DoesEntityExist(ped) then return nil end
+    return ped
+end
+
+-- Équipements possédés : slot 'roll' (brancard ou fauteuil) et 'bag'. Recherche par modèle et
+-- statebag owner (le serveur peut créer un brancard pour moi, à la sortie d'un patient).
+local SLOT_KINDS = { roll = { 'stretcher', 'wheelchair' }, bag = { 'bag' } }
+local ownCache = {} -- [slot] = { t, netId, obj }
+
+function Ems.OwnEquipment(slot)
+    local kinds = SLOT_KINDS[slot]
+    if not kinds then return nil end
+    local now = GetGameTimer()
+    local c = ownCache[slot]
+    if c and now - c.t < 1000 then return c.netId, c.obj end
+    local hashes = {}
+    for _, kind in ipairs(kinds) do
+        for _, m in ipairs(Ems.EquipModels(kind)) do hashes[type(m) == 'string' and joaat(m) or m] = true end
+    end
+    local me, foundNet, foundObj = Ems.MyId(), nil, nil
+    if next(hashes) then
+        for _, obj in ipairs(GetGamePool('CObject')) do
+            if hashes[GetEntityModel(obj)] then
+                local s = Ems.EquipState(obj)
+                if s and s.owner == me and (s.kind == kinds[1] or s.kind == kinds[2]) then
+                    foundNet, foundObj = NetworkGetNetworkIdFromEntity(obj), obj
+                    break
+                end
+            end
+        end
+    end
+    ownCache[slot] = { t = now, netId = foundNet, obj = foundObj }
+    return foundNet, foundObj
+end
+
+--- Oublie le cache (après une sortie ou un rangement).
+function Ems.ResetOwnEquipment()
+    ownCache = {}
+end
+
+-- Objets exigés (pop_ems:itemsRequired, v1) : false = aucun objet testé à l'affichage.
+local itemsRequired = true
+CreateThread(function()
+    local a, b = Callback.Await('pop_ems:itemsRequired')
+    local value = a
+    if a == true and type(b) == 'boolean' then value = b end -- format uniforme ok, data
+    if value == false then itemsRequired = false end
+end)
+
+function Ems.ItemsRequired()
+    return itemsRequired
+end
+
+--- Geste court « poser / ramasser » ; mid() est appelée à mi-geste. À appeler dans un thread.
+local PICKUP = { dict = 'pickup_object', clip = 'pickup_low', ms = 1000 }
+function Ems.PickupGesture(ped, mid)
+    local loaded = Ems.LoadDict(PICKUP.dict)
+    if loaded then
+        TaskPlayAnim(ped, PICKUP.dict, PICKUP.clip, 8.0, -8.0, PICKUP.ms, 0, 0.0, false, false, false)
+    end
+    Wait(PICKUP.ms // 2)
+    if mid then mid() end
+    Wait(PICKUP.ms // 2)
+    if loaded then RemoveAnimDict(PICKUP.dict) end
+end
+
+--- Son WebAudio de la NUI (rien si Config.Sounds.enabled == false).
+function Ems.Sound(name)
+    local s = Config.Sounds
+    if not s or s.enabled == false then return end
+    SendNUIMessage({ action = 'sound', data = { name = name, volume = tonumber(s.volume) or 0.3 } })
+end
+
+--- Carte moniteur : 'flat' | 'charge' | 'shock' | 'pulse' (bpm) | 'stop'.
+function Ems.Monitor(mode, bpm)
+    local s = Config.Sounds or {}
+    SendNUIMessage({ action = 'monitor', data = {
+        mode = mode, bpm = bpm, sound = s.enabled ~= false, volume = tonumber(s.volume) or 0.3,
+    } })
+end
+
+local hintLabel = nil
+
+--- Puce « [G] texte » : label = clé de locale (equip_drop, equip_release, equip_leave) ; nil = cachée.
+--- only : ne cache que si la puce affichée est celle-là.
+function Ems.Hint(label, only)
+    if label then
+        hintLabel = label
+        SendNUIMessage({ action = 'hint', data = { show = true, key = Config.EquipKey or 'G', label = label } })
+    elseif hintLabel and (not only or only == hintLabel) then
+        hintLabel = nil
+        SendNUIMessage({ action = 'hint', data = { show = false } })
+    end
+end
+
+-- Panneaux avec focus (care, bag, pharmacy, radio) : un seul ouvert à la fois.
+local openPanel = nil
+local panelToken = 0
+local panelClosed = {} -- [name] = fn() appelée à la fermeture
+
+function Ems.OnPanelClosed(name, fn)
+    panelClosed[name] = fn
+end
+
+function Ems.PanelOpen()
+    return openPanel
+end
+
+--- Ferme le panneau ouvert (ou seulement `name` s'il est donné).
+function Ems.ClosePanel(name, keepFocus)
+    if not openPanel or (name and openPanel ~= name) then return end
+    local closing = openPanel
+    openPanel = nil
+    panelToken = panelToken + 1
+    SendNUIMessage({ action = closing, data = { show = false } })
+    if not keepFocus then SetNuiFocus(false, false) end
+    local fn = panelClosed[closing]
+    if fn then pcall(fn) end
+end
+
+--- Ouvre un panneau avec focus (ferme les autres). Renvoie un jeton (pour Ems.WatchPanel).
+function Ems.OpenPanel(name, data)
+    if openPanel and openPanel ~= name then Ems.ClosePanel(nil, true) end
+    data = data or {}
+    data.show = true
+    openPanel = name
+    panelToken = panelToken + 1
+    SendNUIMessage({ action = name, data = data })
+    SetNuiFocus(true, true)
+    return panelToken
+end
+
+--- Met à jour le contenu d'un panneau déjà ouvert (sans toucher au focus).
+function Ems.UpdatePanel(name, data)
+    if openPanel ~= name then return end
+    data = data or {}
+    data.show = true
+    SendNUIMessage({ action = name, data = data })
+end
+
+--- Thread Wait(500) tant que le panneau est ouvert : keep() == false le ferme.
+function Ems.WatchPanel(name, keep)
+    local token = panelToken
+    CreateThread(function()
+        while openPanel == name and panelToken == token do
+            Wait(500)
+            if openPanel ~= name or panelToken ~= token then break end
+            local ok, res = pcall(keep)
+            if not ok or res == false then
+                Ems.ClosePanel(name)
+                break
+            end
+        end
+    end)
+end
+
+-- Échap ou bouton fermer : le bridge a déjà rendu le focus.
+Bridge.OnUiClose(function()
+    Ems.ClosePanel(nil, true)
+end)
+
 local function isMedicJob()
     -- Standalone : ACE vérifiée par le serveur, on affiche les options.
     if Bridge.Framework == 'standalone' then return true end
@@ -174,7 +423,14 @@ local function setLocalDuty(state, stationIndex)
     if Ems.onDuty == state then return end
     Ems.onDuty = state
     Ems.station = state and stationIndex or nil
-    if state then applyServiceOutfit() else restoreCivilOutfit() end
+    if state then
+        applyServiceOutfit()
+    else
+        restoreCivilOutfit()
+        Ems.ClosePanel()
+        Ems.Monitor('stop')
+        Ems.ResetOwnEquipment()
+    end
     for _, fn in ipairs(dutyHooks) do
         local ok, err = pcall(fn, state)
         if not ok and Config.Debug then print(('[pop_ems] duty hook error: %s'):format(err)) end
@@ -225,6 +481,12 @@ end
 
 local ZONE_SIZE = vec3(2.0, 2.0, 2.0)
 
+local function openBossMenu()
+    if GetResourceState('pop_management') ~= 'started' then return end
+    local ok = pcall(function() exports.pop_management:openBossMenu(Config.Job.name) end)
+    if not ok then Bridge.Notify(L('boss_menu_hint'), 'info') end
+end
+
 local function addStationZones()
     for i, station in ipairs(Config.Stations) do
         Bridge.Target.AddBoxZone(('pop_ems_locker_%d'):format(i), station.locker, ZONE_SIZE, 0.0, {
@@ -237,6 +499,12 @@ local function addStationZones()
                 label = L('duty_off_label'), icon = 'fas fa-shirt', distance = Config.Distances.zone,
                 canInteract = function() return isMedicJob() and Ems.onDuty end,
                 onSelect = function() requestDuty(i, false) end,
+            },
+            {
+                -- Gestion : renvoie vers pop_management s'il est lancé (sinon l'option n'apparaît pas).
+                label = L('target_boss'), icon = 'fas fa-briefcase', distance = Config.Distances.zone,
+                canInteract = function() return isMedicJob() and GetResourceState('pop_management') == 'started' end,
+                onSelect = openBossMenu,
             },
         })
 

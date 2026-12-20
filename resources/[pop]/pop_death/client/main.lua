@@ -128,6 +128,11 @@ RegisterNetEvent('pop_death:client:restore', function(seconds)
     end)
 end)
 
+-- Réapparition forcée par le serveur (export forceRespawn, ex. dépôt à la morgue par pop_ems).
+RegisterNetEvent('pop_death:client:forceRespawn', function(coords, label)
+    if state.dead and not state.respawning and coords then respawnAt(coords, label) end
+end)
+
 exports('isDead', function() return state.dead end)
 
 AddEventHandler('onResourceStop', function(res)

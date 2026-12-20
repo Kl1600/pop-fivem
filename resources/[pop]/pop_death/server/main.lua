@@ -86,3 +86,18 @@ exports('isDead', function(src)
     local identifier = Bridge.GetIdentifier(src)
     return identifier ~= nil and deaths[identifier] ~= nil
 end)
+
+-- Export serveur (pop_ems, morgue) : réapparition immédiate à l'hôpital le plus proche, sans
+-- attendre la fin du délai. Renvoie true si le joueur était mort et que la réapparition est lancée.
+-- NOTE: faim et soif remises comme pour une réapparition normale (resetStatus).
+exports('forceRespawn', function(src)
+    src = tonumber(src)
+    if not src or not GetPlayerName(src) then return false end
+    local identifier = Bridge.GetIdentifier(src)
+    if not identifier or not deaths[identifier] then return false end
+    deaths[identifier] = nil
+    resetStatus(src)
+    local hospital = nearestHospital(Bridge.GetCoords(src))
+    TriggerClientEvent('pop_death:client:forceRespawn', src, hospital.coords, hospital.label)
+    return true
+end)

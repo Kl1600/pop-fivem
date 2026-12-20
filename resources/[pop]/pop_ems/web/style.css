@@ -1,46 +1,53 @@
-/* pop_ems : DA POP (identique à pop_notify). Surcharge du kit, ne modifie pas kit/.
-   Police : même @import que pop_notify ; hors ligne, repli automatique sur la police système.
-   Pas de dégradé : verre sombre, filets fins, un seul accent. */
-@import url(https://fonts.cdnfonts.com/css/tt-firs-neue-trl);
+/* pop_ems : DA POP « liquid glass » (SPEC-v2 §7). Surcharge du kit, ne modifie pas kit/.
+   La matière (variables --glass-*) vient de glass.css, chargé après ce fichier.
+   Police Outfit servie en local (web/fonts), repli système si le fichier manque. */
+@font-face {
+  font-family: 'Outfit';
+  src: url('fonts/Outfit-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
-  --pop-accent: #5d90ec;               /* remplacé par Config.AccentColor */
-  --ems-bg: rgba(10, 10, 12, .4);
-  --ems-border: rgba(255, 255, 255, .1);
+  --pop-accent: #5695C8;               /* remplacé par Config.AccentColor */
   --ems-line: rgba(255, 255, 255, .08);
   --ems-muted: rgba(255, 255, 255, .55);
   --ems-faint: rgba(255, 255, 255, .35);
-  --ems-danger: #e5484d;               /* zone grave */
+  --ems-danger: #e5484d;               /* valeur grave */
   --ems-ok: rgba(255, 255, 255, .82);  /* zone saine */
   --ems-lcd: rgba(0, 0, 0, .5);
   --ems-lcd-text: #e9eef7;
-  --ems-font: 'TT Firs Neue Trl', 'TT Firs Neue', 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif;
+  --ems-font: 'Outfit', 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif;
   --ems-size: .875rem;                 /* 14 px en 1080p */
   --ems-size-sm: .75rem;               /* 12 px en 1080p */
   --ems-edge: 1.75rem;                 /* marge écran */
+  --ems-motion: 200ms;
+  /* Remplissage d'accent : reflet clair sur la couleur d'accent (suit Config.AccentColor) */
+  --ems-accent-fill: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0)), var(--pop-accent);
   font-size: 1.4815vh;                 /* 1rem = 16 px en 1080p, 21 px en 1440p */
 }
 
 body { font-family: var(--ems-font); font-size: var(--ems-size); }
 [hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
 
-/* Panneau verre sombre */
+/* ---------------- Panneau verre (la matière vient de glass.css) ---------------- */
 .ems-panel {
   position: relative;
-  background: var(--ems-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--ems-border);
-  border-radius: 4px;
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
   color: #fff;
   box-sizing: border-box;
   overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 
 .ems-head { display: flex; align-items: center; gap: .625rem; min-width: 0; }
+.ems-head-col { flex-direction: column; align-items: flex-start; gap: .125rem; }
 .ems-head-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .ems-eyebrow { font-size: .625rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ems-faint); line-height: 1.3; }
-.ems-title { font-weight: 600; line-height: 1.2; min-width: 0; }
+.ems-title { flex: 1 1 auto; font-size: var(--ems-size); font-weight: 600; line-height: 1.2; min-width: 0; }
+.ems-sub { font-size: var(--ems-size-sm); color: var(--ems-muted); }
 .ems-icon {
   flex: 0 0 auto;
   display: inline-grid; place-items: center;
@@ -49,6 +56,138 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
   background: #fff;
 }
 .ems-icon svg { width: .75rem; height: .75rem; fill: #0a0a0c; }
+
+.ems-label {
+  font-size: var(--ems-size-sm); color: var(--ems-faint);
+  letter-spacing: .08em; text-transform: uppercase;
+  margin: .875rem 0 .5rem;
+}
+.ems-foot { margin: .75rem 0 0; font-size: var(--ems-size-sm); color: var(--ems-muted); }
+
+/* Bouton fermer : petite puce de texte */
+.ems-close {
+  flex: 0 0 auto;
+  padding: .25rem .625rem;
+  font-size: var(--ems-size-sm);
+  color: var(--ems-muted);
+  cursor: pointer;
+  max-width: 45%;
+}
+.ems-close:hover { color: #fff; }
+
+/* Bouton principal (accent) et pression */
+.ems-btn {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: .375rem .875rem;
+  background: var(--ems-accent-fill);
+  color: #fff;
+  font-size: var(--ems-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 55%;
+}
+.ems-btn:disabled { background: rgba(255, 255, 255, .1); color: var(--ems-faint); cursor: default; }
+.ems-btn:not(:disabled):active,
+.ems-act:not(:disabled):active,
+.ems-chip:active,
+.ems-step button:not(:disabled):active,
+.ems-close:active { transform: scale(.97); }
+
+/* Ouverture : glissement de 12 px + fondu, 200 ms */
+.ems-slide.pop-fade {
+  transform: translateX(.75rem);
+  transition: opacity var(--ems-motion) ease, transform var(--ems-motion) ease;
+}
+[dir="rtl"] .ems-slide.pop-fade { transform: translateX(-.75rem); }
+.ems-slide.pop-fade.is-visible { transform: none; }
+
+/* ---------------- Colonne de droite (gauche en RTL), centrée verticalement ---------------- */
+.ems-side {
+  position: fixed;
+  top: var(--ems-edge); bottom: var(--ems-edge);
+  inset-inline-end: var(--ems-edge);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
+  pointer-events: none;
+  z-index: 3;
+}
+.ems-side > .ems-panel { max-height: 100%; display: flex; flex-direction: column; }
+.ems-side > .ems-panel > * { flex-shrink: 0; }
+
+/* Seule la liste rétrécit (et défile) si l'écran est trop court */
+.ems-list { display: flex; flex-direction: column; gap: .5rem; min-height: 0; overflow-y: auto; }
+.ems-side > .ems-panel > .ems-list { flex-shrink: 1; }
+.ems-act, .ems-btn, .ems-chip, .ems-close { box-sizing: border-box; }
+.ems-list::-webkit-scrollbar, .ems-units::-webkit-scrollbar { width: 4px; }
+.ems-list::-webkit-scrollbar-thumb, .ems-units::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .2); border-radius: 2px; }
+
+/* ---------------- Soins ---------------- */
+.ems-care { width: 20rem; padding: 1rem; }
+.ems-care-figure { display: flex; justify-content: center; margin-top: .75rem; }
+.ems-care .ems-body { width: 6.5rem; height: 14.0833rem; }
+.ems-care .ems-zone { cursor: pointer; fill-opacity: .88; stroke: rgba(10, 10, 12, .6); transition: fill-opacity 150ms linear; }
+.ems-care .ems-zone:hover { fill-opacity: 1; }
+.ems-care.has-pick .ems-zone { fill-opacity: .4; }
+.ems-care.has-pick .ems-zone:hover { fill-opacity: .7; }
+.ems-care .ems-zone.is-picked { fill-opacity: 1; stroke: var(--pop-accent); stroke-width: 3; }
+
+.ems-zone-line {
+  margin: .5rem 0 0;
+  text-align: center;
+  font-size: var(--ems-size-sm);
+  color: var(--ems-muted);
+}
+.ems-zone-line.is-picked { color: #fff; font-weight: 600; }
+.ems-zone-line.is-bad { color: var(--ems-danger); }
+
+.ems-care .ems-vitals { margin-top: .625rem; border-top: 1px solid var(--ems-line); }
+.ems-care .ems-vitals li { padding: .375rem 0; }
+
+.ems-act {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .0625rem;
+  width: 100%;
+  padding: .5rem .75rem;
+  text-align: start;
+  cursor: pointer;
+  border-radius: var(--glass-radius-sm);
+}
+.ems-act:not(:disabled):hover { background: rgba(255, 255, 255, .14) !important; }
+.ems-act-label { font-size: var(--ems-size); font-weight: 600; }
+.ems-act-hint { font-size: var(--ems-size-sm); color: var(--ems-muted); }
+.ems-act:disabled { opacity: .38; cursor: default; }
+.ems-act.is-suggest { border-color: var(--pop-accent) !important; }
+.ems-act.is-suggest .ems-act-label { color: var(--pop-accent); }
+
+/* ---------------- Lignes du sac et de la pharmacie ---------------- */
+.ems-bag { width: 16.25rem; padding: 1rem; }
+.ems-pharmacy { width: 18.75rem; padding: 1rem; }
+.ems-bag .ems-list, .ems-pharmacy .ems-list { margin-top: .75rem; }
+
+.ems-row { display: flex; flex-direction: column; gap: .5rem; padding: .625rem .75rem; }
+.ems-row.is-empty { opacity: .45; }
+.ems-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.ems-row-name { font-size: var(--ems-size); font-weight: 600; min-width: 0; }
+.ems-row-meta { flex: 0 0 auto; font-size: var(--ems-size-sm); color: var(--ems-muted); font-variant-numeric: tabular-nums; }
+.ems-row-bottom { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+
+/* Jauge fine du stock */
+.ems-gauge { flex: 1 1 auto; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.ems-gauge i { display: block; height: 100%; background: var(--pop-accent); border-radius: 999px; transform-origin: left center; }
+[dir="rtl"] .ems-gauge i { transform-origin: right center; }
+
+/* Sélecteur de quantité : − n + */
+.ems-step { display: inline-flex; align-items: center; gap: .125rem; padding: .125rem; direction: ltr; }
+.ems-step button {
+  width: 1.5rem; height: 1.5rem;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  font-size: var(--ems-size); line-height: 1;
+  cursor: pointer;
+}
+.ems-step button:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
+.ems-step button:disabled { opacity: .3; cursor: default; }
+.ems-step bdi { min-width: 1.5rem; text-align: center; font-size: var(--ems-size); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------------- Pile en bas, côté fin de ligne (gauche en RTL) ---------------- */
 .ems-stack {
@@ -59,27 +198,62 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
   pointer-events: none;
   z-index: 2;
 }
-.ems-stack * { pointer-events: none !important; }
+/* Bipeur et diagnostic ne captent jamais la souris (seule la radio est cliquable) */
+.ems-pager, .ems-pager *, .ems-diag, .ems-diag * { pointer-events: none !important; }
+
+/* ---------------- Radio ---------------- */
+.ems-radio { width: 17rem; padding: .875rem 1rem 1rem; }
+.ems-status { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .75rem; }
+.ems-chip {
+  display: inline-flex; align-items: center; gap: .375rem;
+  padding: .3125rem .625rem;
+  font-size: var(--ems-size-sm);
+  color: var(--ems-muted);
+  cursor: pointer;
+  min-width: 0;
+}
+.ems-chip:hover { color: #fff; }
+.ems-chip.is-active { color: #fff; border-color: var(--pop-accent) !important; background: rgba(86, 149, 200, .22) !important; }
+
+.s-dot { flex: 0 0 auto; width: .4375rem; height: .4375rem; border-radius: 50%; background: rgba(255, 255, 255, .5); }
+.s-dot.is-available { background: var(--pop-accent); }
+.s-dot.is-busy { background: var(--ems-danger); }
+.s-dot.is-break { background: rgba(255, 255, 255, .5); }
+
+.ems-units {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 20rem;                   /* 8 lignes, défilement au-delà */
+  overflow-y: auto;
+}
+.ems-units li {
+  display: flex; align-items: center; gap: .5rem;
+  min-height: 2.5rem; box-sizing: border-box;
+  padding: .3125rem 0;
+  border-bottom: 1px solid var(--ems-line);
+}
+.ems-units li:last-child { border-bottom: 0; }
+.ems-unit-text { display: flex; flex-direction: column; min-width: 0; }
+.ems-unit-name { font-size: var(--ems-size); }
+.ems-unit-station { font-size: var(--ems-size-sm); color: var(--ems-muted); }
+.ems-units .is-none { color: var(--ems-muted); font-size: var(--ems-size-sm); }
 
 /* ---------------- Bipeur ---------------- */
 .ems-pager {
   width: 17rem;
   padding: .5rem .5rem .625rem;
   display: flex; flex-direction: column; gap: .5rem;
-  border-radius: 6px;
 }
 /* Appels en plus : deux feuilles empilées derrière le boîtier */
 .ems-pager.has-more::before,
 .ems-pager.has-more::after {
   content: '';
-  position: absolute; left: .5rem; right: .5rem; top: -.375rem; height: .5rem;
-  background: rgba(10, 10, 12, .32);
-  border: 1px solid var(--ems-border); border-bottom: 0;
-  border-radius: 4px 4px 0 0;
+  position: absolute; left: .75rem; right: .75rem; top: -.375rem; height: .5rem;
+  background: rgba(18, 20, 24, .42);
+  border: 1px solid rgba(255, 255, 255, .14); border-bottom: 0;
 }
-.ems-pager.has-more::after { left: 1rem; right: 1rem; top: -.6875rem; background: rgba(10, 10, 12, .22); }
+.ems-pager.has-more::after { left: 1.25rem; right: 1.25rem; top: -.6875rem; background: rgba(18, 20, 24, .28); }
 
-.ems-pager-top { display: flex; align-items: center; gap: .5rem; padding: 0 .25rem; }
+.ems-pager-top { display: flex; align-items: center; gap: .5rem; padding: .125rem .5rem 0; }
 .ems-device { flex: 1 1 auto; font-size: .625rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ems-faint); }
 .ems-signal { display: inline-flex; align-items: flex-end; gap: 2px; height: .625rem; }
 .ems-signal i { display: block; width: 3px; background: var(--ems-muted); border-radius: 1px; }
@@ -91,7 +265,7 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
 .ems-lcd {
   background: var(--ems-lcd);
   border: 1px solid rgba(255, 255, 255, .06);
-  border-radius: 3px;
+  border-radius: var(--glass-radius-sm);
   padding: .5625rem .75rem .625rem;
   color: var(--ems-lcd-text);
   font-variant-numeric: tabular-nums;
@@ -99,10 +273,10 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
   display: flex; flex-direction: column; gap: .1875rem;
 }
 .ems-lcd-top { display: flex; align-items: center; gap: .5rem; min-width: 0; }
-.ems-lcd-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 1rem; letter-spacing: .02em; }
+.ems-lcd-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: var(--ems-size); letter-spacing: .02em; }
 .ems-lcd-more {
   flex: 0 0 auto; color: var(--pop-accent); font-weight: 600; font-size: var(--ems-size-sm);
-  padding: 0 .375rem; border: 1px solid var(--pop-accent); border-radius: 3px; line-height: 1.4;
+  padding: 0 .375rem; border: 1px solid var(--pop-accent); border-radius: 999px; line-height: 1.4;
 }
 .ems-lcd-more:empty { display: none; }
 .ems-lcd-line { display: flex; align-items: center; gap: .3125rem; font-size: var(--ems-size-sm); }
@@ -112,7 +286,7 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
 
 .ems-pager-key {
   display: flex; align-items: center; gap: .5rem;
-  padding: 0 .25rem;
+  padding: 0 .5rem;
   font-size: var(--ems-size-sm);
 }
 .ems-pager-key .pop-key { font-size: var(--ems-size-sm); background: var(--pop-accent); color: #0a0a0c; border-color: var(--pop-accent); }
@@ -121,7 +295,7 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
 .ems-pager.is-mini { width: auto; max-width: 17rem; flex-direction: row; align-items: center; }
 .ems-pager.is-mini .ems-lcd { flex: 1 1 auto; min-width: 0; }
 .ems-pager.is-mini .ems-pager-full { display: none; }
-.ems-pager.is-mini .ems-pager-key { padding: 0; }
+.ems-pager.is-mini .ems-pager-key { padding: 0 .25rem 0 0; }
 
 /* Vibration à chaque nouvel appel */
 .ems-pager.is-buzz { animation: ems-buzz 420ms linear; }
@@ -131,7 +305,7 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
   30%, 70% { transform: translateX(2px) rotate(.6deg); }
 }
 
-/* ---------------- Diagnostic ---------------- */
+/* ---------------- Diagnostic v1 ---------------- */
 .ems-diag { width: 21rem; padding: .875rem 1rem 1rem; }
 .ems-timer { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; transform: rotate(-90deg); }
 .t-bg { fill: none; stroke: var(--ems-line); stroke-width: 2.5; }
@@ -146,8 +320,8 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
 .ems-body { width: 5.25rem; height: 11.375rem; }
 .ems-zone { fill: var(--ems-ok); stroke: rgba(10,10,12,.55); stroke-width: 1.2; stroke-linejoin: round; transition: fill 150ms linear; }
 .ems-zone.is-light { fill: var(--pop-accent); }
-.ems-zone.is-severe { fill: var(--ems-danger); animation: ems-pulse 1.2s ease-in-out infinite; }
-@keyframes ems-pulse { 50% { opacity: .55; } }
+.ems-zone.is-severe { fill: var(--ems-danger); animation: ems-pulse 1.4s ease-in-out infinite; }
+@keyframes ems-pulse { 50% { opacity: .7; } }
 
 .ems-legend { list-style: none; margin: 0; padding: 0; display: flex; gap: .5rem; font-size: .625rem; color: var(--ems-muted); }
 .ems-legend li { display: flex; align-items: center; gap: .25rem; }
@@ -171,17 +345,98 @@ body { font-family: var(--ems-font); font-size: var(--ems-size); }
 .ems-vitals li.is-bad { color: var(--ems-danger); }
 .ems-vitals li.is-bad .v-dot { background: var(--ems-danger); }
 
-/* Tracé de l'électrocardiogramme sous le pouls */
-.ems-ecg { flex: 0 0 100%; height: 1.5rem; overflow: hidden; }
+/* Tracé de l'électrocardiogramme */
+.ems-ecg { flex: 0 0 100%; height: 1.5rem; overflow: hidden; direction: ltr; }
 .ems-ecg path { fill: none; stroke: var(--pop-accent); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.is-bad .ems-ecg path { stroke: var(--ems-danger); }
-#ecgLine { animation: ems-ecg var(--ecg-speed, 1s) linear infinite; }
-.is-flat #ecgLine { animation: none; }
+.is-bad .ems-ecg path, .is-flat .ems-ecg path { stroke: var(--ems-danger); }
+.ecg-line { animation: ems-ecg var(--ecg-speed, 1s) linear infinite; }
+.is-flat .ecg-line { animation: none; }
 @keyframes ems-ecg { from { transform: translateX(0); } to { transform: translateX(-80px); } }
 
+/* ---------------- Moniteur (au-dessus de la barre de progression) ---------------- */
+.ems-monitor {
+  width: 13.75rem; padding: .625rem .875rem .75rem;
+  overflow: hidden;
+  border-radius: var(--glass-radius-sm) !important;
+}
+.ems-monitor.is-floating { position: fixed; top: 50%; inset-inline-end: var(--ems-edge); margin-top: -8rem; }
+.ems-mon-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.ems-mon-value { font-size: var(--ems-size-sm); font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+.ems-monitor.is-dead .ems-mon-value { color: var(--ems-danger); }
+.ems-mon-trace .ems-ecg { display: block; width: 100%; height: 2.75rem; margin-top: .25rem; }
+.ems-mon-trace .ems-ecg path { stroke-width: 1.8; }
+.ems-charge { height: 3px; margin-top: .375rem; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.ems-charge i { display: block; height: 100%; background: var(--ems-accent-fill); transform: scaleX(0); transform-origin: left center; }
+[dir="rtl"] .ems-charge i { transform-origin: right center; }
+.ems-monitor::after {
+  content: ''; position: absolute; inset: 0;
+  background: #fff; opacity: 0; pointer-events: none;
+}
+.ems-monitor.is-shock::after { opacity: .85; }
+
+/* ---------------- Puce de touche en bas au centre ---------------- */
+.ems-hint.pop-glass-chip {
+  position: fixed;
+  bottom: 6vh; left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: .5rem;
+  max-width: 40vw;
+  padding: .375rem .875rem .375rem .375rem;
+  font-size: var(--ems-size);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  background: var(--glass-tint) !important;
+  pointer-events: none !important;
+  z-index: 4;
+}
+[dir="rtl"] .ems-hint { padding: .375rem .375rem .375rem .875rem; }
+.ems-hint .pop-key { border-radius: 999px; background: var(--pop-accent); border-color: var(--pop-accent); color: #fff; padding: .0625rem .5rem; }
+
+/* ---------------- Kit : HUD et barre de progression restylés (kit/ inchangé) ---------------- */
+.pop-hud { right: var(--ems-edge); width: 16.25rem; gap: .5rem; font-size: var(--ems-size); }
+[dir="rtl"] .pop-hud { right: auto; left: var(--ems-edge); }
+.pop-hud .pop-small { font-size: var(--ems-size-sm); }
+
+.pop-progress {
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  border-radius: var(--glass-radius-sm);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  padding: .625rem .875rem .75rem;
+}
+.pop-progress-head { margin-bottom: .5rem; font-weight: 600; }
+.pop-progress-head .pop-small { font-weight: 400; }
+.pop-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  overflow: visible;                   /* laisse passer la lueur */
+}
+.pop-progress-fill {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ems-accent-fill);
+  box-shadow: 0 0 12px rgba(86, 149, 200, .55);
+}
+/* Reflet qui traverse la barre, seulement quand elle est visible */
+.pop-progress-fill::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
+  transform: translateX(-100%);
+}
+.pop-progress.is-visible .pop-progress-fill::after { animation: ems-shine 1.2s linear infinite; }
+[dir="rtl"] .pop-progress.is-visible .pop-progress-fill::after { animation-direction: reverse; }
+@keyframes ems-shine { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .ems-pager.is-buzz, .ems-led.is-on, .ems-zone.is-severe, #ecgLine { animation: none; }
+  .ems-pager.is-buzz, .ems-led.is-on, .ems-zone.is-severe, .ecg-line,
+  .pop-progress.is-visible .pop-progress-fill::after { animation: none; }
 }
 
 /* Nombres et pictogrammes qui gardent leur sens en arabe */
-.ems-signal, .ems-lcd-more { direction: ltr; unicode-bidi: isolate; }
+.ems-signal, .ems-lcd-more, .ems-mon-trace { direction: ltr; unicode-bidi: isolate; }

@@ -57,21 +57,38 @@ end
 -- Secouriste
 ------------------------------------------------------------------------
 
+-- v2 : le patient sort sur un brancard (créé par le serveur derrière l'ambulance) si le brancard est
+-- activé ; le client envoie l'index du premier modèle valide.
 local function unloadPatient(veh)
     if not veh or not DoesEntityExist(veh) then return end
+    local modelIndex = nil
+    if Ems.EquipEnabled('stretcher') then modelIndex = Ems.FirstModel(Config.Stretcher.models) end
     Ems.SetRearDoors(veh, true)
-    local ok, data, extra = Ems.Request('pop_ems:unloadPatient', NetworkGetNetworkIdFromEntity(veh))
+    local ok, data, extra = Ems.Request('pop_ems:unloadPatient', NetworkGetNetworkIdFromEntity(veh), modelIndex)
     CreateThread(function()
         Wait(ok and 1500 or 0)
         Ems.SetRearDoors(veh, false)
     end)
     if not ok then return Ems.NotifyError(data, extra) end
     Bridge.Notify(L('patient_unloaded'), 'success')
+
+    -- Brancard créé pour moi : posé au sol (le serveur le place à hauteur du véhicule).
+    if modelIndex then
+        Wait(500)
+        Ems.ResetOwnEquipment()
+        local _, obj = Ems.OwnEquipment('roll')
+        if obj and Ems.RequestControl(obj, 1000) then
+            PlaceObjectOnGroundProperly(obj)
+            FreezeEntityPosition(obj, true)
+        end
+    end
 end
 
 local function admit(stationIndex)
     local ok, data, extra = Ems.Request('pop_ems:admit', stationIndex)
     if not ok then return Ems.NotifyError(data, extra) end
+    -- Admission depuis un brancard poussé : le serveur le supprime, le thread de poussée
+    -- (equipment.lua) voit l'objet disparaître et lâche côté local.
     -- Le serveur notifie patient_admitted (avec le nom de l'hôpital).
 end
 
@@ -116,6 +133,11 @@ end)
 -- Patient
 ------------------------------------------------------------------------
 
+--- Vrai si le joueur local est attaché à l'arrière d'une ambulance.
+function Ems.InAmbulance()
+    return attachedVeh ~= nil
+end
+
 --- Détache le joueur local s'il est dans une ambulance. place = le poser derrière le véhicule.
 function Ems.DetachSelf(place)
     local ped = PlayerPedId()
@@ -153,6 +175,8 @@ RegisterNetEvent('pop_ems:client:attach', function(vehicleNetId)
     if veh == 0 or not DoesEntityExist(veh) then return end
 
     fadeOut()
+    -- Chargé depuis un brancard : le serveur a supprimé le brancard, l'ambulance prend le relais.
+    if Ems.ClearSeat then Ems.ClearSeat(false) end
     local ped = PlayerPedId()
     local off = Config.PatientOffset
     local wasWatching = attachedVeh ~= nil
@@ -171,11 +195,12 @@ RegisterNetEvent('pop_ems:client:detach', function()
     fadeIn()
 end)
 
-RegisterNetEvent('pop_ems:client:admitted', function(bed)
-    if type(bed) ~= 'vector4' and type(bed) ~= 'table' then return end
+-- Admission (et secours de la morgue) : fondu, détache, résurrection sur le lit, santé max.
+local function resurrectAt(bed)
     admitting = true
     fadeOut()
 
+    if Ems.ClearSeat then Ems.ClearSeat(true) end
     Ems.DetachSelf(false)
     NetworkResurrectLocalPlayer(bed.x, bed.y, bed.z, bed.w, true, false)
     local ped = PlayerPedId()
@@ -186,10 +211,23 @@ RegisterNetEvent('pop_ems:client:admitted', function(bed)
     ClearPedBloodDamage(ped)
     Ems.ClearInjuries()
     Ems.SyncHealth()
+    -- Ped rendu visible avant le fondu retour (sortie de housse).
+    if Ems.UnbagSelf and Ems.IsBagged and Ems.IsBagged() then Ems.UnbagSelf() end
 
     Wait(300)
     fadeIn()
     admitting = false
+end
+
+RegisterNetEvent('pop_ems:client:admitted', function(bed)
+    if type(bed) ~= 'vector4' and type(bed) ~= 'table' then return end
+    resurrectAt(bed)
+end)
+
+-- Secours si l'export pop_death:forceRespawn est absent : même déroulé, sans facture.
+RegisterNetEvent('pop_ems:client:morgue', function(bed)
+    if type(bed) ~= 'vector4' and type(bed) ~= 'table' then return end
+    resurrectAt(bed)
 end)
 
 AddEventHandler('onResourceStop', function(res)

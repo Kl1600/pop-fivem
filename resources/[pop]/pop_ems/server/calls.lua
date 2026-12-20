@@ -4,7 +4,8 @@ local lastCallId = 0
 local loopRunning = false
 
 ------------------------------------------------------------------------
--- Boucle de fermeture : un seul thread, actif seulement s'il y a des appels ou des transports.
+-- Boucle de fermeture : un seul thread, actif seulement s'il y a des appels, des transports,
+-- des patients assis ou des corps en housse.
 ------------------------------------------------------------------------
 
 local function shouldClose(c)
@@ -32,6 +33,9 @@ local function tick()
     -- Transports : libérés si l'ambulance n'existe plus ou si le patient n'est plus à terre
     -- (Ems.checkTransports, server/transport.lua).
     Ems.checkTransports()
+    -- v2 : patients assis (server/equipment.lua) et corps en housse (server/bodybag.lua).
+    Ems.checkSeated()
+    Ems.checkBagged()
     if changed then Ems.broadcastCalls(nil) end
 end
 
@@ -40,7 +44,8 @@ function Ems.ensureLoop()
     if loopRunning then return end
     loopRunning = true
     CreateThread(function()
-        while next(Ems.calls) ~= nil or next(Ems.transported) ~= nil do
+        while next(Ems.calls) ~= nil or next(Ems.transported) ~= nil
+            or next(Ems.seated) ~= nil or next(Ems.bagged) ~= nil do
             Wait(10000)
             tick()
         end
@@ -110,6 +115,7 @@ Callback.Register('pop_ems:acceptCall', function(src, callId)
 
     Bridge.Notify(call.patient, L('call_accepted_patient'), 'info')
     Ems.broadcastCalls(nil)
+    Ems.setStatus(src, 'busy') -- v2 : statut automatique à la prise d'appel
     Ems.log('call #%d taken by %s', callId, src)
     return true, callId
 end)

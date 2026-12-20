@@ -6,10 +6,20 @@ Ems = {}
 Ems.duty        = {}  -- [src] = stationIndex
 Ems.vehicles    = {}  -- [src] = netId
 Ems.calls       = {}  -- [id] = { id, patient, coords, time, status, medic, medicName }
-Ems.actions     = {}  -- [src] = { target, action, started, vehicle }
+Ems.actions     = {}  -- [src] = { target, action, started, entity }
 Ems.transported = {}  -- [patient] = { vehicle = netId, medic = src }
 Ems.lastAction  = {}  -- [src] = GetGameTimer() du dernier finish réussi
 Ems.lastBill    = {}  -- [patient] = os.time() de la dernière facture payée (Config.BillCooldown)
+
+-- v2
+Ems.equipment = {}  -- [netId] = { kind, owner = src, pusher = src|nil, patient = src|nil, stock = id|nil }
+Ems.equipOf   = {}  -- [src] = { roll = netId|nil, bag = netId|nil }   -- roll = brancard OU fauteuil
+Ems.seated    = {}  -- [patient] = netId de l'équipement
+Ems.bagged    = {}  -- [patient] = netId du prop de housse (Ems.BAG_PENDING pendant la création)
+Ems.bagStock  = {}  -- [identifier] = { stock = { bandage = n, kit = n, defib = n }, refilled = os.time() }
+Ems.status    = {}  -- [src] = 'available' | 'busy' | 'break'
+Ems.spawning  = {}  -- [src] = true pendant la création d'un équipement (anti double appel)
+Ems.BAG_PENDING = -1
 
 local RES = GetCurrentResourceName()
 
@@ -88,6 +98,120 @@ function Ems.deleteVehicle(src)
 end
 
 ------------------------------------------------------------------------
+-- Props v2 (brancard, fauteuil, sac, housse) : créés et supprimés par le serveur uniquement
+------------------------------------------------------------------------
+
+--- Crée un objet réseau côté serveur (compatible sv_entityLockdown). Renvoie obj, netId, ou nil.
+function Ems.spawnObject(model, coords, heading)
+    if type(model) ~= 'string' or not coords then return nil end
+    local obj = CreateObjectNoOffset(joaat(model), coords.x + 0.0, coords.y + 0.0, coords.z + 0.0, true, true, false)
+    local timeout = GetGameTimer() + 3000
+    while (not obj or obj == 0 or not DoesEntityExist(obj)) and GetGameTimer() < timeout do
+        Wait(50)
+    end
+    if not obj or obj == 0 or not DoesEntityExist(obj) then
+        Ems.log('spawnObject %s failed', model)
+        return nil
+    end
+    SetEntityHeading(obj, (tonumber(heading) or 0.0) + 0.0)
+    FreezeEntityPosition(obj, true)
+    return obj, NetworkGetNetworkIdFromEntity(obj)
+end
+
+--- Supprime l'entité d'un netId si elle existe encore.
+function Ems.deleteObject(netId)
+    if math.type(netId) ~= 'integer' or netId <= 0 then return end
+    local obj = NetworkGetEntityFromNetworkId(netId)
+    if obj and obj ~= 0 and DoesEntityExist(obj) then DeleteEntity(obj) end
+end
+
+--- Recopie Ems.equipment[netId] dans le statebag répliqué popEmsEquip (champs publics seulement).
+function Ems.setEquipState(netId)
+    local e = Ems.equipment[netId]
+    local obj = NetworkGetEntityFromNetworkId(netId)
+    if not obj or obj == 0 or not DoesEntityExist(obj) then return end
+    Entity(obj).state:set('popEmsEquip', e and {
+        kind = e.kind, owner = e.owner, pusher = e.pusher, patient = e.patient,
+    } or nil, true)
+end
+
+--- Entité d'un équipement suivi (kind vérifié s'il est donné) : obj, entrée ; sinon nil.
+function Ems.equipEntity(netId, kind)
+    if math.type(netId) ~= 'integer' or netId <= 0 then return nil end
+    local e = Ems.equipment[netId]
+    if not e or (kind and e.kind ~= kind) then return nil end
+    local obj = NetworkGetEntityFromNetworkId(netId)
+    if not obj or obj == 0 or not DoesEntityExist(obj) then return nil end
+    return obj, e
+end
+
+--- Supprime un équipement : patient assis détaché et posé, entité supprimée, tables nettoyées.
+function Ems.deleteEquipment(netId)
+    local e = Ems.equipment[netId]
+    if not e then return end
+    -- La housse suit son patient (Ems.bagged) : rien à « faire descendre ».
+    if e.kind ~= 'bodybag' and e.patient then Ems.unseat(e.patient, true, true) end
+    Ems.equipment[netId] = nil
+    Ems.deleteObject(netId)
+    local slots = Ems.equipOf[e.owner]
+    if slots then
+        if slots.roll == netId then slots.roll = nil end
+        if slots.bag == netId then slots.bag = nil end
+        if not slots.roll and not slots.bag then Ems.equipOf[e.owner] = nil end
+    end
+    Ems.log('equipment %s (%s) deleted', netId, e.kind)
+end
+
+--- Position derrière un véhicule, calculée côté serveur avec son cap.
+function Ems.rearOf(veh, dist)
+    local h = math.rad(GetEntityHeading(veh))
+    local fwd = vector3(-math.sin(h), math.cos(h), 0.0)
+    return GetEntityCoords(veh) - fwd * (tonumber(dist) or 0.0)
+end
+
+------------------------------------------------------------------------
+-- Statut radio (la diffusion Ems.broadcastUnits est dans server/radio.lua)
+------------------------------------------------------------------------
+
+Ems.STATUSES = { available = true, busy = true, ['break'] = true }
+
+--- Change le statut d'un EMS en service : table, statebag, event local, diffusion.
+function Ems.setStatus(src, status)
+    if not Ems.duty[src] or not Ems.STATUSES[status] then return false end
+    if Ems.status[src] ~= status then
+        Ems.status[src] = status
+        Player(src).state:set('popEmsStatus', status, true)
+        TriggerEvent('pop_ems:statusChanged', src, status)
+    end
+    Ems.broadcastUnits()
+    return true
+end
+
+-- Équipements et statut d'un secouriste qui part ou finit son service.
+local function cleanupMedic(src)
+    local slots = Ems.equipOf[src]
+    if slots then
+        if slots.roll then Ems.deleteEquipment(slots.roll) end
+        if slots.bag then Ems.deleteEquipment(slots.bag) end
+        Ems.equipOf[src] = nil
+    end
+    for netId, e in pairs(Ems.equipment) do
+        if e.pusher == src then
+            e.pusher = nil
+            Ems.setEquipState(netId)
+        end
+    end
+    Ems.spawning[src] = nil
+    if Ems.status[src] then
+        Ems.status[src] = nil
+        if GetPlayerName(src) then Player(src).state:set('popEmsStatus', nil, true) end
+        -- NOTE: statut nil = hors service, signalé aussi aux autres scripts.
+        TriggerEvent('pop_ems:statusChanged', src, nil)
+        Ems.broadcastUnits()
+    end
+end
+
+------------------------------------------------------------------------
 -- Framework direct (autorisé ici seulement par la SPEC) : service QB et argent de société.
 ------------------------------------------------------------------------
 
@@ -150,6 +274,69 @@ function Ems.addSocietyMoney(amount)
     return false
 end
 
+--- Débite la société Config.Job.name après vérification du solde (pharmacie).
+--- Renvoie true (débité), false (solde insuffisant ou débit refusé) ou nil (aucun système de société).
+function Ems.removeSocietyMoney(amount)
+    amount = math.tointeger(tonumber(amount))
+    if not amount or amount <= 0 then return nil end
+    local society = Config.Job.name
+
+    -- Solde lu par getBalance ; débit par remove seulement s'il suffit.
+    local function debit(getBalance, remove)
+        local ok, balance = pcall(getBalance)
+        balance = ok and tonumber(balance) or nil
+        if not balance then return nil end
+        if balance < amount then return false end
+        local ok2, res = pcall(remove)
+        -- NOTE: débit en erreur après un solde suffisant : false (et non nil) pour ne pas faire
+        -- payer aussi le secouriste si le compte de société a malgré tout été débité.
+        return ok2 and res ~= false
+    end
+
+    if Bridge.Framework == 'esx' then
+        if not started('esx_addonaccount') then return nil end
+        local result = nil
+        pcall(function()
+            -- Callback synchrone dans esx_addonaccount.
+            TriggerEvent('esx_addonaccount:getSharedAccount', 'society_' .. society, function(account)
+                if not account then return end
+                if (tonumber(account.money) or 0) < amount then
+                    result = false
+                    return
+                end
+                account.removeMoney(amount)
+                result = true
+            end)
+        end)
+        return result
+    end
+
+    local function qbBanking()
+        if not started('qb-banking') then return nil end
+        return debit(function() return exports['qb-banking']:GetAccountBalance(society) end,
+            function() return exports['qb-banking']:RemoveMoney(society, amount, 'pop_ems') end)
+    end
+
+    if Bridge.Framework == 'qbcore' then
+        local r = qbBanking()
+        if r ~= nil then return r end
+        if started('qb-management') then
+            return debit(function()
+                local acc = exports['qb-management']:GetAccount(society)
+                return type(acc) == 'table' and (acc.balance or acc.amount) or acc
+            end, function() return exports['qb-management']:RemoveMoney(society, amount) end)
+        end
+    elseif Bridge.Framework == 'qbox' then
+        if started('Renewed-Banking') then
+            local r = debit(function() return exports['Renewed-Banking']:getAccountMoney(society) end,
+                function() return exports['Renewed-Banking']:removeAccountMoney(society, amount) end)
+            if r ~= nil then return r end
+        end
+        return qbBanking()
+    end
+    return nil
+end
+
 ------------------------------------------------------------------------
 -- Job, service, état du patient
 ------------------------------------------------------------------------
@@ -196,11 +383,14 @@ end
 function Ems.endDuty(src, forced)
     if not Ems.duty[src] then
         Ems.deleteVehicle(src)
+        cleanupMedic(src)
         return
     end
     Ems.duty[src] = nil
     Ems.actions[src] = nil
     Ems.deleteVehicle(src)
+    -- v2 : équipements supprimés (patients posés au sol), poussées relâchées, statut effacé.
+    cleanupMedic(src)
     -- Patients chargés par ce secouriste dans une autre ambulance : détachés.
     for patient, t in pairs(Ems.transported) do
         if t.medic == src then Ems.releaseTransport(patient, true) end

@@ -8,10 +8,55 @@
   <link rel="stylesheet" href="glass.css">
 </head>
 <body>
-  <!-- Coin bas côté fin de ligne (droite, gauche en RTL) : diagnostic au-dessus du bipeur -->
+  <!-- Côté fin de ligne, centré verticalement : panneaux avec focus (un seul ouvert) -->
+  <div class="ems-side">
+
+    <!-- Soins : silhouette cliquable, constantes, gestes -->
+    <section id="care" class="ems-panel ems-slide ems-care pop-fade pop-hidden">
+      <header class="ems-head">
+        <span class="ems-title" data-locale="menu_title"></span>
+        <button id="careClose" type="button" class="ems-close pop-glass-chip" data-locale="close"></button>
+      </header>
+      <div id="careFigure" class="ems-care-figure"></div>
+      <p id="careZone" class="ems-zone-line"></p>
+      <ul class="ems-vitals">
+        <li id="cConscious"><i class="v-dot"></i><span></span></li>
+        <li id="cPulse" class="has-ecg">
+          <i class="v-dot"></i><span></span>
+          <svg class="ems-ecg" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"><g class="ecg-line"><path d=""/></g></svg>
+        </li>
+        <li id="cBleed"><i class="v-dot"></i><span></span></li>
+        <li id="cBagged" class="is-bad" hidden><i class="v-dot"></i><span data-locale="diag_bagged"></span></li>
+      </ul>
+      <div class="ems-label" data-locale="care_actions"></div>
+      <div id="careActions" class="ems-list ems-actions"></div>
+    </section>
+
+    <!-- Sac médical -->
+    <section id="bag" class="ems-panel ems-slide ems-bag pop-fade pop-hidden">
+      <header class="ems-head">
+        <span class="ems-title" data-locale="bag_title"></span>
+        <button type="button" class="ems-close pop-glass-chip" data-close data-locale="close"></button>
+      </header>
+      <div id="bagList" class="ems-list"></div>
+    </section>
+
+    <!-- Pharmacie -->
+    <section id="pharmacy" class="ems-panel ems-slide ems-pharmacy pop-fade pop-hidden">
+      <header class="ems-head">
+        <span class="ems-title" data-locale="pharmacy_title"></span>
+        <button type="button" class="ems-close pop-glass-chip" data-close data-locale="close"></button>
+      </header>
+      <div id="pharmacyList" class="ems-list"></div>
+      <p id="pharmacyPay" class="ems-foot"></p>
+    </section>
+
+  </div>
+
+  <!-- Coin bas côté fin de ligne : diagnostic v1, radio, bipeur -->
   <div class="ems-stack">
 
-    <!-- Diagnostic : fiche d'examen, silhouette + constantes -->
+    <!-- Diagnostic v1 (message 'diagnosis', gardé) -->
     <section id="diag" class="ems-panel ems-diag pop-fade pop-hidden">
       <header class="ems-head">
         <span class="ems-icon" aria-hidden="true">
@@ -21,14 +66,13 @@
           <span class="ems-eyebrow" data-locale="diag_patient"></span>
           <span class="ems-title" data-locale="diag_title"></span>
         </span>
-        <!-- Anneau : temps avant fermeture automatique -->
         <svg class="ems-timer" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="t-bg"/><circle id="diagTimer" cx="10" cy="10" r="8" class="t-fg"/></svg>
       </header>
 
       <div class="ems-diag-body">
         <div class="ems-figure">
           <!-- Vue de face : la gauche du patient est à droite de l'image (convention médicale) -->
-          <svg class="ems-body" viewBox="0 0 120 260" role="img">
+          <svg id="bodySvg" class="ems-body" viewBox="0 0 120 260" role="img">
             <path id="z-head" class="ems-zone" d="M60 6c11 0 19 9 19 21s-8 22-19 22-19-10-19-22S49 6 60 6z"><title data-locale="part_head"></title></path>
             <path id="z-torso" class="ems-zone" d="M50 52h20l4 6 14 4c6 2 8 6 8 11l-2 25-6 2-2 22c-1 10-1 20 1 28H33c2-8 2-18 1-28l-2-22-6-2-2-25c0-5 2-9 8-11l14-4z"><title data-locale="part_torso"></title></path>
             <path id="z-rarm" class="ems-zone" d="M24 73l-2 25-2 34-3 26c-1 5 0 8 3 8s4-3 5-7l6-27 3-33-2-22c-4-3-6-4-8-4z"><title data-locale="part_rightArm"></title></path>
@@ -47,11 +91,26 @@
           <li id="vConscious"><i class="v-dot"></i><span id="diagConscious"></span></li>
           <li id="vPulse" class="has-ecg">
             <i class="v-dot"></i><span id="diagPulse"></span>
-            <svg class="ems-ecg" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"><g id="ecgLine"><path id="ecgPath" d=""/></g></svg>
+            <svg class="ems-ecg" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"><g class="ecg-line"><path id="ecgPath" d=""/></g></svg>
           </li>
           <li id="vBleed"><i class="v-dot"></i><span id="diagBleed"></span></li>
         </ul>
       </div>
+    </section>
+
+    <!-- Radio EMS : statut et unités (touche F7, avec focus) -->
+    <section id="radio" class="ems-panel ems-slide ems-radio pop-fade pop-hidden">
+      <header class="ems-head ems-head-col">
+        <span class="ems-title" data-locale="radio_title"></span>
+        <span id="radioChannel" class="ems-sub"></span>
+      </header>
+      <div id="radioStatus" class="ems-status">
+        <button type="button" class="ems-chip pop-glass-chip" data-status="available"><i class="s-dot is-available"></i><span data-locale="status_available"></span></button>
+        <button type="button" class="ems-chip pop-glass-chip" data-status="busy"><i class="s-dot is-busy"></i><span data-locale="status_busy"></span></button>
+        <button type="button" class="ems-chip pop-glass-chip" data-status="break"><i class="s-dot is-break"></i><span data-locale="status_break"></span></button>
+      </div>
+      <div class="ems-label" data-locale="radio_units"></div>
+      <ul id="radioUnits" class="ems-units"></ul>
     </section>
 
     <!-- Bipeur : boîtier + écran LCD. Les appels en plus s'empilent derrière. -->
@@ -78,6 +137,24 @@
       </div>
     </section>
 
+  </div>
+
+  <!-- Moniteur cardiaque (sans focus) : déplacé au-dessus de la barre de progression du kit -->
+  <section id="monitor" class="ems-panel ems-monitor pop-fade pop-hidden">
+    <header class="ems-mon-head">
+      <span class="ems-sub" data-locale="monitor_title"></span>
+      <span id="monValue" class="ems-mon-value"></span>
+    </header>
+    <div id="monTrace" class="ems-mon-trace has-ecg is-flat">
+      <svg class="ems-ecg" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"><g class="ecg-line"><path d="M0 12 H160"/></g></svg>
+    </div>
+    <div class="ems-charge"><i id="monCharge"></i></div>
+  </section>
+
+  <!-- Puce de touche en bas au centre : [G] Poser -->
+  <div id="hint" class="ems-hint pop-glass-chip pop-fade pop-hidden">
+    <span id="hintKey" class="pop-key"></span>
+    <span id="hintLabel"></span>
   </div>
 
   <script src="kit/pop.js"></script>
