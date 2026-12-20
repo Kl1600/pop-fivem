@@ -1,0 +1,160 @@
+/* pop_license : verre sombre POP, police Outfit, accent #5695C8. Positions en propriétés logiques (miroir en RTL). */
+
+:root {
+  --lic-font: 'Outfit', 'Segoe UI', Tahoma, sans-serif;
+  --lic-text: #f4f6f8;
+  --lic-muted: rgba(255, 255, 255, .58);
+  --lic-faint: rgba(255, 255, 255, .4);
+  --lic-line: rgba(255, 255, 255, .1);
+  --lic-red: #e5484d;
+  --pop-font: var(--lic-font);
+}
+
+html, body { font-family: var(--lic-font); color: var(--lic-text); }
+button { font: inherit; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[dir="rtl"] .flip { transform: scaleX(-1); }
+
+/* ---------------- Boutons pilule ---------------- */
+.lic-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px; padding: 0 20px;
+  border-radius: 999px; border: 1px solid transparent;
+  font-size: 15px; font-weight: 500; letter-spacing: .01em;
+  cursor: pointer; transition: filter 150ms linear, background 150ms linear, opacity 150ms linear;
+}
+.lic-btn svg { width: 18px; height: 18px; flex: none; }
+.lic-btn:hover { filter: brightness(1.12); }
+.lic-btn:disabled { opacity: .35; cursor: default; filter: none; }
+.lic-btn.is-danger { background: rgba(229, 72, 77, .9); border: 1px solid rgba(255, 255, 255, .22); }
+
+/* ---------------- Code de la route ---------------- */
+#theory {
+  position: fixed; top: 50%; inset-inline-end: 48px; transform: translateY(-50%);
+  width: 520px; box-sizing: border-box; padding: 26px 28px 24px;
+}
+.th-head { display: flex; align-items: center; gap: 14px; }
+.th-icon {
+  width: 44px; height: 44px; flex: none; border-radius: 14px;
+  display: grid; place-items: center; color: var(--glass-accent);
+  background: rgba(86, 149, 200, .14); border: 1px solid rgba(86, 149, 200, .32);
+}
+.th-icon svg { width: 22px; height: 22px; }
+.th-titles { flex: 1; min-width: 0; }
+.th-title { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.th-progress { margin: 3px 0 0; font-size: 13px; color: var(--lic-muted); }
+.th-timer {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.th-timer svg { width: 16px; height: 16px; color: var(--lic-muted); }
+.th-timer.is-low { color: var(--lic-red); }
+.th-timer.is-low svg { color: var(--lic-red); }
+
+.th-bar { height: 3px; margin: 18px 0 22px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.th-bar-fill { height: 100%; width: 0; background: var(--glass-accent); border-radius: 2px; transition: width 200ms ease; }
+
+.th-question { margin: 0 0 18px; min-height: 26px; font-size: 19px; font-weight: 500; line-height: 1.35; }
+.th-answers { display: flex; flex-direction: column; gap: 10px; }
+.th-answer {
+  display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box;
+  min-height: 54px; padding: 10px 18px 10px 10px; border-radius: 999px;
+  text-align: start; font-size: 15.5px; line-height: 1.3; cursor: pointer;
+  transition: background 150ms linear, border-color 150ms linear;
+}
+[dir="rtl"] .th-answer { padding: 10px 10px 10px 18px; }
+.th-answer:hover { background: rgba(255, 255, 255, .13); }
+.th-answer .letter {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; font-size: 14px; font-weight: 600;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); color: var(--lic-muted);
+  transition: background 150ms linear, color 150ms linear, border-color 150ms linear;
+}
+.th-answer.is-selected { border-color: var(--glass-accent) !important; background: rgba(86, 149, 200, .16); }
+.th-answer.is-selected .letter { background: var(--glass-accent); border-color: transparent; color: #fff; }
+
+.th-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
+.th-foot .lic-btn { min-width: 150px; }
+
+#th-result { padding: 10px 0 4px; text-align: center; }
+.th-score { font-size: 76px; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.th-score small { margin-inline-start: 6px; font-size: 30px; font-weight: 400; color: var(--lic-muted); }
+.th-score.is-passed span { color: var(--glass-accent); }
+.th-verdict { margin: 16px auto 26px; max-width: 380px; font-size: 16px; line-height: 1.4; color: rgba(255, 255, 255, .82); }
+.th-close { min-width: 180px; }
+
+/* ---------------- HUD d'examen ---------------- */
+#exam {
+  position: fixed; top: 24px; inset-inline-end: 24px;
+  width: 260px; box-sizing: border-box; padding: 16px 18px 14px;
+}
+.ex-label { font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+.ex-main { display: flex; align-items: center; gap: 16px; margin: 14px 0 12px; }
+.ex-sign {
+  width: 56px; height: 56px; flex: none; box-sizing: border-box; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #f4f6f8; border: 5px solid var(--lic-red);
+  color: #15171a; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.ex-speed { display: flex; align-items: baseline; gap: 6px; }
+.ex-speed-value { font-size: 44px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; transition: color 150ms linear; }
+.ex-speed-unit { font-size: 14px; color: var(--lic-muted); }
+#exam.is-over .ex-speed-value { color: var(--lic-red); }
+.ex-rows { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--lic-line); display: flex; flex-direction: column; gap: 7px; }
+.ex-rows li { display: flex; align-items: center; gap: 9px; font-size: 14px; color: rgba(255, 255, 255, .86); }
+.ex-rows svg { width: 16px; height: 16px; flex: none; color: var(--lic-muted); }
+.ex-time { margin-inline-start: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+#ex-faults-row.has-faults, #ex-faults-row.has-faults svg { color: var(--glass-accent); }
+#ex-faults-row.is-flash { animation: lic-flash 900ms ease-out; }
+@keyframes lic-flash {
+  0%, 40% { color: #fff; background: rgba(86, 149, 200, .35); }
+  100% { background: transparent; }
+}
+#ex-faults-row { margin: 0 -6px; padding: 2px 6px; border-radius: 8px; }
+
+/* ---------------- Carte de permis ---------------- */
+#card {
+  position: fixed; top: 50%; inset-inline-end: 24px; transform: translateY(-50%);
+  width: 360px; min-height: 220px; box-sizing: border-box; padding: 14px 16px 12px;
+  display: flex; flex-direction: column;
+}
+.cd-head { display: flex; align-items: center; gap: 11px; padding-bottom: 9px; border-bottom: 1px solid var(--lic-line); }
+.cd-badge {
+  width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center;
+  color: var(--glass-accent); background: rgba(86, 149, 200, .14); border: 1px solid rgba(86, 149, 200, .32);
+}
+.cd-badge svg { width: 20px; height: 20px; }
+.cd-titles { flex: 1; min-width: 0; }
+.cd-title { margin: 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--lic-muted); }
+[dir="rtl"] .cd-title { letter-spacing: 0; }
+.cd-name { margin: 1px 0 0; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-close { width: 30px; height: 30px; flex: none; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.cd-close svg { width: 14px; height: 14px; }
+.cd-close:hover { background: rgba(255, 255, 255, .18); }
+
+.cd-rows { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.cd-row { display: flex; align-items: center; gap: 10px; height: 36px; font-size: 14px; }
+.cd-row + .cd-row { border-top: 1px solid rgba(255, 255, 255, .06); }
+.cd-row svg { width: 18px; height: 18px; flex: none; color: var(--lic-muted); }
+.cd-row .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-row .date { font-size: 12px; color: var(--lic-faint); font-variant-numeric: tabular-nums; }
+.cd-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.cd-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.cd-status.is-valid { color: var(--glass-accent); }
+.cd-status.is-revoked { color: rgba(255, 255, 255, .4); text-decoration: line-through; }
+.cd-status.is-none { color: var(--lic-faint); }
+.cd-status.is-none::before { background: transparent; border: 1px solid currentColor; box-sizing: border-box; }
+.cd-row.is-valid svg { color: rgba(255, 255, 255, .9); }
+.cd-revoke {
+  height: 24px; padding: 0 10px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 500;
+  background: rgba(229, 72, 77, .14); border: 1px solid rgba(229, 72, 77, .45); color: #ffb3b5;
+}
+.cd-revoke:hover { background: rgba(229, 72, 77, .28); }
+
+.cd-confirm { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 12px 4px 4px; text-align: center; }
+.cd-confirm p { margin: 0; font-size: 16px; font-weight: 500; }
+.cd-confirm-actions { display: flex; justify-content: center; gap: 10px; }
+.cd-confirm-actions .lic-btn { height: 38px; min-width: 120px; }
+
+/* La carte occupe le bord droit au milieu : le HUD du kit (prompt, notifications) passe dessous. */
+body.card-open .pop-hud { top: calc(50% + 134px); transform: none; }
