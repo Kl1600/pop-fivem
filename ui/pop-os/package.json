@@ -11,7 +11,10 @@
     "check": "node scripts/check-imports.mjs && node scripts/check-strings.mjs",
     "verify": "node scripts/verify-dist.mjs",
     "e2e": "playwright test",
-    "verify:all": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/verifier-tablette.ps1"
+    "verify:all": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/verifier-tablette.ps1",
+    "dev:phone": "vite -c vite.phone.config.ts",
+    "build:phone": "tsc --noEmit && vite build -c vite.phone.config.ts",
+    "verify:phone": "node scripts/verify-dist.mjs phone"
   },
   "dependencies": {
     "motion": "^14.14.0",

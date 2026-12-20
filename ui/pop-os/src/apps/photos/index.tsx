@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Field, Glass, NearbySheet, Sheet, palette, useSettingsApi, type AppProps, type NuiResult } from '../../kit';
+import { BackButton, Button, CompactHeader, Field, Glass, NearbySheet, Sheet, Toast, hasCap, palette, useSettingsApi, type AppProps, type NuiResult } from '../../kit';
 import { FX, aspectOf, dateLabel, fxCss, groupPhotos, makeThumb, monthLabel, neighbour, type PhotoItem } from './model';
 
 const BLUE = '#0088ff';
@@ -50,7 +50,7 @@ function Thumb({ p, nui, fill }: { p: PhotoItem; nui: AppProps['nui']; fill: str
 }
 
 export default function App(p: AppProps) {
-  const { t, nui, dark } = p;
+  const { t, nui, dark, layout, caps } = p;
   const settings = useSettingsApi();
   const lang = settings.lang;
   const c = palette(dark);
@@ -209,6 +209,50 @@ export default function App(p: AppProps) {
   const tool = (key: string, label: string, d: string, color: string, go: () => void, active = false, fill = 'none') => (
     <button key={key} aria-label={label} onClick={go} style={{ width: 48, height: 48, borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? 'rgba(255,255,255,.18)' : 'transparent' }}><Ico d={d} size={24} color={color} fill={fill} /></button>
   );
+
+  if (layout === 'compact') {
+    const canWall = hasCap(caps, 'wallpaper');
+    const scope = sel === 'fav' ? 'fav' : 'lib';
+    return (
+      <div data-app="photos" data-layout="compact" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: c.bg, color: c.fg, overflow: 'hidden' }}>
+        <CompactHeader title={scope === 'fav' ? t('pho.fav') : t('pho.title')} center={
+          <span style={{ display: 'flex', padding: 2, borderRadius: 9, background: c.fill }}>
+            {([['lib', t('pho.all')], ['fav', t('pho.fav')]] as Array<['lib' | 'fav', string]>).map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={scope === id} onClick={() => { setSel(id); setOpen(null); }} style={{ height: 28, padding: '0 12px', borderRadius: 7, fontSize: 13, fontWeight: 600, background: scope === id ? c.cell : 'transparent', color: c.fg, display: 'flex', alignItems: 'center' }}>{name}</button>
+            ))}
+          </span>
+        } />
+        <div className="scroll" style={{ flexGrow: 1, overflowY: 'auto', paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>{items.map((ph) => cell(ph, '1 / 1'))}</div>
+          {!loading && items.length === 0 && <span style={{ display: 'block', textAlign: 'center', padding: '90px 20px', fontSize: 17, color: c.sub }}>{t('pho.empty')}</span>}
+          {loading && <span style={{ display: 'block', textAlign: 'center', padding: '40px 0', color: c.sub }}>{t('pho.loading')}</span>}
+          {!loading && items.length > 0 && <span style={{ display: 'block', textAlign: 'center', padding: '14px 0', fontSize: 13, color: c.sub }}>{t('pho.items', scope === 'fav' ? counts.fav : counts.total)}</span>}
+        </div>
+        {open !== null && (
+          <div role="dialog" aria-label={t('pho.photo', open)} style={{ position: 'absolute', inset: 0, background: '#000', color: '#fff', zIndex: 5, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ flexShrink: 0, paddingTop: 'var(--safe-top, 0px)', height: 'calc(var(--safe-top, 0px) + 50px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingInline: 12 }}>
+              <BackButton onClick={() => setOpen(null)} label={t('pho.back')} />
+              <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.85 }}>{full ? dateLabel(full.taken, lang) : ''}</span>
+              <span style={{ width: 60 }} />
+            </div>
+            <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+              {full ? <img alt={t('pho.photo', full.id)} src={full.data} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }} /> : <span>{t('pho.loading')}</span>}
+              <button type="button" aria-label={t('pho.prev')} onClick={() => move(-1)} style={{ position: 'absolute', insetInlineStart: 0, top: 0, bottom: 0, width: '22%' }} />
+              <button type="button" aria-label={t('pho.next')} onClick={() => move(1)} style={{ position: 'absolute', insetInlineEnd: 0, top: 0, bottom: 0, width: '22%' }} />
+            </div>
+            {full && (
+              <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'space-around', alignItems: 'center', height: 'calc(var(--safe-bottom, 0px) + 60px)', paddingBottom: 'var(--safe-bottom, 0px)' }}>
+                {tool('fav', t('pho.t_fav'), D.fav, full.fav ? '#ff2d55' : '#fff', () => void favorite(), false, full.fav ? '#ff2d55' : 'none')}
+                {canWall && tool('wall', t('pho.t_wall'), D.wall, '#fff', wallpaper)}
+                {tool('del', t('pho.t_del'), D.trash, '#ff6b6b', () => void remove())}
+              </div>
+            )}
+          </div>
+        )}
+        <Toast text={toast} />
+      </div>
+    );
+  }
 
   return (
     <div data-app="photos" style={{ width: '100%', height: '100%', display: 'flex', background: c.cell, color: c.fg, overflow: 'hidden', position: 'relative' }}>

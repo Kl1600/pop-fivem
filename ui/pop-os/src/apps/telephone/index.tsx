@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Field, Glass, Sheet, duration, gradOf, initials, nameFor, useSettingsApi, whenOf, type AppProps, type ContactRow, type NuiResult } from '../../kit';
+import { Avatar, BottomTabs, Button, CompactHeader, Field, Glass, Sheet, Toast, duration, gradOf, hasCap, initials, nameFor, useSettingsApi, whenOf, type AppProps, type ContactRow, type NuiResult } from '../../kit';
 
 const BLUE = '#0088ff';
 const RED = '#ff383c';
@@ -36,7 +36,7 @@ function appendDigit(s: string, d: string): string {
 /** Numéro tapé au clavier : 3 chiffres, un tiret, 4 chiffres (format du serveur). */
 export const shownNumber = (digits: string): string => (digits.length > 3 && /^\d+$/.test(digits) ? `${digits.slice(0, 3)}-${digits.slice(3)}` : digits);
 
-export default function App({ t, dark, nui, data }: AppProps) {
+export default function App({ t, dark, nui, data, layout, caps }: AppProps) {
   const c = dark
     ? { bg: '#000000', cell: '#1c1c1e', fg: '#ffffff', sub: 'rgba(235,235,245,.6)', sep: 'rgba(84,84,88,.6)', fill: '#2c2c2e' }
     : { bg: '#f2f2f7', cell: '#ffffff', fg: '#000000', sub: 'rgba(60,60,67,.6)', sep: 'rgba(60,60,67,.18)', fill: '#e3e3e8' };
@@ -76,8 +76,10 @@ export default function App({ t, dark, nui, data }: AppProps) {
       if (!live) return;
       if (cl.ok) setContacts(cl.items ?? []);
       if (vm.ok) setVoice(vm.items ?? []);
-      const d = (data ?? {}) as { dial?: string; ring?: CallPush };
+      const d = (data ?? {}) as { dial?: string; ring?: CallPush; call?: CallPush & { out?: boolean } };
       if (d.ring && typeof d.ring.id === 'number') setCall({ id: d.ring.id, num: d.ring.from ?? '', phase: 'incoming', secs: 0, mute: false, spk: false, keypad: false, typed: '' });
+      // Retour sur un appel déjà en cours (réouverture de l'appareil) : sonnerie sortante, entrante ou communication.
+      else if (d.call && typeof d.call.id === 'number') setCall({ id: d.call.id, num: d.call.from ?? '', phase: d.call.state === 'active' ? 'active' : d.call.out ? 'ring' : 'incoming', secs: 0, mute: false, spk: false, keypad: false, typed: '' });
       else if (d.dial) void start(d.dial);
     })();
     // Poussées du serveur : sonnerie, décroché de l'autre côté, fin d'appel.
@@ -128,6 +130,130 @@ export default function App({ t, dark, nui, data }: AppProps) {
     ? recents.filter((r) => seg === 'all' || r.dir === 'missed').map((r) => ({ key: `r${r.id}`, num: r.peer, name: label(r.peer), sub: r.dir === 'missed' ? t('tel.missed_call') : r.dir === 'in' ? t('tel.in_call') : t('tel.out_call'), red: r.dir === 'missed', time: whenOf(r.at, t, lang) }))
     : contacts.filter((x) => x.phone).sort((a, b) => a.name.localeCompare(b.name)).map((x) => ({ key: `c${x.id}`, num: x.phone, name: x.name, sub: x.phone, red: false, time: '' }));
   const dialed = shownNumber(digits);
+
+  if (layout === 'compact') {
+    const controls = hasCap(caps, 'callControls');
+    const ctabs = tabs.filter(([id]) => id !== 'voice' || hasCap(caps, 'voicemail'));
+    const ICOLOR = '#fff';
+    const round = (size: number, bg: string) => ({ ...BTN, width: size, height: size, borderRadius: size / 2, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const);
+    const rowsOf = (items: typeof list) => (
+      <div style={{ margin: '0 16px', background: c.cell, borderRadius: 14, overflow: 'hidden' }}>
+        {items.map((r, i) => (
+          <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', minHeight: 58, boxShadow: i < items.length - 1 ? `inset 0 -1px 0 ${c.sep}` : 'none' }}>
+            <button type="button" onClick={() => void start(r.num)} style={{ ...BTN, flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, padding: '8px 0' }}>
+              <span style={{ fontSize: 17, fontWeight: 600, color: r.red ? RED : c.fg, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+              <span style={{ fontSize: 13, color: c.sub }}>{r.sub}</span>
+            </button>
+            {r.time && <span style={{ fontSize: 14, color: c.sub, flexShrink: 0 }}>{r.time}</span>}
+            <button type="button" aria-label={t('tel.call')} onClick={() => void start(r.num)} style={{ ...round(32, c.fill), color: 'var(--accent)' }}><Ico d={ICON.phone} size={16} /></button>
+          </div>
+        ))}
+        {items.length === 0 && <span style={{ display: 'block', textAlign: 'center', padding: 36, color: c.sub }}>{t('tel.no_rows')}</span>}
+      </div>
+    );
+    return (
+      <div data-app="telephone" data-layout="compact" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: c.bg, color: c.fg, overflow: 'hidden' }}>
+        {tab !== 'pad' && (
+          <CompactHeader title={t(tabs.find((x) => x[0] === tab)![1])} center={tab === 'recents' ? (
+            <span style={{ display: 'flex', padding: 2, borderRadius: 9, background: c.fill }}>
+              {(['all', 'missed'] as const).map((g) => (
+                <button key={g} type="button" aria-pressed={seg === g} onClick={() => setSeg(g)} style={{ ...BTN, height: 28, padding: '0 12px', borderRadius: 7, fontSize: 13, fontWeight: 600, background: seg === g ? c.cell : 'transparent', color: c.fg, display: 'flex', alignItems: 'center' }}>{t(g === 'all' ? 'tel.all' : 'tel.missed')}</button>
+              ))}
+            </span>
+          ) : undefined} />
+        )}
+        <div className="scroll" style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 16 }}>
+          {tab === 'favs' && (
+            <div style={{ margin: '0 16px', background: c.cell, borderRadius: 14, overflow: 'hidden' }}>
+              {favs.length === 0 && <span style={{ display: 'block', textAlign: 'center', padding: 36, color: c.sub }}>{t('tel.no_rows')}</span>}
+              {favs.map((f, i) => (
+                <button key={f.id} type="button" onClick={() => void start(f.phone)} style={{ ...BTN, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', boxShadow: i < favs.length - 1 ? `inset 0 -1px 0 ${c.sep}` : 'none' }}>
+                  <Avatar text={initials(f.name)} bg={gradOf(f.phone)} size={40} />
+                  <span style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 17, fontWeight: 600 }}>{f.name}</span><span style={{ fontSize: 13, color: c.sub }}>{f.phone}</span></span>
+                  <span style={{ color: 'var(--accent)', display: 'flex' }}><Ico d={ICON.phone} size={18} /></span>
+                </button>
+              ))}
+            </div>
+          )}
+          {(tab === 'recents' || tab === 'contacts') && rowsOf(list)}
+          {tab === 'voice' && (
+            <div style={{ margin: '0 16px', background: c.cell, borderRadius: 14, overflow: 'hidden' }}>
+              {voice.map((v, i) => (
+                <div key={v.id} style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 3, boxShadow: i < voice.length - 1 ? `inset 0 -1px 0 ${c.sep}` : 'none' }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 16 }}>{label(v.from)}</b><span style={{ fontSize: 13, color: c.sub }}>{whenOf(v.at, t, lang)}</span></span>
+                  <span style={{ fontSize: 15, color: c.sub }}>{v.text}</span>
+                </div>
+              ))}
+              {voice.length === 0 && <span style={{ display: 'block', textAlign: 'center', padding: 36, color: c.sub }}>{t('tel.no_vm')}</span>}
+            </div>
+          )}
+          {tab === 'pad' && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'calc(var(--safe-top, 0px) + 40px)', gap: 14 }}>
+              <span aria-live="polite" style={{ fontSize: 36, fontWeight: 400, height: 48, letterSpacing: 1, fontVariantNumeric: 'tabular-nums' }}>{dialed}</span>
+              <span style={{ height: 20, fontSize: 14, color: 'var(--accent)' }}>{dialed && nm(dialed) !== dialed ? nm(dialed) : ''}</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 76px)', gap: '14px 26px', marginTop: 8 }}>
+                {KEYS.map((k) => (
+                  <button key={k} type="button" aria-label={k} onClick={() => setDigits((x) => appendDigit(x, k))} style={{ ...round(76, c.fill), flexDirection: 'column' }}>
+                    <span style={{ fontSize: 32, lineHeight: 1 }}>{k}</span>
+                    <span style={{ fontSize: 9.5, letterSpacing: 2, color: c.sub, height: 11, fontWeight: 600 }}>{LETTERS[k] ?? ''}</span>
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 76px)', gap: '0 26px', marginTop: 6, alignItems: 'center', justifyItems: 'center' }}>
+                <span />
+                <button type="button" aria-label={t('tel.call')} onClick={() => { void start(dialed); setDigits(''); }} style={{ ...round(76, GREEN), color: '#fff' }}><Ico d={ICON.phone} size={30} /></button>
+                <button type="button" aria-label={t('tel.delete')} onClick={() => setDigits((x) => x.slice(0, -1))} style={{ ...BTN, width: 52, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.sub, opacity: digits ? 1 : 0 }}><Ico d={ICON.back} size={26} /></button>
+              </div>
+            </div>
+          )}
+        </div>
+        <BottomTabs tabs={ctabs.map(([id, key]) => ({ id, label: t(key), icon: <Ico d={ICON[id]} size={22} /> }))} value={tab} onChange={setTab} badge={{ recents: missed }} />
+        <Toast text={toast} />
+
+        {call && (
+          <div role="dialog" aria-label={call.phase === 'incoming' ? t('tel.incoming') : label(call.num)} data-call={call.phase}
+            style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'linear-gradient(180deg,#20242e 0%,#111318 100%)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'calc(var(--safe-top, 0px) + 56px) 28px calc(var(--safe-bottom, 0px) + 46px)' }}>
+            <span style={{ fontSize: 15, opacity: 0.7 }} aria-live="polite">
+              {call.phase === 'incoming' ? t('tel.incoming') : call.phase === 'ring' ? t('tel.ringing') : duration(call.secs)}
+            </span>
+            <span style={{ fontSize: 32, fontWeight: 600, marginTop: 6, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label(call.num)}</span>
+            {nm(call.num) !== call.num && <span style={{ fontSize: 15, opacity: 0.6, marginTop: 2 }}>{call.num}</span>}
+            <span style={{ marginTop: 34 }}><Avatar text={initials(nm(call.num))} bg={gradOf(call.num)} size={108} /></span>
+            <span style={{ flexGrow: 1 }} />
+            {call.phase === 'active' && controls && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 72px)', gap: '22px 30px', marginBottom: 44 }}>
+                {([['mute', 'tel.mute', ICON.mute, call.mute], ['keypad', 'tel.keypad', ICON.pad, call.keypad], ['spk', 'tel.speaker', ICON.speaker, call.spk]] as const).map(([k, key, d, on]) => (
+                  <button key={k} type="button" aria-label={t(key)} aria-pressed={on} onClick={() => { if (k === 'mute') setCall({ ...call, mute: !call.mute }); else if (k === 'spk') setCall({ ...call, spk: !call.spk }); else setCall({ ...call, keypad: !call.keypad }); }}
+                    style={{ ...round(72, on ? '#fff' : 'rgba(255,255,255,.16)'), color: on ? '#111' : ICOLOR }}><Ico d={d} size={28} /></button>
+                ))}
+              </div>
+            )}
+            {call.phase === 'incoming' ? (
+              <div style={{ display: 'flex', width: '100%', justifyContent: 'space-around' }}>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                  <button type="button" aria-label={t('tel.refuse')} onClick={() => void refuse()} style={round(74, RED)}><span style={{ display: 'flex', transform: 'rotate(135deg)' }}><Ico d={ICON.phone} size={30} color="#fff" /></span></button>
+                  <span style={{ fontSize: 13, opacity: 0.8 }}>{t('tel.refuse')}</span>
+                </span>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                  <button type="button" aria-label={t('tel.accept')} onClick={() => void accept()} style={round(74, GREEN)}><Ico d={ICON.phone} size={30} color="#fff" /></button>
+                  <span style={{ fontSize: 13, opacity: 0.8 }}>{t('tel.accept')}</span>
+                </span>
+              </div>
+            ) : (
+              <button type="button" aria-label={t('tel.hangup')} onClick={() => void hangUp()} style={round(74, RED)}><span style={{ display: 'flex', transform: 'rotate(135deg)' }}><Ico d={ICON.phone} size={30} color="#fff" /></span></button>
+            )}
+          </div>
+        )}
+
+        <Sheet open={vmFor !== null} onClose={() => setVmFor(null)} title={t('tel.vm_leave')}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 'var(--safe-bottom, 0px)' }}>
+            <Field value={vmText} onChange={setVmText} label={t('tel.vm_text')} placeholder={t('tel.vm_text')} maxLength={200} onEnter={() => void sendVm()} />
+            <Button onClick={() => void sendVm()} disabled={!vmText.trim()}>{t('tel.vm_send')}</Button>
+          </div>
+        </Sheet>
+      </div>
+    );
+  }
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', background: c.bg, color: c.fg, letterSpacing: '-0.01em', overflow: 'hidden', position: 'relative' }}>

@@ -89,6 +89,7 @@ function PH.Call(src, data)
     local now = Tablet.Now()
     if s.lastCall and now - s.lastCall < 5 then return Tablet.Fail('err_rate') end
     local serial = Tablet.DB.SerialOfPhone(data.to)
+    if not serial and Tablet.Net and Tablet.Net.IsPhone(data.to) then return Tablet.Fail('err_unreachable') end -- tablette -> téléphone : V2
     if not serial then return Tablet.Fail('err_not_found') end
     if P.Blocked(serial, me) then return Tablet.Fail('err_unreachable') end -- numéro bloqué par le destinataire
     if byPlayer[src] then return Tablet.Fail('err_busy') end
@@ -208,6 +209,11 @@ function PH.Voicemail(src, data)
     if not Tablet.DB.PhoneExists(data.to) then return Tablet.Fail('err_not_found') end
     local peer = Tablet.DB.SerialOfPhone(data.to)
     if peer and P.Blocked(peer, me) then return Tablet.Fail('err_unreachable') end
+    -- Réseau POP : message vocal vers un téléphone pop_phone, copie envoyée gardée seulement s'il est accepté.
+    local toPhone = not peer and Tablet.Net ~= nil and Tablet.Net.IsPhone(data.to)
+    if toPhone and not Tablet.Net.ToPhone({ from = me, to = data.to, body = data.text, kind = 'text', ref = 'vm' }) then
+        return Tablet.Fail('err_unreachable')
+    end
     local now = Tablet.Now()
     local id = Tablet.DB.InsertMessage(me, data.to, data.text, 'text', 'vm', now)
     if not id then return Tablet.Fail('err_db') end

@@ -9,3 +9,4 @@ export { NearbySheet, type ShareKind } from './NearbySheet';
 export { VirtualList, VIRTUALIZE_AFTER } from './VirtualList';
 export * from './comm';
 export { player, usePlayer, type Track, type PlayerState } from './player';
+export * from './compact';

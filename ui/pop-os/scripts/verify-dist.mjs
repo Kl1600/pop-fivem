@@ -1,13 +1,15 @@
 // Contrôle du build (ui-01) : point d'entrée JS <= 380 Ko, total JS <= 2 Mo (applis chargées à la demande),
 // `node --check` sur chaque fichier JS, aucune URL externe.
+// `node scripts/verify-dist.mjs phone` : build du téléphone (pop_phone), entrée <= 300 Ko, total JS <= 1 Mo.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../../../resources/[pop]/pop_tablet/web/dist');
-const MAX_ENTRY = 380 * 1024;
-const MAX_TOTAL = 2 * 1024 * 1024;
+const PHONE = process.argv[2] === 'phone';
+const dist = resolve(dirname(fileURLToPath(import.meta.url)), `../../../resources/[pop]/${PHONE ? 'pop_phone' : 'pop_tablet'}/web/dist`);
+const MAX_ENTRY = (PHONE ? 300 : 380) * 1024;
+const MAX_TOTAL = (PHONE ? 1 : 2) * 1024 * 1024;
 const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 const files = walk(dist);
 const js = files.filter((f) => f.endsWith('.js'));

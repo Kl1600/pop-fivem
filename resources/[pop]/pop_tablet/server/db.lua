@@ -14,7 +14,21 @@ function DB.Install()
     for statement in (sql .. '\n'):gmatch('(.-);%s*\n') do
         if statement:find('%S') then MySQL.query.await(statement) end
     end
+    DB.NetInstall()
     return true
+end
+
+--- Réseau POP : annuaire commun des numéros (partagé avec pop_phone), créé s'il manque, puis migration unique
+--- des tablettes existantes (INSERT IGNORE : sans effet pour les numéros déjà inscrits).
+function DB.NetInstall()
+    MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_numbers (
+  number      VARCHAR(16)  NOT NULL PRIMARY KEY,
+  kind        ENUM('phone','tablet') NOT NULL,
+  owner       VARCHAR(64)  NOT NULL,
+  created_at  BIGINT       NOT NULL,
+  UNIQUE KEY uq_owner (kind, owner)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4]])
+    MySQL.query.await("INSERT IGNORE INTO pop_numbers (number, kind, owner, created_at) SELECT phone, 'tablet', serial, COALESCE(created_at, 0) FROM pop_tablet_devices")
 end
 
 function DB.GetDevice(serial)
@@ -25,8 +39,10 @@ function DB.SerialExists(serial)
     return MySQL.scalar.await('SELECT 1 FROM pop_tablet_devices WHERE serial = ? LIMIT 1', { serial }) ~= nil
 end
 
+--- Numéro déjà pris : par une tablette, ou par un autre appareil POP dans l'annuaire commun pop_numbers.
 function DB.PhoneExists(phone)
-    return MySQL.scalar.await('SELECT 1 FROM pop_tablet_devices WHERE phone = ? LIMIT 1', { phone }) ~= nil
+    return MySQL.scalar.await('SELECT 1 FROM pop_tablet_devices WHERE phone = ? UNION ALL SELECT 1 FROM pop_numbers WHERE number = ? LIMIT 1',
+        { phone, phone }) ~= nil
 end
 
 --- Crée la ligne d'une tablette ; false si le serial ou le numéro existe déjà.
@@ -34,11 +50,15 @@ function DB.CreateDevice(serial, phone, ownerHint, now, battery)
     local n = MySQL.update.await(
         'INSERT IGNORE INTO pop_tablet_devices (serial, phone, owner_hint, battery, battery_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         { serial, phone, ownerHint, battery, now, now })
-    return (n or 0) > 0
+    if (n or 0) == 0 then return false end
+    -- Réseau POP : le numéro est inscrit dans l'annuaire commun (un numéro n'existe qu'une fois sur le serveur).
+    MySQL.update.await("INSERT IGNORE INTO pop_numbers (number, kind, owner, created_at) VALUES (?, 'tablet', ?, ?)", { phone, serial, now })
+    return true
 end
 
 function DB.DeleteDevice(serial)
     MySQL.update.await('DELETE FROM pop_tablet_devices WHERE serial = ?', { serial })
+    MySQL.update.await("DELETE FROM pop_numbers WHERE kind = 'tablet' AND owner = ?", { serial })
 end
 
 --- Premier réglage : n'agit que si aucun code n'est défini. Renvoie true si la ligne a été modifiée.

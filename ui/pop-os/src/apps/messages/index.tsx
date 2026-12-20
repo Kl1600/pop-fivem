@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Glass, Sheet, clock, gradOf, initials, nameFor, openOtherApp, useSettingsApi, whenOf, type AppProps, type ContactRow, type NuiResult } from '../../kit';
+import { Avatar, BackButton, Glass, SearchField, Sheet, Toast, clock, gradOf, hasCap, initials, nameFor, openOtherApp, useSettingsApi, whenOf, type AppProps, type ContactRow, type NuiResult } from '../../kit';
 
 const BLUE = '#0088ff';
 const BTN = { all: 'unset', cursor: 'pointer' } as const;
 
-interface Thread { id: string; group: boolean; name?: string; unread: number; last?: { kind: string; body: string; me: boolean; at: number; read: boolean; from?: string } }
+interface Thread { id: string; group: boolean; sys?: boolean; name?: string; unread: number; last?: { kind: string; body: string; me: boolean; at: number; read: boolean; from?: string } }
 interface Msg { id: number; me: boolean; from: string; kind: string; body: string; ref: string | null; at: number; read: boolean }
 interface ThreadsRes extends NuiResult { items?: Thread[]; pins?: string[]; blocked?: string[]; me?: string }
 interface ThreadRes extends NuiResult { items?: Msg[] }
@@ -23,18 +23,18 @@ function Ico({ d, size = 22, color = 'currentColor' }: { d: string; size?: numbe
 }
 
 /** Photo reçue ou envoyée : lue au serveur à l'affichage (jamais copiée dans le message). */
-function MediaPhoto({ id, nui, label }: { id: number; nui: AppProps['nui']; label: string }) {
+function MediaPhoto({ id, nui, label, w = 300 }: { id: number; nui: AppProps['nui']; label: string; w?: number }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let live = true;
     void nui.call<NuiResult & { data?: string }>('messages:media', id).then((r) => { if (live && r.ok && r.data) setSrc(r.data); });
     return () => { live = false; };
   }, [id, nui]);
-  return src ? <img alt={label} src={src} style={{ display: 'block', width: 300, maxHeight: 220, objectFit: 'cover', borderRadius: 20 }} />
-    : <span role="img" aria-label={label} style={{ display: 'block', width: 300, height: 200, borderRadius: 20, background: 'linear-gradient(160deg,#ffae3d,#b8326f 60%,#2b1a5e)' }} />;
+  return src ? <img alt={label} src={src} style={{ display: 'block', width: w, maxHeight: Math.round(w * 0.73), objectFit: 'cover', borderRadius: 20 }} />
+    : <span role="img" aria-label={label} style={{ display: 'block', width: w, height: Math.round(w * 0.66), borderRadius: 20, background: 'linear-gradient(160deg,#ffae3d,#b8326f 60%,#2b1a5e)' }} />;
 }
 
-export default function App({ t, dark, nui, data }: AppProps) {
+export default function App({ t, dark, nui, data, layout, caps }: AppProps) {
   const c = dark
     ? { cell: '#1c1c1e', fg: '#ffffff', sub: 'rgba(235,235,245,.6)', sep: 'rgba(84,84,88,.6)', fill: '#3a3a3c', bubble: '#3a3a3c', map: '#2c3a2c', road: '#48484a' }
     : { cell: '#ffffff', fg: '#000000', sub: 'rgba(60,60,67,.6)', sep: 'rgba(60,60,67,.18)', fill: '#e3e3e8', bubble: '#e9e9eb', map: '#dcebd2', road: '#ffffff' };
@@ -56,6 +56,7 @@ export default function App({ t, dark, nui, data }: AppProps) {
   const [gname, setGname] = useState('');
   const [photos, setPhotos] = useState<Array<{ id: number; thumb?: string | null }> | null>(null);
   const [toast, setToast] = useState('');
+  const [info, setInfo] = useState(false);
   const selRef = useRef<string | null>(null);
   selRef.current = sel;
   const flash = useCallback((text: string) => { setToast(text); setTimeout(() => setToast(''), 2200); }, []);
@@ -151,6 +152,148 @@ export default function App({ t, dark, nui, data }: AppProps) {
     <span style={{ width: size, height: size, flexShrink: 0, borderRadius: size / 2, background: gradOf(id), color: '#fff', fontSize: fs, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{initials(name)}</span>
   );
   const dayKey = (at: number) => new Date(at * 1000).toDateString();
+
+  if (layout === 'compact') {
+    const canPhoto = hasCap(caps, 'attachPhoto');
+    const canLoc = hasCap(caps, 'attachLocation');
+    const canContact = hasCap(caps, 'attachContact');
+    const canBlock = hasCap(caps, 'block');
+    const canAttach = canPhoto || canLoc || canContact;
+    const sys = cur?.sys === true || (sel !== null && !/^\d{3}-\d{4}$/.test(sel) && !sel.startsWith('g'));
+    const all = [...pinned, ...rows];
+    const back = () => { setSel(null); setMsgs([]); setPlus(false); setInfo(false); void refresh(); };
+    const startNew = () => { const p = typedPhone(); if (p) { setNewOpen(false); setNewTo(''); void open(p); } };
+    const menuItem = (key: string, d: string, color: string, go: () => void) => (
+      <button type="button" onClick={go} style={{ ...BTN, height: 44, padding: '0 14px', borderRadius: 10, fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, color: c.fg }}><Ico d={d} size={19} color={color} />{t(key)}</button>
+    );
+    return (
+      <div data-app="messages" data-layout="compact" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: c.cell, color: c.fg, overflow: 'hidden' }}>
+        {!sel ? (
+          <>
+            <div style={{ flexShrink: 0, paddingTop: 'var(--safe-top, 0px)' }}>
+              <div style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 16px' }}>
+                <button type="button" aria-label={t('msg.new')} onClick={() => { setNewOpen(true); setNewTo(''); }} style={{ ...BTN, color: 'var(--accent)', display: 'flex' }}><Ico d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" size={22} /></button>
+              </div>
+              <div style={{ padding: '0 18px 8px', fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em' }}>{t('app.messages')}</div>
+              <SearchField value={query} onChange={setQuery} label={t('msg.search')} />
+            </div>
+            <div className="scroll" style={{ flexGrow: 1, overflowY: 'auto', paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}>
+              {all.map((th, i) => (
+                <button key={th.id} type="button" data-thread={th.id} onClick={() => void open(th.id)} style={{ ...BTN, width: '100%', display: 'flex', alignItems: 'center', gap: 10, paddingInlineStart: 8 }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)', flexShrink: 0, opacity: th.unread > 0 ? 1 : 0 }} />
+                  <Avatar text={th.sys ? (Array.from(th.id)[0] ?? '?').toUpperCase() : initials(titleOf(th))} bg={th.sys ? 'linear-gradient(160deg,#8e8e93,#48484a)' : gradOf(th.id)} size={46} />
+                  <span style={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, paddingBlock: 10, paddingInlineEnd: 16, boxShadow: i < all.length - 1 ? `inset 0 -1px 0 ${c.sep}` : 'none' }}>
+                    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleOf(th)}</span>
+                      <span style={{ fontSize: 14, color: c.sub, flexShrink: 0 }}>{th.last ? whenOf(th.last.at, t, lang) : ''}</span>
+                    </span>
+                    <span style={{ fontSize: 14, lineHeight: 1.3, color: c.sub, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textAlign: 'start' }}>{previewOf(th)}</span>
+                  </span>
+                </button>
+              ))}
+              {all.length === 0 && <span style={{ display: 'block', textAlign: 'center', padding: '50px 10px', color: c.sub, fontSize: 15 }}>{t('msg.empty')}</span>}
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ flexShrink: 0, paddingTop: 'var(--safe-top, 0px)', background: c.cell, boxShadow: `inset 0 -1px 0 ${c.sep}`, zIndex: 2 }}>
+              <div style={{ height: 76, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', position: 'relative' }}>
+                <BackButton onClick={back} label={t('app.messages')} />
+                <button type="button" onClick={() => setInfo(true)} aria-label={titleOf(cur ?? { id: sel, group: false, unread: 0 })} style={{ ...BTN, position: 'absolute', insetInline: 110, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                  <Avatar text={sys ? (Array.from(sel)[0] ?? '?').toUpperCase() : initials(titleOf(cur ?? { id: sel, group: false, unread: 0 }))} bg={sys ? 'linear-gradient(160deg,#8e8e93,#48484a)' : gradOf(sel)} size={40} />
+                  <span style={{ fontSize: 12, fontWeight: 500, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleOf(cur ?? { id: sel, group: false, unread: 0 })}</span>
+                </button>
+                <button type="button" aria-label={t('msg.call')} onClick={() => void call()} disabled={sys} style={{ ...BTN, color: 'var(--accent)', display: 'flex', padding: 8, opacity: sys ? 0.3 : 1 }}><Ico d={D.call} size={22} /></button>
+              </div>
+            </div>
+            <div className="scroll" style={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column-reverse' }}>
+              <div style={{ padding: '10px 12px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {msgs.map((m, i) => {
+                  const media = m.kind === 'photo' || m.kind === 'location';
+                  const newGroup = i === 0 || msgs[i - 1]!.me !== m.me;
+                  const newDay = i === 0 || dayKey(msgs[i - 1]!.at) !== dayKey(m.at);
+                  const last = i === msgs.length - 1;
+                  return (
+                    <div key={m.id}>
+                      {newDay && <span style={{ display: 'block', textAlign: 'center', fontSize: 11, color: c.sub, padding: '12px 0 6px' }}>{whenOf(m.at, t, lang) === clock(m.at) ? clock(m.at) : <><b>{whenOf(m.at, t, lang)}</b> {clock(m.at)}</>}</span>}
+                      <div style={{ display: 'flex', justifyContent: m.me ? 'flex-end' : 'flex-start', marginTop: newGroup ? 6 : 0 }}>
+                        <div style={{ maxWidth: '78%', boxSizing: 'border-box', borderRadius: 18, background: media ? 'transparent' : m.me ? 'var(--accent)' : c.bubble, color: m.me ? '#fff' : c.fg, padding: media ? 0 : '7px 12px', fontSize: 16, lineHeight: 1.3, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>
+                          {m.kind === 'text' && <span dir="auto">{m.body}</span>}
+                          {m.kind === 'photo' && <MediaPhoto id={m.id} nui={nui} label={t('msg.photo_shared')} w={220} />}
+                          {m.kind === 'contact' && <span style={{ display: 'block' }}><b style={{ display: 'block' }}>{m.body}</b><span style={{ fontSize: 14, opacity: 0.85 }}>{(m.ref ?? '').split('|')[0]}</span></span>}
+                          {m.kind === 'location' && (
+                            <span style={{ display: 'block', width: 220, borderRadius: 18, overflow: 'hidden', background: c.bubble, color: c.fg }}>
+                              <svg role="img" aria-label={t('msg.loc_shared')} width="220" height="110" viewBox="0 0 300 150"><rect width="300" height="150" fill={c.map} /><path d="M0 100h300M90 0v150M200 0l-60 150" stroke={c.road} strokeWidth="10" fill="none" /><path d="M150 112s-14-12-14-22a14 14 0 0 1 28 0c0 10-14 22-14 22z" fill="#ff3b30" /><circle cx="150" cy="90" r="5" fill="#fff" /></svg>
+                              <span style={{ display: 'block', padding: '7px 12px', fontSize: 14 }}>{t('msg.loc_shared')}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {m.me && last && <span style={{ display: 'block', textAlign: 'end', fontSize: 11, fontWeight: 500, color: c.sub, padding: '2px 4px' }}>{m.read ? t('msg.read') : t('msg.delivered')}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {plus && canAttach && (
+              <div style={{ position: 'absolute', insetInlineStart: 12, bottom: 'calc(var(--safe-bottom, 0px) + 62px)', zIndex: 6, padding: 6, borderRadius: 16, background: dark ? '#2c2c2e' : '#fff', boxShadow: '0 10px 30px rgba(0,0,0,.25)', display: 'flex', flexDirection: 'column' }}>
+                {canPhoto && menuItem('msg.photo', D.photo, 'var(--accent)', () => void askPhotos())}
+                {canContact && menuItem('msg.contact', D.call, '#ff9f0a', () => { setPlus(false); setPickContact(true); })}
+                {canLoc && menuItem('msg.loc', D.loc, '#34c759', () => void send({ kind: 'location' }))}
+              </div>
+            )}
+            {sys ? (
+              <div style={{ flexShrink: 0, padding: '12px 16px calc(var(--safe-bottom, 0px) + 10px)', textAlign: 'center', fontSize: 13, color: c.sub, boxShadow: `inset 0 1px 0 ${c.sep}` }}>{t('msg_no_reply')}</div>
+            ) : (
+              <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px calc(var(--safe-bottom, 0px) + 6px)', background: c.cell }}>
+                {canAttach && <button type="button" aria-label={t('msg.add')} onClick={() => setPlus(!plus)} style={{ ...BTN, width: 34, height: 34, borderRadius: 17, background: c.fill, color: c.sub, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'transform .2s', transform: `rotate(${plus ? 45 : 0}deg)` }}><Ico d={D.plus} size={18} /></button>}
+                <label style={{ flexGrow: 1, minWidth: 0, minHeight: 36, borderRadius: 18, boxShadow: `inset 0 0 0 1px ${c.sep}`, display: 'flex', alignItems: 'center', paddingInlineStart: 14, paddingInlineEnd: 4, gap: 6 }}>
+                  <input aria-label={t('msg.ph')} placeholder={t('msg.ph')} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} maxLength={500} style={{ all: 'unset', flexGrow: 1, minWidth: 0, fontSize: 16, color: c.fg }} />
+                  <button type="button" aria-label={t('msg.send')} onClick={() => void send()} style={{ ...BTN, width: 28, height: 28, borderRadius: 14, background: 'var(--accent)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: draft.trim() ? 1 : 0.35, flexShrink: 0 }}><Ico d={D.send} size={16} /></button>
+                </label>
+              </div>
+            )}
+          </>
+        )}
+        <Toast text={toast} />
+
+        <Sheet open={newOpen} onClose={() => setNewOpen(false)} title={t('msg.new')}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 'var(--safe-bottom, 0px)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, borderRadius: 12, background: c.fill, padding: '0 14px' }}>
+              <span style={{ color: c.sub, fontSize: 16 }}>{t('msg.to')}</span>
+              <input aria-label={t('msg.to_ph')} placeholder={t('msg.to_ph')} value={newTo} onChange={(e) => setNewTo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') startNew(); }} style={{ all: 'unset', flexGrow: 1, minWidth: 0, fontSize: 16, color: c.fg }} />
+            </label>
+            <div className="scroll" style={{ maxHeight: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+              {contacts.filter((x) => x.phone && (!newTo.trim() || `${x.name} ${x.phone}`.toLowerCase().includes(newTo.trim().toLowerCase()))).map((u) => (
+                <button key={u.id} type="button" onClick={() => { setNewOpen(false); void open(u.phone); }} style={{ ...BTN, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px' }}>
+                  <Avatar text={initials(u.name)} bg={gradOf(u.phone)} size={34} />
+                  <span style={{ flexGrow: 1, fontSize: 16 }}>{u.name}</span><span style={{ color: c.sub, fontSize: 14 }}>{u.phone}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={startNew} disabled={!typedPhone()} style={{ ...BTN, height: 44, borderRadius: 12, background: 'var(--accent)', color: '#fff', fontWeight: 600, textAlign: 'center', opacity: typedPhone() ? 1 : 0.4 }}>{t('msg.create')}</button>
+          </div>
+        </Sheet>
+        <Sheet open={info && sel !== null} onClose={() => setInfo(false)} title={titleOf(cur ?? { id: sel ?? '', group: false, unread: 0 })}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingBottom: 'var(--safe-bottom, 0px)' }}>
+            <span style={{ color: c.sub, fontSize: 14, paddingBottom: 8 }}>{sel}</span>
+            {!sys && <button type="button" onClick={() => { setInfo(false); void call(); }} style={{ ...BTN, height: 46, fontSize: 17, color: 'var(--accent)' }}>{t('msg.call')}</button>}
+            {canBlock && !sys && sel && <button type="button" onClick={() => { setInfo(false); void leaveOrBlock(); }} style={{ ...BTN, height: 46, fontSize: 17, color: '#ff3b30' }}>{blocked.includes(sel) ? t('msg.unblock') : t('msg.block')}</button>}
+          </div>
+        </Sheet>
+        <Sheet open={photos !== null} onClose={() => setPhotos(null)} title={t('msg.pick_photo')}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, paddingBottom: 'var(--safe-bottom, 0px)', maxHeight: 360, overflowY: 'auto' }}>
+            {(photos ?? []).length === 0 && <span style={{ color: c.sub, gridColumn: '1 / -1' }}>{t('msg.no_photos')}</span>}
+            {(photos ?? []).map((p) => (
+              <button key={p.id} type="button" aria-label={t('msg.photo')} onClick={() => void send({ kind: 'photo', ref: p.id })} style={{ ...BTN, aspectRatio: '1 / 1', borderRadius: 8, overflow: 'hidden', background: c.fill }}>
+                {p.thumb ? <img alt="" src={p.thumb} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      </div>
+    );
+  }
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', background: c.cell, color: c.fg, fontFamily: 'inherit', letterSpacing: '-0.01em', overflow: 'hidden', position: 'relative' }}>

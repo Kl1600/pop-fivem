@@ -275,6 +275,9 @@ local items = {
         if not ok then
           print('^1[pop_inventory] phone.onUse: OpenPhoneWithSim export failed: ' .. tostring(err) .. '^7')
         end
+      elseif GetResourceState('pop_phone') == 'started' then
+        -- Téléphone POP (le serveur de pop_phone revérifie l'objet et l'état du joueur)
+        pcall(function() exports.pop_phone:Open(source) end)
       elseif GetResourceState('pop_tablet') == 'started' then
         -- Pas de lb-phone : l'appli Téléphone de POP Tab
         TriggerClientEvent('pop_tablet:client:open', source, { app = 'telephone' })

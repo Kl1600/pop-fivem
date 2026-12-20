@@ -112,6 +112,7 @@ function M.Send(src, data)
     local me = P.PhoneOf(s)
     local gid = groupId(data.to)
     local targets = {}
+    local toPhone = false -- Réseau POP : destinataire = téléphone pop_phone (remis par exports.pop_phone:NetDeliver)
     if gid then
         if not member(gid, me) then return Tablet.Fail('err_not_found') end
         for _, m in ipairs(Tablet.DB.GroupMembers(gid)) do if m.phone ~= me then targets[#targets + 1] = m.phone end end
@@ -121,7 +122,12 @@ function M.Send(src, data)
         -- Numéro qui a bloqué l'expéditeur : rien n'est enregistré ni livré.
         local peer = Tablet.DB.SerialOfPhone(data.to)
         if peer and P.Blocked(peer, me) then return Tablet.Fail('err_unreachable') end
-        targets[1] = data.to
+        if not peer and Tablet.Net and Tablet.Net.IsPhone(data.to) then
+            if kind ~= 'text' and kind ~= 'location' then return Tablet.Fail('err_unavailable') end
+            toPhone = true
+        else
+            targets[1] = data.to
+        end
     end
     local body, ref = '', nil
     if kind == 'text' then
@@ -145,6 +151,8 @@ function M.Send(src, data)
         ref = ('%.1f,%.1f'):format(pos.x, pos.y)
     end
     local to = gid and ('g' .. gid) or data.to
+    -- Téléphone : rien n'est enregistré si pop_phone refuse ; sinon on garde la copie envoyée.
+    if toPhone and not Tablet.Net.ToPhone({ from = me, to = to, body = body, kind = kind, ref = ref }) then return Tablet.Fail('err_unreachable') end
     local now = Tablet.Now()
     local id = Tablet.DB.InsertMessage(me, to, body, kind, ref, now)
     if not id then return Tablet.Fail('err_db') end
@@ -236,6 +244,7 @@ function M.Group(src, data)
         if not seen[p] then
             if #list >= C.group then return Tablet.Fail('err_payload') end
             if not Tablet.DB.PhoneExists(p) then return Tablet.Fail('err_not_found') end
+            if Tablet.Net and Tablet.Net.IsPhone(p) then return Tablet.Fail('err_not_found') end -- groupes : tablettes seulement
             seen[p] = true
             list[#list + 1] = p
         end

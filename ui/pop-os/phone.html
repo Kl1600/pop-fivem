@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP : aucun script ni style externe ; images locales (fonds ../wallpapers), data: (photos) et blob: ; sons locaux. Retirée en développement. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nui:; style-src 'self' nui: 'unsafe-inline'; img-src 'self' nui: data: blob:; font-src 'self' nui: data:; media-src 'self' nui: data: blob:; connect-src 'self' nui: https:; base-uri 'none'; form-action 'none'">
+<title>POP OS</title>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/src/phone-main.tsx"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// Contrôle i18n (ui-04) : aucune chaîne visible en dur dans les composants (system/, device/, kit/, apps/).
+// Contrôle i18n (ui-04) : aucune chaîne visible en dur dans les composants (system/, device/, device-phone/, kit/, apps/).
 // Cherche du texte JSX contenant des lettres, et les attributs aria-label / placeholder / title / alt en littéral.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SRC = resolve(here, '../src');
-const ZONES = ['system', 'device', 'kit', 'apps'];
+const ZONES = ['system', 'device', 'device-phone', 'kit', 'apps'];
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

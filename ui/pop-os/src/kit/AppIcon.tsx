@@ -49,6 +49,9 @@ const ICONS: Record<string, Def> = {
   police: { bg: ['#3a7bff', '#1a3fb8'], shapes: [f('M50 16l29 10v21c0 19-12 31-29 37-17-6-29-18-29-37V26z', W), f('M50 34l4.7 9.6 10.5 1.5-7.6 7.4 1.8 10.5L50 58l-9.4 5 1.8-10.5-7.6-7.4 10.5-1.5z', '#2a5fe0')] },
   secours: { bg: ['#ff5a5a', '#d70015'], shapes: [f('M41 18h18v23h23v18H59v23H41V59H18V41h23z', W)] },
   garage: { bg: ['#ffae3d', '#e8590c'], shapes: [st('M28 72l30-30', W, 11), f(C(64, 36, 15), W), f(C(70, 30, 6), '#f27a1a')] },
+  // Téléphone (pop_phone) : carte bancaire et gyrophare.
+  banque: { bg: ['#4fbf8f', '#1f8a5e'], shapes: [f(R(16, 30, 68, 44, 8), W), f(R(16, 40, 68, 9, 0), '#1f8a5e'), f(R(24, 58, 20, 6, 3), '#9ad9bd')] },
+  services: { bg: ['#ff7a6b', '#e0352b'], shapes: [f('M34 64V50a16 16 0 0 1 32 0v14z', W), f(R(26, 64, 48, 10, 4), W), st('M50 22v8M26 32l6 6M74 32l-6 6', W, 5)] },
 };
 
 export const ICON_IDS = Object.keys(ICONS);

@@ -31,6 +31,13 @@ export interface AppProps {
   close: () => void;
   /** Données transmises par `OpenApp` (API). */
   data?: unknown;
+  /** Capacités accordées par l'appareil (téléphone). Absent = tout activé (tablette). */
+  caps?: Record<string, boolean>;
+}
+
+/** Capacité `key` accordée : vraie si `caps` est absent ou si la clé n'est pas explicitement à false. */
+export function hasCap(caps: Record<string, boolean> | undefined, key: string): boolean {
+  return !caps || caps[key] !== false;
 }
 
 export interface AppManifest {

@@ -1,0 +1,78 @@
+/* POP OS (téléphone) : portrait, sobre. Fonds opaques ; flou seulement sur le dock, les bannières et le bas de l'écran verrouillé. */
+
+.pp-root{position:fixed;inset:0;pointer-events:none;font-family:Inter,'Segoe UI',Tahoma,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-0.01em}
+.pp-root *{box-sizing:border-box}
+.pp-root button{font-family:inherit}
+
+/* Place réservée en bas à droite (marge 3vh), hauteur min(78vh, 860px), ratio 9/19,5. */
+.pp-slot{position:absolute;bottom:3vh;right:3vh;pointer-events:auto}
+.pp-in{animation:pp-in .15s ease-out both}
+@keyframes pp-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+.pp-frame{position:absolute;top:0;left:0;width:410px;height:888px;transform-origin:top left;border-radius:60px;padding:10px;
+  background:#16171a;box-shadow:inset 0 0 0 1.5px #2c2d31,inset 0 0 0 3px #0b0b0d,0 24px 60px rgba(0,0,0,.45)}
+.pp-screen{position:relative;width:100%;height:100%;border-radius:50px;overflow:hidden;background:#0b0b0d;color:#fff;isolation:isolate}
+.pp-screen.light{background:#f2f2f7;color:#000}
+.pp-cam{position:absolute;top:13px;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#050506;box-shadow:0 0 0 1.5px #1c1d22;z-index:60;pointer-events:none}
+
+.pp-wall{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}
+.pp-layer{position:absolute;inset:0;z-index:1}
+
+/* Barre d'état : heure du jeu, icône silencieux. Rien de faux (ni réseau ni batterie). */
+.pp-status{position:absolute;inset-block-start:0;inset-inline:0;height:47px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0;z-index:50;font-size:16px;font-weight:600;pointer-events:none}
+.pp-status .pp-time{min-width:54px;text-align:center}
+.pp-status .pp-icons{min-width:54px;display:flex;justify-content:center;align-items:center;gap:6px}
+
+/* Barre de geste : retour à l'accueil. */
+.pp-gesture{position:absolute;inset-block-end:0;inset-inline:0;height:26px;display:flex;align-items:center;justify-content:center;z-index:55;cursor:pointer}
+.pp-gesture span{width:134px;height:5px;border-radius:3px;background:currentColor;opacity:.85}
+
+/* Flou réservé : dock, bannière, bas de l'écran verrouillé. */
+.pp-blur{-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%)}
+
+.pp-dock{position:absolute;inset-inline:12px;inset-block-end:16px;height:92px;border-radius:34px;display:flex;align-items:center;justify-content:center;gap:24px;background:rgba(70,70,78,.38);z-index:5}
+.pp-grid{position:absolute;inset-block-start:70px;inset-inline:0;padding:0 22px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:26px;z-index:5}
+.pp-icon{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;position:relative;color:#fff}
+.pp-icon .pp-label{font-size:12px;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.45);max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-badge{position:absolute;inset-block-start:-6px;inset-inline-end:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b30;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.pp-icon:active>span:first-child{transform:scale(.94)}
+.pp-icon>span:first-child{transition:transform .12s ease}
+
+/* Écran verrouillé */
+.pp-lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;color:#fff;z-index:5;cursor:pointer;touch-action:none}
+.pp-lock .pp-date{margin-top:72px;font-size:19px;font-weight:600;opacity:.9}
+.pp-lock .pp-date::first-letter{text-transform:uppercase}
+.pp-lock .pp-clock{font-size:92px;font-weight:600;line-height:1;letter-spacing:-2px;margin-top:2px;font-variant-numeric:tabular-nums}
+.pp-notifs{width:100%;padding:0 12px;margin-top:auto;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.pp-notif{border-radius:22px;padding:12px 14px;background:rgba(28,28,32,.72);display:flex;gap:10px;align-items:center;color:#fff}
+.pp-lockfoot{width:100%;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12px;gap:14px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.28));font-size:14px;font-weight:500;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 45%);mask-image:linear-gradient(180deg,transparent 0,#000 45%)}
+.pp-lockfoot .pp-hint{opacity:.85}
+
+/* Bannière de notification */
+.pp-banner{position:absolute;inset-block-start:52px;inset-inline:10px;border-radius:24px;padding:12px 14px;display:flex;gap:12px;align-items:center;z-index:45;cursor:pointer;
+  background:rgba(40,40,46,.72);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:pp-drop .2s ease-out both}
+.pp-banner.solid{background:#242429}
+.light .pp-banner{background:rgba(245,245,248,.78);color:#000}
+.light .pp-banner.solid{background:#fbfbfd}
+@keyframes pp-drop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+
+/* Appli : plein écran, fond opaque. */
+.pp-app{position:absolute;inset:0;z-index:10;--safe-top:47px;--safe-bottom:22px;animation:pp-zoom .18s ease-out both}
+@keyframes pp-zoom{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* Pastille d'appel, téléphone fermé. */
+.pp-pill{position:absolute;bottom:3vh;right:3vh;pointer-events:auto;min-width:260px;max-width:340px;border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px;
+  background:#16171a;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 1px #2c2d31;animation:pp-in .15s ease-out both}
+.pp-pill .pp-dot{width:34px;height:34px;border-radius:17px;background:#34c759;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pp-pill .pp-dot.ring{animation:pp-pulse 1.2s ease-in-out infinite}
+@keyframes pp-pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,199,89,.5)}50%{box-shadow:0 0 0 8px rgba(52,199,89,0)}}
+
+/* Appareil photo : seul le viseur (évidé par l'appli) laisse voir le jeu. */
+html[data-cam="live"] .pp-screen, html[data-cam="live"] .pp-app, html[data-cam="live"] .pp-wall{background:transparent!important}
+html[data-cam="live"] .pp-wall{display:none}
+
+@media (prefers-reduced-motion: reduce){
+  .pp-in,.pp-app,.pp-banner,.pp-pill{animation:none!important}
+  .pp-pill .pp-dot.ring{animation:none!important}
+}
+.pp-root[dir="rtl"]{--dir:-1}

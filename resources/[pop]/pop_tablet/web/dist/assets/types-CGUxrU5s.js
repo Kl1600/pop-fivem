@@ -1,0 +1,1 @@
+function e(e,t){return!e||e[t]!==!1}var t=[`en`,`fr`,`es`,`de`,`it`,`pt`,`nl`,`pl`,`tr`,`ar`],n={en:`English`,fr:`Français`,es:`Español`,de:`Deutsch`,it:`Italiano`,pt:`Português`,nl:`Nederlands`,pl:`Polski`,tr:`Türkçe`,ar:`العربية`};export{n,e as r,t};

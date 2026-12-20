@@ -2,6 +2,7 @@
 //  - apps/ n'importe que kit/ (et ses propres fichiers) : jamais device/, system/, nui/, i18n/.
 //  - kit/ n'importe ni device/, ni system/, ni apps/, ni nui/.
 //  - device/ n'importe ni apps/ ni system/.
+//  - device-phone/ (téléphone) n'importe ni device/ ni system/ ; apps/ et kit/ n'importent pas device-phone/.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,9 +11,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const SRC = resolve(here, '../src');
 
 const FORBIDDEN = {
-  apps: ['device', 'system', 'nui', 'i18n'],
-  kit: ['device', 'system', 'apps', 'nui'],
-  device: ['apps', 'system'],
+  apps: ['device', 'device-phone', 'system', 'nui', 'i18n'],
+  kit: ['device', 'device-phone', 'system', 'apps', 'nui'],
+  device: ['apps', 'system', 'device-phone'],
+  'device-phone': ['device', 'system'],
 };
 
 function walk(dir, out = []) {
