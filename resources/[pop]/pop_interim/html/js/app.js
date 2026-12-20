@@ -15,6 +15,17 @@ let cards = [];
 let selected = 0;
 let previewed = -1;
 
+// Textes traduits : table envoyée par le client Lua (GetLocaleTable) à l'ouverture.
+let locale = {};
+function applyLocale(table) {
+    if (table) locale = table;
+    document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const text = locale[el.dataset.i18n];
+        if (typeof text === 'string') el.textContent = text;
+    });
+}
+
 function resName() {
     return (typeof GetParentResourceName === 'function') ? GetParentResourceName() : 'pop_interim';
 }
@@ -98,6 +109,7 @@ function onCardClick(i) {
 window.addEventListener('message', (event) => {
     const data = event.data || {};
     if (data.type === 'open') {
+        if (data.locale) applyLocale(data.locale);
         jobs = data.jobs || [];
         selected = 0;
         previewed = -1;

@@ -20,9 +20,9 @@ Locales['fr'] = {
     -- Mode vente (pop_territories repère « Vente activ » / « repère les clients » : ne pas changer ces mots)
     selling_stopped     = 'Vente arrêtée.',
     selling_no_drug     = "Tu n'as aucune drogue à vendre.",
-    selling_started     = 'Vente activée — repère les clients sur la carte et va les voir.',
-    selling_out_of_stock = 'Plus de drogue en stock — mode vente coupé.',
-    selling_last_sold   = 'Dernier pochon vendu — vente terminée.',
+    selling_started     = 'Vente activée : repère les clients sur la carte et va les voir.',
+    selling_out_of_stock = 'Plus de drogue en stock : mode vente coupé.',
+    selling_last_sold   = 'Dernier pochon vendu : vente terminée.',
 
     -- Deal
     customer_busy       = "Ce client discute déjà avec quelqu'un.",
@@ -41,7 +41,7 @@ Locales['fr'] = {
     -- Client (PNJ)
     prompt_key          = 'GLISSER',
     prompt_default      = 'Marchandise',
-    blip_default        = 'Client',
+    blip_default        = 'Client (deal)',
 
     -- Commandes admin
     admin_ingame_only   = '[pop_dealing] à utiliser en jeu',
@@ -49,4 +49,21 @@ Locales['fr'] = {
     admin_list_line     = '[pop_dealing] #%d zone=%d drug=%s x%d max=$%d/u claimed=%s coords=%.1f,%.1f,%.1f',
     admin_list_empty    = '[pop_dealing] aucun client actif',
     admin_cleared       = 'Tous les clients supprimés.',
+
+    -- Menu d'offre (NUI)
+    ui_eyebrow          = 'Client intéressé',
+    ui_badge            = 'DEAL',
+    ui_quantity         = 'Quantité',
+    ui_market           = 'Marché',
+    ui_total            = 'Total',
+    ui_your_offer       = 'Ta proposition',
+    ui_per_unit         = ' / unité',
+    ui_market_price     = 'Prix marché',
+    ui_leave            = 'Partir',
+    ui_propose          = 'Proposer',
+    ui_drug_default     = 'Drogue',
+    ui_thinking         = 'Il réfléchit...',
+    ui_accepted         = 'Marché conclu.',
+    ui_too_high         = 'Trop cher pour lui.',
+    ui_walkaway         = "Il s'est barré.",
 }

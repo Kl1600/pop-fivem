@@ -1,7 +1,7 @@
 -- pop_interim/client.lua
 -- Marqueur + touche E à l'emplacement du blip Intérim, ouvre un menu NUI
 -- (style pop_emotes) : 3 cases images en bas. Cliquer une case déplace la
--- caméra et le ped sur la vue du poste ; un bouton confirme et applique le job ESX.
+-- caméra et le ped sur la vue du poste ; un bouton confirme et applique le job (serveur, via bridge/).
 
 local menuOpen = false
 local previewCam = nil
@@ -126,6 +126,7 @@ local function openMenu()
     SendNUIMessage({
         type = 'open',
         jobs = jobsForNui(),
+        locale = GetLocaleTable(),
     })
 end
 
@@ -466,6 +467,14 @@ end)
 -- =============================================================
 -- MARQUEUR + INTERACTION
 -- =============================================================
+
+-- Aide en haut à gauche (même rendu que ESX.ShowHelpNotification, sans framework).
+local function showHelp(text)
+    AddTextEntry('POP_INTERIM_HELP', text)
+    BeginTextCommandDisplayHelp('POP_INTERIM_HELP')
+    EndTextCommandDisplayHelp(0, false, true, -1)
+end
+
 CreateThread(function()
     local m = Config.Marker
     while true do
@@ -485,7 +494,7 @@ CreateThread(function()
             )
 
             if dist < Config.InteractDist and not menuOpen then
-                ESX.ShowHelpNotification("Appuyez sur ~INPUT_CONTEXT~ pour consulter l'~b~agence d'intérim~s~")
+                showHelp(L('help_open'))
                 if IsControlJustReleased(0, Config.OpenKey) then
                     openMenu()
                 end
@@ -583,7 +592,7 @@ RegisterCommand("devpreview", function(source, args)
     
     if target == "clean" then
         clearDevEntities()
-        TriggerEvent("chat:addMessage", { args = { "^2Dev Preview^7: Toutes les entités ont été supprimées." } })
+        TriggerEvent("chat:addMessage", { args = { "^2Dev Preview^7: " .. L('dev_cleaned') } })
         return
     end
 
@@ -600,7 +609,7 @@ RegisterCommand("devpreview", function(source, args)
     end
 
     if #jobsToSpawn == 0 then
-        TriggerEvent("chat:addMessage", { args = { "^1Dev Preview^7: Aucun job valide trouvé avec l'id: " .. tostring(target) } })
+        TriggerEvent("chat:addMessage", { args = { "^1Dev Preview^7: " .. L('dev_no_job', tostring(target)) } })
         return
     end
 
@@ -702,5 +711,5 @@ RegisterCommand("devpreview", function(source, args)
             end
         end
     end
-    TriggerEvent("chat:addMessage", { args = { "^2Dev Preview^7: Entités générées pour " .. tostring(target or "tous les jobs") .. "." } })
+    TriggerEvent("chat:addMessage", { args = { "^2Dev Preview^7: " .. L('dev_spawned', tostring(target or L('dev_all_jobs'))) } })
 end, true)

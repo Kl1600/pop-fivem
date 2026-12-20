@@ -14,6 +14,8 @@ function Dealing.openUi(offer)
     -- Ferme l'inventaire si ouvert (on vient d'y glisser la weed)
     TriggerEvent('pop_inventory:client:forceClose')
 
+    -- Textes de la NUI dans la langue du serveur (Config.Locale)
+    SendNUIMessage({ action = 'locale', data = GetLocaleTable() })
     SendNUIMessage({
         action = 'show',
         offer  = {

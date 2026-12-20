@@ -1,5 +1,26 @@
 Config = Config or {}
 
+------------------------------------------------------------------------
+-- Réglages communs POP (ne pas supprimer)
+------------------------------------------------------------------------
+Config.Locale = 'fr'      -- 'fr' | 'en' | 'es' | 'de' | 'ar'
+Config.Debug = false
+Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | ...
+Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
+Config.Notify    = 'auto' -- pop_notify s'il est lancé
+Config.AccentColor = '#ffffff'
+Config.CashItem = 'cash'
+Config.Keys = {
+    Interact = { control = 38, label = 'E' },
+    Cancel   = { control = 73, label = 'X' },
+}
+Config.CallbackRateLimit = 10
+
+------------------------------------------------------------------------
+-- pop_interim
+------------------------------------------------------------------------
+
 -- =============================================================
 -- AGENCE D'INTÉRIM
 -- -------------------------------------------------------------
@@ -37,12 +58,13 @@ Config.CameraBlend = 700    -- durée (ms) de la transition de caméra
 --   label  = nom affiché sur la case
 --   image  = visuel de la case. `nui://pop_management/html/<fichier>`
 --            pointe vers les images servies par pop_management.
---   job    = ⚠️ nom EXACT du job dans ta table ESX `jobs`
+--   job    = ⚠️ nom EXACT du job (table `jobs` ESX, jobs partagés QBCore/Qbox)
 --   grade  = grade attribué (0 par défaut)
 --   camera = vector4(x, y, z, heading) — vue caméra au clic (nil = aucune)
 --
--- ⚠️ Vérifie que chaque `job` existe bien côté ESX, sinon SetJob est
---    ignoré (warning dans la console serveur).
+-- ⚠️ Vérifie que chaque `job` existe bien dans ton framework, sinon le
+--    changement de job est ignoré (warning dans la console serveur sur ESX).
+--    isJob2 = true : job secondaire (ESX avec setJob2), sinon job principal.
 -- =============================================================
 Config.Jobs = {
     {

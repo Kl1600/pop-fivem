@@ -11,13 +11,13 @@ Vente de drogue façon Schedule 1 : des clients PNJ viennent acheter, le joueur 
 - **Flic infiltré** (`Config.BustChance`) : si le deal est accepté, « PIÈGE ! » et alerte aux joueurs des `Config.PoliceJobs` dans `Config.BustAlertRadius`.
 
 ## Dépendances
-es_extended (via le bridge), ox_lib (modèles, animations, `cache.ped`), pop_inventory (drogue, cash, glisser-déposer), pop_notify (notifications), pop_v3dui (HUD 3D « GLISSER »), pop_territories (multiplicateur, facultatif).
+ox_lib (modèles, animations, `cache.ped`), pop_inventory (drogue, cash, glisser-déposer), pop_v3dui (HUD 3D « GLISSER »), pop_territories (multiplicateur, facultatif), pop_notify (notifications, facultatif). Framework : ESX, QBCore, Qbox ou standalone (détecté par le bridge).
 
 ## Fichiers
 | Fichier | Rôle |
 |---|---|
 | `config.lua` | zones, drogues, prix, mode vente, durées, caméra |
-| `locales/fr.lua` | tous les textes Lua (la NUI garde ses textes dans `html/`) |
+| `locales/*.lua` | tous les textes, Lua et NUI (fr, en, es, de, ar ; `Config.Locale`) |
 | `client/common.lua` | état partagé et helpers (`Dealing.*`) |
 | `client/camera.lua` | caméra de négociation |
 | `client/offer.lua` | menu d'offre NUI, résultats, notifications |

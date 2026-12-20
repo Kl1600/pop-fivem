@@ -29,6 +29,22 @@
     let gaugeMin   = 1;
     let gaugeMax   = 1;
 
+    // Textes traduits : table envoyée par le client Lua (GetLocaleTable)
+    let locale = {};
+    function t(key, fallback) {
+        return typeof locale[key] === 'string' ? locale[key] : fallback;
+    }
+    function applyLocale(table) {
+        if (table) locale = table;
+        document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+            el.textContent = t(el.dataset.i18n, el.textContent);
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+            el.title = t(el.dataset.i18nTitle, el.title);
+        });
+    }
+
     function post(name, data) {
         const rn = window.GetParentResourceName ? GetParentResourceName() : 'pop_dealing';
         fetch(`https://${rn}/${name}`, {
@@ -80,8 +96,8 @@
         hintUnit   = offer.hintUnit || 0;
 
         elIcon.className   = offer.icon || 'fas fa-cannabis';
-        elTitle.textContent = offer.label || 'Drogue';
-        elBadge.textContent = 'DEAL';
+        elTitle.textContent = offer.label || t('ui_drug_default', 'Drogue');
+        elBadge.textContent = t('ui_badge', 'DEAL');
         elQty.textContent   = 'x' + currentQty;
         elHint.textContent  = '$' + hintUnit;
         setupGauge(hintUnit);
@@ -110,7 +126,7 @@
         if (!currentId) return;
         const price = Math.max(1, parseInt(elPrice.value, 10) || 0);
         setLocked(true);
-        setFeedback('Il réfléchit...', '');
+        setFeedback(t('ui_thinking', 'Il réfléchit...'), '');
         post('propose', { id: currentId, unitPrice: price });
     });
 
@@ -133,21 +149,22 @@
     window.addEventListener('message', (ev) => {
         const d = ev.data;
         if (!d || !d.action) return;
+        if (d.action === 'locale') applyLocale(d.data);
         if (d.action === 'show') show(d.offer || {});
         if (d.action === 'hide') hide();
         if (d.action === 'result') {
             if (d.status === 'accept') {
-                setFeedback('Marché conclu.', 'accept');
+                setFeedback(t('ui_accepted', 'Marché conclu.'), 'accept');
                 setTimeout(hide, 600);
             } else if (d.status === 'refuse') {
                 card.classList.remove('shake');
                 void card.offsetWidth;
                 card.classList.add('shake');
-                setFeedback('Trop cher pour lui.', 'refuse');
+                setFeedback(t('ui_too_high', 'Trop cher pour lui.'), 'refuse');
                 elAttempts.textContent = d.attemptsLeft;
                 setLocked(false);
             } else if (d.status === 'walkaway') {
-                setFeedback('Il s\'est barré.', 'refuse');
+                setFeedback(t('ui_walkaway', 'Il s\'est barré.'), 'refuse');
                 setTimeout(hide, 900);
             } else if (d.status === 'cancel') {
                 hide();

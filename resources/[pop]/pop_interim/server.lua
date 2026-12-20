@@ -1,7 +1,49 @@
 -- pop_interim/server.lua
--- Applique le job ESX demandé depuis le menu d'intérim.
+-- Applique le job demandé depuis le menu d'intérim (ESX, QBCore, Qbox via bridge/).
 -- L'id reçu du client est validé contre la whitelist Config.Jobs : on ne
 -- fait jamais confiance à un nom de job envoyé directement par le client.
+
+------------------------------------------------------------------------
+-- Framework direct : le Bridge n'a pas de fonction pour changer de job
+-- ni pour lister / créer les jobs ESX. Tout appel framework est ici.
+------------------------------------------------------------------------
+local ESX = nil
+if Bridge.Framework == 'esx' then
+    local ok, obj = pcall(function() return exports['es_extended']:getSharedObject() end)
+    if ok and obj then
+        ESX = obj
+    else
+        TriggerEvent('esx:getSharedObject', function(o) ESX = o end)
+    end
+end
+
+-- false si le framework sait que ce job n'existe pas (ESX.DoesJobExist), sinon true.
+local function jobExists(job, grade)
+    if ESX and type(ESX.DoesJobExist) == 'function' then
+        return ESX.DoesJobExist(job, grade) and true or false
+    end
+    return true
+end
+
+-- Change le job du joueur. isJob2 : job secondaire si le framework l'a (ESX setJob2).
+-- Renvoie false si rien n'a pu être appliqué (standalone, job refusé par QBCore/Qbox).
+local function setPlayerJob(src, job, grade, isJob2)
+    local player = Bridge.GetPlayer(src)
+    if not player then return false end
+    if Bridge.Framework == 'esx' then
+        if isJob2 and type(player.setJob2) == 'function' then
+            player.setJob2(job, grade)
+        else
+            player.setJob(job, grade)
+        end
+        return true
+    elseif player.Functions and type(player.Functions.SetJob) == 'function' then
+        -- QBCore / Qbox : SetJob renvoie false si le job n'existe pas.
+        return player.Functions.SetJob(job, grade) ~= false
+    end
+    return false
+end
+------------------------------------------------------------------------
 
 -- Index id -> entrée de config (whitelist).
 local JOB_BY_ID = {}
@@ -32,37 +74,40 @@ RegisterNetEvent('pop_interim:setJob', function(id)
     end
     if not isNearAgency(src) then return end
 
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
+    if not Bridge.GetPlayer(src) then return end
 
-    -- Vérifie que le job existe côté ESX (évite un SetJob silencieusement ignoré).
-    if type(ESX.DoesJobExist) == 'function' and not ESX.DoesJobExist(entry.job, entry.grade) then
-        print(("[pop_interim] Job ESX introuvable : '%s' (grade %s). Vérifie ta table `jobs`."):format(entry.job, tostring(entry.grade)))
-        TriggerClientEvent('notification:client:ShowNotify', src, {
-            title    = 'Intérim',
-            message  = "Ce métier n'est pas disponible pour le moment.",
+    local function unavailable()
+        Bridge.Notify(src, {
+            title    = L('notify_title'),
+            message  = L('job_unavailable'),
             icon     = 'fas fa-triangle-exclamation',
             duration = 4000,
         })
+    end
+
+    -- Vérifie que le job existe côté ESX (évite un SetJob silencieusement ignoré).
+    if not jobExists(entry.job, entry.grade) then
+        print(("[pop_interim] Job ESX introuvable : '%s' (grade %s). Vérifie ta table `jobs`."):format(entry.job, tostring(entry.grade)))
+        unavailable()
         return
     end
 
-    if entry.isJob2 and type(xPlayer.setJob2) == 'function' then
-        xPlayer.setJob2(entry.job, entry.grade)
-    else
-        xPlayer.setJob(entry.job, entry.grade)
+    if not setPlayerJob(src, entry.job, entry.grade, entry.isJob2) then
+        unavailable()
+        return
     end
-    TriggerClientEvent('notification:client:ShowNotify', src, {
-        title    = 'Intérim',
-        message  = ('Tu es maintenant : %s.'):format(entry.label),
+    Bridge.Notify(src, {
+        title    = L('notify_title'),
+        message  = L('job_assigned', entry.label),
         icon     = 'fas fa-briefcase',
         duration = 4000,
     })
 end)
 
--- Auto-creation of interim jobs at resource startup if they do not exist
+-- Framework direct (ESX seulement, le Bridge n'a pas d'équivalent) : création au démarrage
+-- des jobs d'intérim absents de la base (ESX.GetJobs / ESX.CreateJob).
 CreateThread(function()
-    while not ESX do Wait(100) end
+    if not ESX then return end
     -- Wait for ESX Jobs to load (ESX.GetJobs sur les ESX récents, 30 s max)
     local function getJobs()
         if type(ESX.GetJobs) == 'function' then return ESX.GetJobs() end

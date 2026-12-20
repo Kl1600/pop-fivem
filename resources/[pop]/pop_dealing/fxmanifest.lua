@@ -8,11 +8,10 @@ author 'KL'
 version '1.1.0'
 description 'Vente de drogue : clients PNJ, négociation du prix, mode vente au pochon'
 
+-- Tous frameworks via bridge/ (ESX, QBCore, Qbox, standalone). pop_notify est facultatif (Bridge.Notify).
 dependencies {
-    'es_extended',
     'ox_lib',
     'pop_inventory',
-    'pop_notify',
     'pop_v3dui',
 }
 

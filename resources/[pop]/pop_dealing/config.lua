@@ -59,7 +59,7 @@ Config.CustomerBlip = {
     sprite = 1,                 -- icône du blip
     color  = 2,                 -- 2 = vert
     scale  = 0.8,
-    label  = 'Client (deal)',
+    -- label = 'Client (deal)', -- facultatif : sinon texte de la langue (locales : blip_default)
 }
 
 -- ─────────────────────────────────────────────

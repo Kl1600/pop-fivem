@@ -14,38 +14,38 @@
                 <div class="deal-header-left">
                     <div class="deal-icon"><i id="deal-icon" class="fas fa-cannabis"></i></div>
                     <div class="deal-header-text">
-                        <div class="deal-eyebrow">Client intéressé</div>
+                        <div class="deal-eyebrow" data-i18n="ui_eyebrow">Client intéressé</div>
                         <div class="deal-title" id="deal-title">Pochon de Weed</div>
                     </div>
                 </div>
-                <div class="deal-badge" id="deal-badge">DEAL</div>
+                <div class="deal-badge" id="deal-badge" data-i18n="ui_badge">DEAL</div>
             </div>
 
             <div class="deal-stats">
                 <div class="deal-stat">
-                    <div class="deal-stat-label">Quantité</div>
+                    <div class="deal-stat-label" data-i18n="ui_quantity">Quantité</div>
                     <div class="deal-stat-value" id="deal-qty">0</div>
                 </div>
                 <div class="deal-stat-sep"></div>
                 <div class="deal-stat">
-                    <div class="deal-stat-label">Marché</div>
+                    <div class="deal-stat-label" data-i18n="ui_market">Marché</div>
                     <div class="deal-stat-value" id="deal-hint">$0</div>
                 </div>
                 <div class="deal-stat-sep"></div>
                 <div class="deal-stat accent">
-                    <div class="deal-stat-label">Total</div>
+                    <div class="deal-stat-label" data-i18n="ui_total">Total</div>
                     <div class="deal-stat-value" id="deal-total">$0</div>
                 </div>
             </div>
 
             <div class="deal-gauge">
                 <div class="deal-gauge-top">
-                    <span class="deal-gauge-label">Ta proposition</span>
-                    <span class="deal-gauge-value"><span id="deal-price-display">$0</span><span class="deal-gauge-per"> / unité</span></span>
+                    <span class="deal-gauge-label" data-i18n="ui_your_offer">Ta proposition</span>
+                    <span class="deal-gauge-value"><span id="deal-price-display">$0</span><span class="deal-gauge-per" data-i18n="ui_per_unit"> / unité</span></span>
                 </div>
                 <div class="deal-gauge-track">
                     <div class="deal-gauge-fill" id="deal-gauge-fill"></div>
-                    <div class="deal-gauge-mark" id="deal-gauge-mark" title="Prix marché"></div>
+                    <div class="deal-gauge-mark" id="deal-gauge-mark" title="Prix marché" data-i18n-title="ui_market_price"></div>
                     <input type="range" id="deal-price-input" min="1" max="100" step="1">
                 </div>
                 <div class="deal-gauge-bounds">
@@ -61,10 +61,10 @@
 
             <div class="deal-actions">
                 <button class="deal-btn refuse" data-action="refuse">
-                    <i class="fas fa-xmark"></i><span>Partir</span>
+                    <i class="fas fa-xmark"></i><span data-i18n="ui_leave">Partir</span>
                 </button>
                 <button class="deal-btn accept" data-action="propose">
-                    <i class="fas fa-handshake"></i><span>Proposer</span>
+                    <i class="fas fa-handshake"></i><span data-i18n="ui_propose">Proposer</span>
                 </button>
             </div>
         </div>

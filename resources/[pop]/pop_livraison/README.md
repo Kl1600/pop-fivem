@@ -15,7 +15,7 @@ Aucune obligatoire (le bridge détecte ESX pour le groupe admin).
 | Fichier | Rôle |
 |---|---|
 | `config.lua` | commande, délai de chargement, véhicules et peds de la scène |
-| `locales/fr.lua` | clés communes (la preview n'affiche aucun texte) |
+| `locales/*.lua` | clés communes en fr, en, es, de, ar (la preview n'affiche aucun texte) |
 | `client/preview.lua` | création / suppression de la scène (`Livraison.*`) |
 | `client/main.lua` | évènement de bascule, nettoyage à l'arrêt |
 | `server/main.lua` | commande admin |
