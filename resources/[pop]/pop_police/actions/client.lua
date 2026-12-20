@@ -1,19 +1,22 @@
 -- POP Police : actions de terrain, côté client (ALT + clic, formulaires, prison, objets, herses).
+-- Framework, notifications et interactions via Bridge (ESX, QBCore, Qbox, standalone).
 
-local ESX = exports['es_extended']:getSharedObject()
 local actOpen = false
 
+-- Bridge.Notify passe d'abord par pop_notify s'il tourne, sinon le framework, sinon la notification GTA.
 local function notify(msg, kind)
-    if GetResourceState('pop_notify') == 'started' then
-        pcall(function() exports.pop_notify:ShowNotify({ message = msg, type = kind or 'info', duration = 5000 }) end)
-    else
-        ESX.ShowNotification(msg)
-    end
+    Bridge.Notify(msg, kind or 'info', 5000)
 end
 RegisterNetEvent('pop_police:act:notify', notify)
 
 local function targetId(entity)
     return GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
+end
+
+local function isLaw()
+    local name = Bridge.GetJob().name
+    for _, j in ipairs(Config.LawJobs) do if name == j then return true end end
+    return false
 end
 
 local function openAct(payload)
@@ -32,53 +35,98 @@ end
 RegisterNUICallback('act:close', function(_, cb) closeAct() cb('ok') end)
 
 ------------------------------------------------------------------------
--- ALT + clic sur un joueur
+-- ALT + clic sur un joueur (ox_target ou qb-target) et objets à ramasser (Bridge.Target)
 ------------------------------------------------------------------------
+-- Options communes : onSelect(entity). Le serveur revérifie job, distance et cible.
+local playerOptions = {
+    {
+        name = 'pop_police:identity', icon = 'fas fa-id-card', label = 'Vérifier l’identité',
+        onSelect = function(entity) TriggerServerEvent('pop_police:act:identity', targetId(entity)) end,
+    },
+    {
+        name = 'pop_police:fine', icon = 'fas fa-file-invoice', label = 'Mettre une amende',
+        onSelect = function(entity) TriggerServerEvent('pop_police:act:fineOpen', targetId(entity)) end,
+    },
+    {
+        name = 'pop_police:jail', icon = 'fas fa-building-lock', label = 'Envoyer en prison',
+        canInteract = function(entity) return Player(targetId(entity)).state.handcuffed == true end,
+        onSelect = function(entity)
+            openAct({ action = 'act:jailForm', target = targetId(entity), max = Config.Jail.maxMinutes })
+        end,
+    },
+    {
+        name = 'pop_police:breath', icon = 'fas fa-wine-bottle', label = 'Éthylotest',
+        onSelect = function(entity)
+            local tid = targetId(entity)
+            local ped = PlayerPedId()
+            TaskStartScenarioInPlace(ped, 'CODE_HUMAN_MEDIC_TIME_OF_DEATH', 0, true)
+            Wait(Config.Breathalyzer.duration)
+            ClearPedTasks(ped)
+            TriggerServerEvent('pop_police:act:breath', tid)
+        end,
+    },
+}
+
+local qbPlayerLabels = nil -- options qb-target à retirer à l'arrêt
+
+local function addPlayerTargets(system)
+    if system == 'ox_target' then
+        local list = {}
+        for i, o in ipairs(playerOptions) do
+            local canInteract, onSelect = o.canInteract, o.onSelect
+            list[i] = {
+                name = o.name, icon = o.icon, label = o.label,
+                groups = Config.LawJobs, distance = Config.ActionDistance,
+                canInteract = canInteract and function(entity) return canInteract(entity) end or nil,
+                onSelect = function(data) onSelect(data.entity) end,
+            }
+        end
+        exports.ox_target:addGlobalPlayer(list)
+    elseif system == 'qb-target' then
+        local jobs = {}
+        for _, j in ipairs(Config.LawJobs) do jobs[j] = 0 end
+        local list, labels = {}, {}
+        for i, o in ipairs(playerOptions) do
+            local canInteract, onSelect = o.canInteract, o.onSelect
+            list[i] = {
+                icon = o.icon, label = o.label, job = jobs,
+                canInteract = canInteract and function(entity) return canInteract(entity) end or nil,
+                action = function(entity) CreateThread(function() onSelect(entity) end) end,
+            }
+            labels[i] = o.label
+        end
+        exports['qb-target']:AddGlobalPlayer({ options = list, distance = Config.ActionDistance })
+        qbPlayerLabels = labels
+    end
+end
+
 CreateThread(function()
-    while GetResourceState('ox_target') ~= 'started' do Wait(1000) end
-    exports.ox_target:addGlobalPlayer({
-        {
-            name = 'pop_police:identity', icon = 'fas fa-id-card', label = 'Vérifier l’identité',
-            groups = Config.LawJobs, distance = Config.ActionDistance,
-            onSelect = function(data) TriggerServerEvent('pop_police:act:identity', targetId(data.entity)) end,
-        },
-        {
-            name = 'pop_police:fine', icon = 'fas fa-file-invoice', label = 'Mettre une amende',
-            groups = Config.LawJobs, distance = Config.ActionDistance,
-            onSelect = function(data) TriggerServerEvent('pop_police:act:fineOpen', targetId(data.entity)) end,
-        },
-        {
-            name = 'pop_police:jail', icon = 'fas fa-building-lock', label = 'Envoyer en prison',
-            groups = Config.LawJobs, distance = Config.ActionDistance,
-            canInteract = function(entity) return Player(targetId(entity)).state.handcuffed == true end,
-            onSelect = function(data)
-                openAct({ action = 'act:jailForm', target = targetId(data.entity), max = Config.Jail.maxMinutes })
-            end,
-        },
-        {
-            name = 'pop_police:breath', icon = 'fas fa-wine-bottle', label = 'Éthylotest',
-            groups = Config.LawJobs, distance = Config.ActionDistance,
-            onSelect = function(data)
-                local tid = targetId(data.entity)
-                TaskStartScenarioInPlace(PlayerPedId(), 'CODE_HUMAN_MEDIC_TIME_OF_DEATH', 0, true)
-                Wait(Config.Breathalyzer.duration)
-                ClearPedTasks(PlayerPedId())
-                TriggerServerEvent('pop_police:act:breath', tid)
-            end,
-        },
-    })
-    -- Ramasser un objet posé par la police
+    -- ox_target / qb-target peuvent finir de démarrer juste après nous : courte attente, puis abandon.
+    local system = Bridge.TargetSystem
+    if system ~= 'ox_target' and system ~= 'qb-target' then return end
+    local limit = GetGameTimer() + 10000
+    while GetResourceState(system) ~= 'started' and GetGameTimer() < limit do Wait(500) end
+    if GetResourceState(system) == 'started' then addPlayerTargets(system) end
+end)
+
+-- Ramasser un objet posé par la police (ox_target, qb-target ou prompt natif E).
+do
     local models = {}
     for _, o in ipairs(Config.Objects) do models[#models + 1] = o.model end
-    exports.ox_target:addModel(models, {
-        {
-            name = 'pop_police:pickup', icon = 'fas fa-hand', label = 'Ramasser',
-            groups = Config.LawJobs, distance = 2.5,
-            canInteract = function(entity) return Entity(entity).state.popPoliceObject ~= nil end,
-            onSelect = function(data) TriggerServerEvent('pop_police:obj:remove', NetworkGetNetworkIdFromEntity(data.entity)) end,
-        },
-    })
-end)
+    if #models > 0 then
+        Bridge.Target.AddModel(models, {
+            {
+                icon = 'fas fa-hand', label = 'Ramasser', distance = 2.5,
+                canInteract = function(entity)
+                    return entity ~= nil and isLaw() and Entity(entity).state.popPoliceObject ~= nil
+                end,
+                onSelect = function(entity)
+                    TriggerServerEvent('pop_police:obj:remove', NetworkGetNetworkIdFromEntity(entity))
+                end,
+            },
+        })
+    end
+end
 
 RegisterNetEvent('pop_police:act:identityResult', function(d)
     openAct({ action = 'act:identity', data = d })
@@ -144,7 +192,7 @@ RegisterNetEvent('pop_police:jail:start', function(d)
             local pos = GetEntityCoords(ped)
             if #(pos - Config.Jail.center) > Config.Jail.radius then
                 tp(Config.Jail.cell)
-                notify('Tu ne peux pas quitter la prison.', 'error')
+                notify(L('act_jail_escape'), 'error')
             end
             local wait = 1000
             if not jail.busy then
@@ -184,20 +232,13 @@ RegisterNetEvent('pop_police:jail:release', function()
     jail = nil
     SendNUIMessage({ action = 'jail:hide' })
     tp(Config.Jail.release)
-    notify('Tu as purgé ta peine. Tu es libre.', 'success')
+    notify(L('act_jail_released'), 'success')
 end)
 
 ------------------------------------------------------------------------
 -- Objets : choix, aperçu, pose
 ------------------------------------------------------------------------
 local placing = false
-
-local function isLaw()
-    local pd = ESX.GetPlayerData()
-    if not pd or not pd.job then return false end
-    for _, j in ipairs(Config.LawJobs) do if pd.job.name == j then return true end end
-    return false
-end
 
 local function place(o)
     if placing then return end
@@ -283,4 +324,8 @@ AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     placing = false
     if actOpen then SetNuiFocus(false, false) end
+    -- ox_target retire seul les options d'une ressource arrêtée ; qb-target non.
+    if qbPlayerLabels and GetResourceState('qb-target') == 'started' then
+        pcall(function() exports['qb-target']:RemoveGlobalPlayer(qbPlayerLabels) end)
+    end
 end)

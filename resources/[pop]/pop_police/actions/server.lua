@@ -1,12 +1,13 @@
 -- POP Police : actions de terrain, côté serveur. Le serveur est seul juge : métier, distance,
--- montants (Config.Fines), durée de prison, travaux, objets.
-
-local ESX = exports['es_extended']:getSharedObject()
+-- montants (Config.Fines), durée de prison, travaux, objets. Framework via Bridge.
 
 local LAW = {}
 for _, j in ipairs(Config.LawJobs) do LAW[j] = true end
 local FINES = {}
 for _, f in ipairs(Config.Fines) do FINES[f.id] = f end
+
+-- Compte société qui reçoit les amendes : 'society_police' → métier 'police'.
+local FINE_JOB = tostring(Config.FineSociety or 'society_police'):gsub('^society_', '')
 
 local jailed = {}      -- [src] = { id = identifier, seconds, reason, officer, lastTask }
 local objects = {}     -- [netId] = { owner = src, kind }
@@ -18,8 +19,8 @@ local function notify(src, msg, kind)
 end
 
 local function isLaw(src)
-    local x = ESX.GetPlayerFromId(src)
-    return x and x.job and LAW[x.job.name] == true, x
+    local job = Bridge.GetJob(src)
+    return job ~= nil and LAW[job.name] == true
 end
 
 local function near(a, b, dist)
@@ -28,45 +29,37 @@ local function near(a, b, dist)
     return #(GetEntityCoords(pa) - GetEntityCoords(pb)) <= (dist or Config.ActionDistance)
 end
 
--- Vérifie l'agent, la cible et la distance ; renvoie (officer xPlayer, target xPlayer) ou nil.
+local function fullName(src)
+    return Bridge.GetName(src) or GetPlayerName(src) or ''
+end
+
+-- Vérifie l'agent, la cible et la distance ; renvoie (true, identifier de la cible, source de la cible) ou nil.
 local function check(src, target)
     target = tonumber(target)
     if not target or target == src or not GetPlayerName(target) then return nil end
     local now = GetGameTimer()
     if lastAct[src] and now - lastAct[src] < 800 then return nil end
     lastAct[src] = now
-    local ok, officer = isLaw(src)
-    if not ok then return nil end
-    if not near(src, target) then notify(src, 'La personne est trop loin.', 'error') return nil end
-    local xTarget = ESX.GetPlayerFromId(target)
-    if not xTarget then return nil end
-    return officer, xTarget, target
+    if not isLaw(src) then return nil end
+    if not near(src, target) then notify(src, L('act_too_far'), 'error') return nil end
+    local tid = Bridge.GetIdentifier(target)
+    if not tid or not Bridge.GetPlayer(target) then return nil end
+    return true, tid, target
 end
-
-local function fullName(x)
-    local first, last = x.get and x.get('firstName'), x.get and x.get('lastName')
-    if first and last then return first .. ' ' .. last end
-    return x.getName and x.getName() or GetPlayerName(x.source)
-end
-
-------------------------------------------------------------------------
--- Base de données
-------------------------------------------------------------------------
-
 
 ------------------------------------------------------------------------
 -- Identité
 ------------------------------------------------------------------------
 RegisterNetEvent('pop_police:act:identity', function(target)
     local src = source
-    local officer, x = check(src, target)
-    if not officer then return end
-    local row = MySQL.single.await('SELECT firstname, lastname, dateofbirth, sex, height FROM users WHERE identifier = ?', { x.identifier }) or {}
-    local fines = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_fines WHERE identifier = ? AND paid = 0', { x.identifier }) or 0
+    local ok, ident, tid = check(src, target)
+    if not ok then return end
+    local c = Db.GetCitizen(ident) or {}
+    local fines = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_fines WHERE identifier = ? AND paid = 0', { ident }) or 0
+    local job = Bridge.GetJob(tid)
     TriggerClientEvent('pop_police:act:identityResult', src, {
-        name = (row.firstname and row.lastname) and (row.firstname .. ' ' .. row.lastname) or fullName(x),
-        dob = row.dateofbirth, sex = row.sex, height = row.height,
-        job = x.job and x.job.label or nil, unpaid = fines, id = x.source,
+        name = c.name or fullName(tid), dob = c.dob, sex = c.sex, height = c.height,
+        job = job and job.label or nil, unpaid = fines, id = tid,
     })
 end)
 
@@ -75,15 +68,15 @@ end)
 ------------------------------------------------------------------------
 RegisterNetEvent('pop_police:act:fineOpen', function(target)
     local src = source
-    local officer, x, tid = check(src, target)
-    if not officer then return end
-    TriggerClientEvent('pop_police:act:fineForm', src, { target = tid, name = fullName(x), fines = Config.Fines, max = Config.FineMaxLines })
+    local ok, _, tid = check(src, target)
+    if not ok then return end
+    TriggerClientEvent('pop_police:act:fineForm', src, { target = tid, name = fullName(tid), fines = Config.Fines, max = Config.FineMaxLines })
 end)
 
 RegisterNetEvent('pop_police:act:fine', function(target, ids, note)
     local src = source
-    local officer, x = check(src, target)
-    if not officer or type(ids) ~= 'table' then return end
+    local ok, ident, tid = check(src, target)
+    if not ok or type(ids) ~= 'table' then return end
     local total, lines, seen = 0, {}, {}
     for _, id in ipairs(ids) do
         local f = type(id) == 'string' and FINES[id]
@@ -97,20 +90,16 @@ RegisterNetEvent('pop_police:act:fine', function(target, ids, note)
     if total <= 0 then return end
     note = type(note) == 'string' and note:sub(1, 200) or nil
 
-    local paid = false
-    local bank = x.getAccount and x.getAccount('bank')
-    if bank and bank.money >= total then
-        x.removeAccountMoney('bank', total, 'Amende police')
-        paid = true
-        TriggerEvent('esx_addonaccount:getSharedAccount', Config.FineSociety, function(acc)
-            if acc then acc.addMoney(total) end
-        end)
-    end
+    -- Montant relu dans Config.Fines ; payé seulement si le solde bancaire suffit.
+    local paid = Bridge.RemoveMoney(tid, 'bank', total, L('act_fine_reason'))
+    if paid then Db.AddSocietyMoney(FINE_JOB, total) end
+    local officerName = fullName(src)
     MySQL.insert('INSERT INTO pop_police_fines (identifier, name, officer, offenses, amount, paid, note) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        { x.identifier, fullName(x), fullName(officer), json.encode(lines), total, paid and 1 or 0, note })
+        { ident, fullName(tid), officerName, json.encode(lines), total, paid and 1 or 0, note })
+    if Config.Debug then print(('[pop_police] fine %d$ by %s on %s (paid=%s)'):format(total, src, tid, tostring(paid))) end
 
-    notify(src, ('Amende de %d $ %s.'):format(total, paid and 'payée' or 'enregistrée (solde insuffisant, elle reste due)'), 'success')
-    TriggerClientEvent('pop_police:act:fineReceived', x.source, { total = total, lines = lines, paid = paid, officer = fullName(officer) })
+    notify(src, paid and L('act_fine_paid', total) or L('act_fine_due', total), 'success')
+    TriggerClientEvent('pop_police:act:fineReceived', tid, { total = total, lines = lines, paid = paid, officer = officerName })
 end)
 
 ------------------------------------------------------------------------
@@ -118,12 +107,12 @@ end)
 ------------------------------------------------------------------------
 RegisterNetEvent('pop_police:act:breath', function(target)
     local src = source
-    local officer, x, tid = check(src, target)
-    if not officer then return end
+    local ok, _, tid = check(src, target)
+    if not ok then return end
     local rate = tonumber(Player(tid).state.alcohol) or 0.0
     rate = math.max(0.0, math.min(rate, 4.0))
-    TriggerClientEvent('pop_police:act:breathResult', src, { name = fullName(x), rate = rate, limit = Config.Breathalyzer.limit })
-    notify(tid, 'Un agent te fait souffler dans un éthylotest.', 'info')
+    TriggerClientEvent('pop_police:act:breathResult', src, { name = fullName(tid), rate = rate, limit = Config.Breathalyzer.limit })
+    notify(tid, L('act_breath_target'), 'info')
 end)
 
 ------------------------------------------------------------------------
@@ -159,14 +148,15 @@ end
 
 RegisterNetEvent('pop_police:act:jail', function(target, minutes, reason)
     local src = source
-    local officer, x, tid = check(src, target)
-    if not officer then return end
+    local ok, ident, tid = check(src, target)
+    if not ok then return end
     minutes = math.floor(tonumber(minutes) or 0)
-    if minutes < 1 or minutes > Config.Jail.maxMinutes then notify(src, 'Durée invalide.', 'error') return end
-    if jailed[tid] then notify(src, 'Cette personne est déjà en prison.', 'error') return end
+    if minutes < 1 or minutes > Config.Jail.maxMinutes then notify(src, L('act_jail_invalid'), 'error') return end
+    if jailed[tid] then notify(src, L('act_jail_already'), 'error') return end
     reason = type(reason) == 'string' and reason:sub(1, 200) or ''
-    startJail(tid, x.identifier, minutes * 60, reason, fullName(officer))
-    notify(src, ('%s est envoyé(e) en prison pour %d min.'):format(fullName(x), minutes), 'success')
+    startJail(tid, ident, minutes * 60, reason, fullName(src))
+    if Config.Debug then print(('[pop_police] jail %d min by %s on %s'):format(minutes, src, tid)) end
+    notify(src, L('act_jail_sent', fullName(tid), minutes), 'success')
 end)
 
 -- Travaux : le serveur vérifie la position et le délai, puis retire le temps prévu.
@@ -185,7 +175,7 @@ RegisterNetEvent('pop_police:jail:task', function(index)
     if j.seconds <= 0 then release(src) else saveJail(src) end
 end)
 
--- Le temps ne passe que pour les joueurs connectés.
+-- Le temps ne passe que pour les joueurs connectés (boucle à 10 s, rien à faire sans détenu).
 CreateThread(function()
     local tick = 0
     while true do
@@ -207,12 +197,28 @@ CreateThread(function()
     end
 end)
 
--- Reprise de la peine à la connexion.
-AddEventHandler('esx:playerLoaded', function(src, xPlayer)
-    if not xPlayer then return end
-    local row = MySQL.single.await('SELECT seconds, reason, officer FROM pop_police_jail WHERE identifier = ?', { xPlayer.identifier })
+-- Reprise de la peine à la connexion (et au redémarrage de la ressource : le bridge réémet playerLoaded).
+Bridge.OnPlayerLoaded(function(src)
+    if jailed[src] then return end
+    local ident = Bridge.GetIdentifier(src)
+    if not ident then return end
+    local row = MySQL.single.await('SELECT seconds, reason, officer FROM pop_police_jail WHERE identifier = ?', { ident })
     if row and row.seconds > 0 then
-        SetTimeout(4000, function() startJail(src, xPlayer.identifier, row.seconds, row.reason, row.officer) end)
+        SetTimeout(4000, function()
+            if GetPlayerName(src) and not jailed[src] and Bridge.GetIdentifier(src) == ident then
+                startJail(src, ident, row.seconds, row.reason, row.officer)
+            end
+        end)
+    end
+end)
+
+-- Changement de personnage : la peine est sauvegardée et suspendue.
+Bridge.OnPlayerUnloaded(function(src)
+    if jailed[src] then
+        saveJail(src)
+        jailed[src] = nil
+        Player(src).state:set('jailed', false, true)
+        TriggerClientEvent('pop_police:jail:release', src)
     end
 end)
 
@@ -234,7 +240,10 @@ end)
 RegisterCommand('unjail', function(src, args)
     if src ~= 0 and not IsPlayerAceAllowed(src, 'pop.admin') then return end
     local id = tonumber(args[1])
-    if id and jailed[id] then release(id) end
+    if id and jailed[id] then
+        release(id)
+        if Config.Debug then print(('[pop_police] unjail %s by %s'):format(id, src)) end
+    end
 end, false)
 
 ------------------------------------------------------------------------
@@ -250,7 +259,7 @@ RegisterNetEvent('pop_police:obj:place', function(kind, coords, heading)
     coords = vector3(tonumber(coords.x) or 0, tonumber(coords.y) or 0, tonumber(coords.z) or 0)
     local ped = GetPlayerPed(src)
     if ped == 0 or #(GetEntityCoords(ped) - coords) > 5.0 then return end
-    if (objectCount[src] or 0) >= Config.ObjectsMax then notify(src, 'Tu as déjà posé trop d’objets.', 'error') return end
+    if (objectCount[src] or 0) >= Config.ObjectsMax then notify(src, L('act_objects_max'), 'error') return end
     local ent = CreateObjectNoOffset(GetHashKey(o.model), coords.x, coords.y, coords.z, true, true, false)
     local timeout = GetGameTimer() + 2000
     while not DoesEntityExist(ent) and GetGameTimer() < timeout do Wait(0) end
@@ -287,7 +296,7 @@ AddEventHandler('onResourceStop', function(res)
 end)
 
 ------------------------------------------------------------------------
--- Base de données (en fin de fichier : startJail doit exister)
+-- Base de données
 ------------------------------------------------------------------------
 MySQL.ready(function()
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_police_jail (
@@ -309,9 +318,4 @@ MySQL.ready(function()
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX (identifier)
     )]])
-    -- Redémarrage de la ressource : on reprend les peines des joueurs déjà connectés.
-    for _, x in pairs(ESX.GetExtendedPlayers()) do
-        local row = MySQL.single.await('SELECT seconds, reason, officer FROM pop_police_jail WHERE identifier = ?', { x.identifier })
-        if row and row.seconds > 0 then startJail(x.source, x.identifier, row.seconds, row.reason, row.officer) end
-    end
 end)

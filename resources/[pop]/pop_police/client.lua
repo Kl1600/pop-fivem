@@ -1,4 +1,4 @@
-local ESX = exports['es_extended']:getSharedObject()
+-- POP Police : dispatch F10, côté client. Données joueur et job via Bridge (ESX, QBCore, Qbox, standalone).
 
 local isPolice = false
 local onDuty = false
@@ -10,17 +10,18 @@ local muted = false
 -- ============================
 local vehicleBlips = {}
 local callBlips = {}
-local callRadiusBlips = {} -- [NOUVEAU] Stocke les zones rouges des tirs
+local callRadiusBlips = {} -- zones rouges des tirs
 local patrolVehicleBlips = {}
-local activeCalls = {} -- [NOUVEAU] Stocke les appels actifs pour les rendre dynamiques
+local activeCalls = {} -- appels actifs (blips dynamiques)
 local globalOfficerStates = {}
 local routeCallId = nil
 local currentPatrolVehNet = nil
-local lastPatrolVehCoords = nil -- [NOUVEAU] Stocke la dernière position connue de la voiture
+local lastPatrolVehCoords = nil -- dernière position connue de la voiture de patrouille
 local createCallBlip -- déclaration anticipée (utilisée par fullSync)
 
 local PlayerPedId, GetEntityCoords, DoesBlipExist, SetBlipCoords = PlayerPedId, GetEntityCoords, DoesBlipExist, SetBlipCoords
 local DisableControlAction, Wait = DisableControlAction, Wait
+local uiToken = 0 -- thread de blocage des contrôles : un seul à la fois, seulement UI ouverte
 
 -- ============================
 -- NETTOYAGE DES BLIPS
@@ -29,7 +30,6 @@ local function ClearAllPoliceBlips()
   for _, b in pairs(vehicleBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end
   for _, b in pairs(patrolVehicleBlips) do if b and b.blip and DoesBlipExist(b.blip) then RemoveBlip(b.blip) end end
   for _, b in pairs(callBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end
-  -- [NOUVEAU] Nettoyage des zones de tir
   for _, b in pairs(callRadiusBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end
 
   vehicleBlips = {}
@@ -37,15 +37,7 @@ local function ClearAllPoliceBlips()
   callBlips = {}
   callRadiusBlips = {}
   activeCalls = {}
-  
-  if globalOfficerStates then globalOfficerStates = {} end
-end
-
-local function ClearPatrolKVPs()
-  DeleteResourceKvp('pop_police:patrolType')
-  DeleteResourceKvp('pop_police:patrolSector')
-  DeleteResourceKvp('pop_police:patrolRadio')
-  currentPatrolVehNet = nil
+  globalOfficerStates = {}
 end
 
 -- ============================
@@ -53,8 +45,9 @@ end
 -- ============================
 local function isPoliceJob(name)
   if Config.DevMode then return true end
-  local pd = ESX.GetPlayerData()
-  if pd and pd.group and (pd.group == 'admin' or pd.group == 'superadmin') then return true end
+  -- Groupe admin : exposé côté client par ESX seulement (affichage, le serveur revérifie).
+  local pd = Bridge.GetPlayerData()
+  if pd and (pd.group == 'admin' or pd.group == 'superadmin') then return true end
   if not name then return false end
   for _, j in ipairs(Config.PoliceJobs) do
     if name == j then return true end
@@ -62,64 +55,54 @@ local function isPoliceJob(name)
   return false
 end
 
-local function refreshJob()
-  local pd = ESX.GetPlayerData()
-  isPolice = pd and pd.job and isPoliceJob(pd.job.name) or false
-  if not isPolice then
-    onDuty = false
-    ClearAllPoliceBlips() -- [SÉCURITÉ] Nettoyage de la carte
-    SetNuiFocus(false, false)
-    uiOpen = false
-    SendNUIMessage({ action = 'close' })
+-- Nom du personnage : ESX (firstName / lastName), QBCore / Qbox (charinfo).
+local function characterName(pd)
+  if type(pd.charinfo) == 'table' then
+    return ('%s %s'):format(pd.charinfo.firstname or '', pd.charinfo.lastname or '')
   end
+  return (pd.firstName or '') .. ' ' .. (pd.lastName or '')
 end
-
--- ============================
--- INITIALISATION ESX (Connexion & Reboot)
--- ============================
-RegisterNetEvent('esx:playerLoaded', function(_, pd)
-  isPolice = isPoliceJob(pd and pd.job and pd.job.name)
-end)
-
-RegisterNetEvent('esx:setJob', function(job)
-  isPolice = isPoliceJob(job.name)
-  if not isPolice then 
-    onDuty = false 
-    ClearAllPoliceBlips()
-  end
-end)
-
--- Thread de sécurité pour les redémarrages de script "à chaud" (ensure)
-CreateThread(function()
-  Wait(500)
-  local pd = ESX.GetPlayerData()
-  if pd and pd.job then
-    isPolice = isPoliceJob(pd.job.name)
-  elseif Config.DevMode then
-    isPolice = true
-  end
-end)
 
 -- ============================
 -- UI OPEN / CLOSE
 -- ============================
+-- Contrôles bloqués pendant que l'UI garde l'entrée jeu (SetNuiFocusKeepInput) :
+-- regard, armes, mêlée, roues d'armes et de radio.
+local BLOCKED_CONTROLS = {
+  1, 2, 24, 25, 257, 263, 140, 142, 143, 37, 44, 14, 15, 16, 17,
+  81, 82, 99, 100, 115, 116, 261, 262, 85,
+}
+
+-- Thread Wait(0) seulement tant que l'UI est ouverte (aucune boucle au repos).
+local function startControlBlock()
+  uiToken = uiToken + 1
+  local token = uiToken
+  CreateThread(function()
+    local n = #BLOCKED_CONTROLS
+    while uiOpen and token == uiToken do
+      for i = 1, n do DisableControlAction(0, BLOCKED_CONTROLS[i], true) end
+      Wait(0)
+    end
+  end)
+end
+
 local function openUI()
   if not isPolice then return end
   uiOpen = true
-  local pd = ESX.GetPlayerData() or {}
-  local jobName = (Config.DevMode and Config.DevJob) or (pd.job and pd.job.name) or ''
+  local pd = Bridge.GetPlayerData() or {}
+  local job = Bridge.GetJob()
+  local jobName = (Config.DevMode and Config.DevJob) or job.name or ''
   local deptName = (Config.DeptNames and (Config.DeptNames[jobName] or Config.DeptNames['default'])) or 'LSPD'
-  
+
   local me = {
     id        = GetPlayerServerId(PlayerId()),
-    name      = (pd.firstName or '') .. ' ' .. (pd.lastName or ''),
+    name      = characterName(pd),
     callsign  = GetResourceKvpString('pop_police:callsign') or '',
     situation = GetResourceKvpString('pop_police:situation') or 'N/A',
     matricule = GetResourceKvpString('pop_police:matricule') or '',
     grade     = (function()
-      local actualJob = pd.job and pd.job.name or ''
       for _, j in ipairs(Config.PoliceJobs) do
-        if actualJob == j then return pd.job.grade_label or pd.job.grade_name or '' end
+        if job.name == j then return job.gradeLabel or '' end
       end
       return (Config.DevMode and Config.DevGrade) or ''
     end)(),
@@ -127,8 +110,8 @@ local function openUI()
   }
 
   local pt = GetResourceKvpString('pop_police:patrolType')
-  -- [CORRECTION] Ne charge le KVP que si le joueur est activement en service
-  if onDuty and pt and pt ~= '' then 
+  -- Ne charge le KVP que si le joueur est activement en service
+  if onDuty and pt and pt ~= '' then
     me.patrol = {
       type     = pt,
       sector   = GetResourceKvpString('pop_police:patrolSector') or '',
@@ -138,6 +121,7 @@ local function openUI()
 
   SetNuiFocus(true, true)
   SetNuiFocusKeepInput(true)
+  startControlBlock()
   SendNUIMessage({
     action      = 'open',
     duty        = onDuty,
@@ -165,37 +149,21 @@ RegisterCommand('police', function()
 end, false)
 RegisterKeyMapping('police', 'Ouvrir Dispatch Police', 'keyboard', Config.OpenKey)
 
-CreateThread(function()
-  while true do
-    if uiOpen then
-      DisableControlAction(0, 1, true)   -- LookLeftRight
-      DisableControlAction(0, 2, true)   -- LookUpDown
-      DisableControlAction(0, 24, true)  -- Attack
-      DisableControlAction(0, 25, true)  -- Aim
-      DisableControlAction(0, 257, true) -- Attack 2
-      DisableControlAction(0, 263, true) -- Melee Attack 1
-      DisableControlAction(0, 140, true) -- Melee Attack light
-      DisableControlAction(0, 142, true) -- Melee Attack alt
-      DisableControlAction(0, 143, true) -- Melee block
-      DisableControlAction(0, 37, true)  -- Select Weapon
-      DisableControlAction(0, 44, true)  -- Cover
-      DisableControlAction(0, 14, true)  -- Weapon wheel next
-      DisableControlAction(0, 15, true)  -- Weapon wheel prev
-      DisableControlAction(0, 16, true)  -- Select next weapon
-      DisableControlAction(0, 17, true)  -- Select prev weapon
-      DisableControlAction(0, 81, true)  -- Next Radio
-      DisableControlAction(0, 82, true)  -- Prev Radio
-      DisableControlAction(0, 99, true)  -- Vehicle Select Next Weapon
-      DisableControlAction(0, 100, true) -- Vehicle Select Prev Weapon
-      DisableControlAction(0, 115, true) -- Vehicle Gun Next
-      DisableControlAction(0, 116, true) -- Vehicle Gun Prev
-      DisableControlAction(0, 261, true) -- Prev Weapon in vehicle
-      DisableControlAction(0, 262, true) -- Next Weapon in vehicle
-      DisableControlAction(0, 85, true)  -- Veh radio wheel
-      Wait(0)
-    else
-      Wait(500)
-    end
+-- ============================
+-- INITIALISATION (connexion, changement de job, redémarrage à chaud)
+-- ============================
+-- Appelé tout de suite si le personnage est déjà chargé (ensure à chaud).
+Bridge.OnPlayerLoaded(function(pd)
+  local name = type(pd) == 'table' and type(pd.job) == 'table' and pd.job.name or Bridge.GetJob().name
+  isPolice = isPoliceJob(name)
+end)
+
+Bridge.OnJobUpdate(function(job)
+  isPolice = isPoliceJob(job and job.name)
+  if not isPolice then
+    onDuty = false
+    ClearAllPoliceBlips() -- [SÉCURITÉ] Nettoyage de la carte
+    if uiOpen then closeUI() end
   end
 end)
 
@@ -208,7 +176,7 @@ RegisterNUICallback('addWantedVehicle', function(data, cb)
 end)
 
 RegisterNUICallback('removeWantedVehicle', function(data, cb)
-  TriggerServerEvent('pop_police:removeWantedVehicle', data.id)
+  TriggerServerEvent('pop_police:removeWantedVehicle', data and data.id)
   cb(1)
 end)
 
@@ -218,7 +186,7 @@ RegisterNUICallback('addWantedCitizen', function(data, cb)
 end)
 
 RegisterNUICallback('removeWantedCitizen', function(data, cb)
-  TriggerServerEvent('pop_police:removeWantedCitizen', data.id)
+  TriggerServerEvent('pop_police:removeWantedCitizen', data and data.id)
   cb(1)
 end)
 
@@ -227,7 +195,7 @@ RegisterNUICallback('close', function(_, cb)
 end)
 
 RegisterNUICallback('keepInput', function(data, cb)
-  SetNuiFocusKeepInput(data.keep)
+  SetNuiFocusKeepInput(data and data.keep == true)
   cb({ ok = true })
 end)
 
@@ -288,30 +256,30 @@ end)
 RegisterNUICallback('startPatrol', function(data, cb)
   local cs    = (data and data.callsign) or ''
   local radio = (data and data.radio)    or ''
-  SetResourceKvp('pop_police:callsign',    cs)
-  SetResourceKvp('pop_police:patrolType',  data and data.type   or 'Solo')
-  SetResourceKvp('pop_police:patrolSector',data and data.sector or '')
-  SetResourceKvp('pop_police:patrolRadio', radio)
+  SetResourceKvp('pop_police:callsign',     cs)
+  SetResourceKvp('pop_police:patrolType',   data and data.type   or 'Solo')
+  SetResourceKvp('pop_police:patrolSector', data and data.sector or '')
+  SetResourceKvp('pop_police:patrolRadio',  radio)
   TriggerServerEvent('pop_police:setCallsign', cs)
-  
+
   TriggerServerEvent('pop_police:setPatrol', {
     type     = data and data.type or 'Solo',
     callsign = cs,
     sector   = data and data.sector or '',
     radio    = radio,
     members  = data and data.members or {},
-    vehNet   = data and data.vehNet or nil, 
+    vehNet   = data and data.vehNet or nil,
   })
   cb({ ok = true })
 end)
 
 RegisterNUICallback('endPatrol', function(_, cb)
   local oldCs = GetResourceKvpString('pop_police:callsign')
-  
+
   DeleteResourceKvp('pop_police:patrolType')
   DeleteResourceKvp('pop_police:patrolSector')
-  currentPatrolVehNet = nil 
-  
+  currentPatrolVehNet = nil
+
   if oldCs and patrolVehicleBlips[oldCs] then
     if DoesBlipExist(patrolVehicleBlips[oldCs].blip) then
       RemoveBlip(patrolVehicleBlips[oldCs].blip)
@@ -324,8 +292,7 @@ RegisterNUICallback('endPatrol', function(_, cb)
 end)
 
 RegisterNUICallback('pingLocation', function(_, cb)
-  local p = PlayerPedId()
-  local c = GetEntityCoords(p)
+  local c = GetEntityCoords(PlayerPedId())
   TriggerServerEvent('pop_police:pingLocation', { x = c.x, y = c.y, z = c.z })
   cb({ ok = true })
 end)
@@ -333,8 +300,7 @@ end)
 RegisterNUICallback('requestBackup', function(data, cb)
   local lvl = tonumber(data and data.level) or 1
   local label = data and data.label or ''
-  local p = PlayerPedId()
-  local c = GetEntityCoords(p)
+  local c = GetEntityCoords(PlayerPedId())
   TriggerServerEvent('pop_police:requestBackup', lvl, label, { x = c.x, y = c.y, z = c.z })
   cb({ ok = true })
 end)
@@ -360,7 +326,7 @@ RegisterNUICallback('clearAll', function(_, cb)
 end)
 
 RegisterNUICallback('saveBackupKey', function(data, cb)
-  local key = (data and data.key and #data.key > 0) and data.key or Config.DefaultBackupKey
+  local key = (data and type(data.key) == 'string' and #data.key > 0) and data.key or Config.DefaultBackupKey
   SetResourceKvp('pop_police:backupKey', key)
   cb({ ok = true, key = key })
 end)
@@ -382,16 +348,15 @@ end)
 -- ASSIGNATION VEHICULE
 -- ============================
 RegisterNUICallback('getVehicle', function(_, cb)
-  local ped = PlayerPedId()
-  local veh = GetVehiclePedIsIn(ped, false)
+  local veh = GetVehiclePedIsIn(PlayerPedId(), false)
   if veh ~= 0 then
     if not NetworkGetEntityIsNetworked(veh) then
       NetworkRegisterEntityAsNetworked(veh)
     end
     local netId = NetworkGetNetworkIdFromEntity(veh)
-    local model = GetEntityModel(veh)
-    local name = GetLabelText(GetDisplayNameFromVehicleModel(model))
-    if name == 'NULL' then name = 'Véhicule' end
+    local model = GetDisplayNameFromVehicleModel(GetEntityModel(veh))
+    local name = GetLabelText(model)
+    if name == 'NULL' then name = model end -- nom du modèle si le jeu n'a pas de libellé
     local plate = GetVehicleNumberPlateText(veh)
     cb({ netId = netId, name = name .. ' [' .. (plate or '') .. ']' })
   else
@@ -399,24 +364,23 @@ RegisterNUICallback('getVehicle', function(_, cb)
   end
 end)
 
-
 -- ============================
 -- EVENTS SERVEUR -> CLIENT
 -- ============================
 RegisterNetEvent('pop_police:dutyState', function(state)
   onDuty = state == true
   SendNUIMessage({ action = 'duty', duty = onDuty })
-  
+
   if onDuty then
     if not LocalPlayer.state.tabPoliceDuty then
       LocalPlayer.state:set('tabPoliceDuty', true, true)
     end
-    -- [CORRECTION] Force la synchronisation immédiate pour récupérer les appels/tirs et les afficher sur la map
+    -- Synchronisation immédiate pour récupérer les appels/tirs et les afficher sur la carte
     TriggerServerEvent('pop_police:requestSync')
   else
     LocalPlayer.state:set('tabPoliceDuty', false, true)
     LocalPlayer.state:set('tabPolicePos', nil, true)
-    ClearAllPoliceBlips() -- Nettoyage immédiat
+    ClearAllPoliceBlips()
   end
 end)
 
@@ -424,14 +388,21 @@ RegisterNetEvent('pop_police:units', function(units, count)
   SendNUIMessage({ action = 'units', units = units, count = count })
 end)
 
+-- Aucun identifier n'est transmis à la NUI (SPEC MDT v2, §11.2).
 RegisterNetEvent('pop_police:myProfile', function(profile)
+  if type(profile) ~= 'table' then return end
   if profile.matricule and profile.matricule ~= '' then
     SetResourceKvp('pop_police:matricule', profile.matricule)
   end
-  SendNUIMessage({ action = 'myProfile', matricule = profile.matricule, grade = profile.grade, identifier = profile.identifier })
+  SendNUIMessage({ action = 'myProfile', matricule = profile.matricule, grade = profile.grade })
 end)
 
 RegisterNetEvent('pop_police:citizenResults', function(results)
+  if type(results) == 'table' then
+    for _, r in pairs(results) do
+      if type(r) == 'table' then r.identifier = nil end
+    end
+  end
   SendNUIMessage({ action = 'citizenResults', results = results })
 end)
 
@@ -445,7 +416,7 @@ end)
 
 RegisterNetEvent('pop_police:calls', function(list)
   SendNUIMessage({ action = 'calls', calls = list })
-  for _, c in ipairs(list) do
+  for _, c in ipairs(list or {}) do
     if activeCalls[c.id] then
       activeCalls[c.id] = c
     end
@@ -454,83 +425,80 @@ end)
 
 RegisterNetEvent('pop_police:fullSync', function(units, list)
   SendNUIMessage({ action = 'sync', units = units, calls = list })
-  
-  -- Nettoyage des anciens blips
-  for id, b in pairs(callBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end
-  -- [CORRECTION] Nettoyage des anciennes zones rouges de tirs
-  for id, b in pairs(callRadiusBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end 
-  
+
+  -- Nettoyage des anciens blips et des anciennes zones de tirs
+  for _, b in pairs(callBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end
+  for _, b in pairs(callRadiusBlips) do if DoesBlipExist(b) then RemoveBlip(b) end end
+
   callBlips = {}
   callRadiusBlips = {}
   activeCalls = {}
-  
-  -- Création des nouveaux (createCallBlip bloquera tout seul si onDuty est false)
-  for _, c in ipairs(list) do
+
+  -- Création des nouveaux (createCallBlip ne fait rien hors service)
+  for _, c in ipairs(list or {}) do
     activeCalls[c.id] = c
     createCallBlip(c)
   end
 end)
 
 function createCallBlip(c)
-  -- [SÉCURITÉ] Si l'agent n'est pas en service, on bloque la création du blip sur la carte
-  if not onDuty then return end 
+  -- [SÉCURITÉ] Hors service : aucun blip d'appel sur la carte
+  if not onDuty then return end
 
   if not c or not c.coords then return end
   local b = AddBlipForCoord(c.coords.x + 0.0, c.coords.y + 0.0, c.coords.z + 0.0)
-  
-  -- Gestion de l'icône et de la couleur
+
+  -- Icône et couleur
   if c.isGunshot then
-      SetBlipSprite(b, 432) 
-      SetBlipColour(b, 1) -- Rouge
+    SetBlipSprite(b, 432)
+    SetBlipColour(b, 1) -- Rouge
   else
-      local lvl = Config.BackupLevels[c.level] or Config.BackupLevels[1]
-      SetBlipSprite(b, lvl.sprite or 161)
-      SetBlipColour(b, c.level == 1 and 3 or c.level == 2 and 47 or 1)
+    local lvl = Config.BackupLevels[c.level] or Config.BackupLevels[1]
+    SetBlipSprite(b, lvl.sprite or 161)
+    SetBlipColour(b, c.level == 1 and 3 or c.level == 2 and 47 or 1)
   end
-  
+
   SetBlipScale(b, 1.0)
   SetBlipAsShortRange(b, false)
   BeginTextCommandSetBlipName('STRING')
-  
-  -- Gestion du texte du blip
+
+  -- Texte du blip
   if c.isGunshot then
-      AddTextComponentString('Alerte : Coups de feu')
+    AddTextComponentString('Alerte : Coups de feu')
   else
-      local lvl = Config.BackupLevels[c.level] or Config.BackupLevels[1]
-      AddTextComponentString(('Renfort %s — %s'):format(lvl.label, c.callsign or ''))
+    local lvl = Config.BackupLevels[c.level] or Config.BackupLevels[1]
+    AddTextComponentString(('Renfort %s — %s'):format(lvl.label, c.callsign or ''))
   end
   EndTextCommandSetBlipName(b)
   PulseBlip(b)
   callBlips[c.id] = b
 
   if c.isGunshot then
-      local rb = AddBlipForRadius(c.coords.x + 0.0, c.coords.y + 0.0, c.coords.z + 0.0, 100.0)
-      SetBlipHighDetail(rb, true)
-      SetBlipColour(rb, 1) -- Rouge
-      SetBlipAlpha(rb, 128)
-      -- On suppose que tu as bien ajouté la table 'callRadiusBlips' au début de ton fichier !
-      if callRadiusBlips then callRadiusBlips[c.id] = rb end
+    local rb = AddBlipForRadius(c.coords.x + 0.0, c.coords.y + 0.0, c.coords.z + 0.0, 100.0)
+    SetBlipHighDetail(rb, true)
+    SetBlipColour(rb, 1) -- Rouge
+    SetBlipAlpha(rb, 128)
+    callRadiusBlips[c.id] = rb
   end
 end
 
 RegisterNetEvent('pop_police:newBackup', function(c)
+  if type(c) ~= 'table' then return end
   activeCalls[c.id] = c
   createCallBlip(c)
   if not muted then
-      PlaySoundFrontend(-1, 'Beep_Red', 'DLC_HEIST_HACKING_SNAKE_SOUNDS', true)
+    PlaySoundFrontend(-1, 'Beep_Red', 'DLC_HEIST_HACKING_SNAKE_SOUNDS', true)
   end
   SendNUIMessage({ action = 'newBackup', call = c })
 end)
 
 RegisterNetEvent('pop_police:callRemoved', function(id)
   activeCalls[id] = nil
-  -- Nettoyage de l'icône
   if callBlips[id] and DoesBlipExist(callBlips[id]) then
     RemoveBlip(callBlips[id])
   end
   callBlips[id] = nil
-  
-  -- Nettoyage de la zone rouge
+
   if callRadiusBlips[id] and DoesBlipExist(callRadiusBlips[id]) then
     RemoveBlip(callRadiusBlips[id])
   end
@@ -552,7 +520,7 @@ RegisterNetEvent('pop_police:notifyAcceptance', function(c, accepterName)
 end)
 
 RegisterNetEvent('pop_police:toast', function(text)
-  -- Envoie la notification proprement dans l'UI de la tablette (même si elle est fermée)
+  -- Notification dans l'UI du F10 (même si elle est fermée)
   SendNUIMessage({ action = 'toast', text = text })
 end)
 
@@ -566,82 +534,81 @@ RegisterNetEvent('pop_police:locationPing', function(data)
   SetTimeout(20000, function() if DoesBlipExist(b) then RemoveBlip(b) end end)
 end)
 
-
 -- ============================
--- POSITION JOUEUR + VEHICULE (statebag)
+-- POSITION JOUEUR + VEHICULE (seulement en service)
 -- ============================
 CreateThread(function()
-    while true do
-        if onDuty then
-            local ped  = PlayerPedId()
-            local c    = GetEntityCoords(ped)
-            local h    = GetEntityHeading(ped)
-            local kind = 'foot'
-            local entNet = NetworkGetNetworkIdFromEntity(ped)
+  while true do
+    if onDuty then
+      local ped  = PlayerPedId()
+      local c    = GetEntityCoords(ped)
+      local h    = GetEntityHeading(ped)
+      local kind = 'foot'
+      local entNet = NetworkGetNetworkIdFromEntity(ped)
 
-            if IsPedInAnyVehicle(ped, false) then
-                local veh = GetVehiclePedIsIn(ped, false)
-                c = GetEntityCoords(veh)
-                h = GetEntityHeading(veh)
-                kind = 'veh'
-            end
+      if IsPedInAnyVehicle(ped, false) then
+        local veh = GetVehiclePedIsIn(ped, false)
+        c = GetEntityCoords(veh)
+        h = GetEntityHeading(veh)
+        kind = 'veh'
+      end
 
-            local pType = GetResourceKvpString('pop_police:patrolType')
-            local pCs   = GetResourceKvpString('pop_police:callsign')
-            local csName = nil
-            if pType and pType ~= '' and pCs and pCs ~= '' then
-                csName = pCs
-            end
+      local pType = GetResourceKvpString('pop_police:patrolType')
+      local pCs   = GetResourceKvpString('pop_police:callsign')
+      local csName = nil
+      if pType and pType ~= '' and pCs and pCs ~= '' then
+        csName = pCs
+      end
 
-            local mat = GetResourceKvpString('pop_police:matricule')
+      local mat = GetResourceKvpString('pop_police:matricule')
 
-            local hasRealVeh = false
-            if currentPatrolVehNet then
-                local pVeh = NetToVeh(currentPatrolVehNet)
-                if pVeh ~= 0 and DoesEntityExist(pVeh) then
-                    lastPatrolVehCoords = GetEntityCoords(pVeh)
-                    hasRealVeh = true
-                end
-            else
-                lastPatrolVehCoords = nil
-            end
-
-            local pVehX, pVehY, pVehZ = nil, nil, nil
-            if lastPatrolVehCoords then
-                pVehX, pVehY, pVehZ = lastPatrolVehCoords.x, lastPatrolVehCoords.y, lastPatrolVehCoords.z
-            end
-
-            TriggerServerEvent('pop_police:updatePos', {
-                net = entNet,
-                kind = kind,
-                pVehNet = currentPatrolVehNet,
-                x = c.x, y = c.y, z = c.z, h = h,
-                pVehX = pVehX, pVehY = pVehY, pVehZ = pVehZ,
-                hasRealVeh = hasRealVeh,
-                cs = csName,
-                mat = mat
-            })
-            Wait(Config.VehicleSyncInterval)
-        else
-            Wait(1000) 
+      local hasRealVeh = false
+      if currentPatrolVehNet then
+        local pVeh = NetToVeh(currentPatrolVehNet)
+        if pVeh ~= 0 and DoesEntityExist(pVeh) then
+          lastPatrolVehCoords = GetEntityCoords(pVeh)
+          hasRealVeh = true
         end
+      else
+        lastPatrolVehCoords = nil
+      end
+
+      local pVehX, pVehY, pVehZ = nil, nil, nil
+      if lastPatrolVehCoords then
+        pVehX, pVehY, pVehZ = lastPatrolVehCoords.x, lastPatrolVehCoords.y, lastPatrolVehCoords.z
+      end
+
+      TriggerServerEvent('pop_police:updatePos', {
+        net = entNet,
+        kind = kind,
+        pVehNet = currentPatrolVehNet,
+        x = c.x, y = c.y, z = c.z, h = h,
+        pVehX = pVehX, pVehY = pVehY, pVehZ = pVehZ,
+        hasRealVeh = hasRealVeh,
+        cs = csName,
+        mat = mat,
+      })
+      Wait(Config.VehicleSyncInterval)
+    else
+      Wait(1000)
     end
+  end
 end)
 
--- Synchronisation des positions depuis le serveur (Bypass OneSync)
+-- Synchronisation des positions depuis le serveur (sans OneSync)
 RegisterNetEvent('pop_police:syncPositions', function(states)
-  if not isPolice or not onDuty then return end
+  if not isPolice or not onDuty or type(states) ~= 'table' then return end
   globalOfficerStates = states
 end)
 
 -- ============================
--- GESTIONNAIRE UNIFIÉ DES BLIPS (Temps réel)
+-- GESTIONNAIRE UNIFIÉ DES BLIPS (seulement en service)
 -- ============================
 CreateThread(function()
   while true do
-    Wait((isPolice and onDuty) and 500 or 1000) -- Actualisation "en direct" synchronisée avec le VehicleSyncInterval
+    Wait((isPolice and onDuty) and 500 or 1000) -- cadence alignée sur VehicleSyncInterval
     if isPolice and onDuty then
-      
+
       -- 1. AGENTS ET PATROUILLES
       local activePatrols = {}
       local myServerId = GetPlayerServerId(PlayerId())
@@ -649,14 +616,14 @@ CreateThread(function()
       for plyIdStr, pos in pairs(globalOfficerStates) do
         local plyId = tonumber(plyIdStr)
         if pos and plyId then
-          
-          -- MAJ BLIP AGENT
+
+          -- Blip de l'agent
           if plyId ~= myServerId then
             local b = vehicleBlips[plyId]
             if not b or not DoesBlipExist(b) then
               b = AddBlipForCoord(pos.x + 0.0, pos.y + 0.0, pos.z + 0.0)
               vehicleBlips[plyId] = b
-              SetBlipSprite(b, 1)           
+              SetBlipSprite(b, 1)
               SetBlipScale(b, 0.75)
               SetBlipCategory(b, 7)
               SetBlipColour(b, pos.cs and 38 or 3)
@@ -676,24 +643,24 @@ CreateThread(function()
             end
           end
 
-          -- RECUP POUR PATROUILLE
+          -- Données de patrouille
           if pos.cs and pos.pVehNet then
             local existing = activePatrols[pos.cs]
-            -- Si on n'a pas encore de données, ou si ce joueur a l'entité du véhicule chargée (donc position plus précise/récente)
+            -- Pas encore de données, ou ce joueur a l'entité du véhicule chargée (position plus précise)
             if not existing or (pos.hasRealVeh and not existing.hasRealVeh) then
               activePatrols[pos.cs] = {
                 vehNet = pos.pVehNet,
-                x = pos.pVehX or pos.x, 
-                y = pos.pVehY or pos.y, 
+                x = pos.pVehX or pos.x,
+                y = pos.pVehY or pos.y,
                 z = pos.pVehZ or pos.z,
-                hasRealVeh = pos.hasRealVeh
+                hasRealVeh = pos.hasRealVeh,
               }
             end
           end
         end
       end
 
-      -- Nettoyage blips agents hors service ou déconnectés
+      -- Nettoyage des blips d'agents hors service ou déconnectés
       for plyIdStr, b in pairs(vehicleBlips) do
         local plyId = tonumber(plyIdStr)
         if not globalOfficerStates[plyId] and not globalOfficerStates[tostring(plyId)] then
@@ -714,17 +681,15 @@ CreateThread(function()
         local pData = patrolVehicleBlips[cs]
 
         if not pData or not DoesBlipExist(pData.blip) then
-          if pData and DoesBlipExist(pData.blip) then RemoveBlip(pData.blip) end
-          
           local b = AddBlipForCoord(req.x + 0.0, req.y + 0.0, req.z + 0.0)
-          SetBlipSprite(b, 137)       
-          SetBlipColour(b, 38)        
+          SetBlipSprite(b, 137)
+          SetBlipColour(b, 38)
           SetBlipScale(b, 0.85)
           SetBlipAsShortRange(b, false)
           BeginTextCommandSetBlipName('STRING')
           AddTextComponentString('Patrouille ' .. tostring(cs))
           EndTextCommandSetBlipName(b)
-          
+
           patrolVehicleBlips[cs] = { blip = b }
         else
           SetBlipCoords(pData.blip, req.x + 0.0, req.y + 0.0, req.z + 0.0)
@@ -749,12 +714,6 @@ CreateThread(function()
   end
 end)
 
--- Nettoyage blips quand on quitte le service ou job
-AddEventHandler('onResourceStop', function(r)
-  if r ~= GetCurrentResourceName() then return end
-  ClearAllPoliceBlips()
-end)
-
 -- Réception de l'assignation ou de la dissolution d'une patrouille par un collègue
 RegisterNetEvent('pop_police:assignedToPatrol', function(patrolData)
   local oldCs = GetResourceKvpString('pop_police:callsign')
@@ -769,7 +728,7 @@ RegisterNetEvent('pop_police:assignedToPatrol', function(patrolData)
     DeleteResourceKvp('pop_police:patrolType')
     DeleteResourceKvp('pop_police:patrolSector')
     currentPatrolVehNet = nil
-    
+
     if oldCs and patrolVehicleBlips[oldCs] then
       if DoesBlipExist(patrolVehicleBlips[oldCs].blip) then
         RemoveBlip(patrolVehicleBlips[oldCs].blip)
@@ -781,7 +740,7 @@ RegisterNetEvent('pop_police:assignedToPatrol', function(patrolData)
   SendNUIMessage({
     action   = 'myProfile',
     patrol   = patrolData or false,
-    callsign = patrolData and patrolData.callsign or false
+    callsign = patrolData and patrolData.callsign or false,
   })
 end)
 
@@ -791,47 +750,49 @@ end)
 local lastGunshotTime = 0
 
 CreateThread(function()
-    while true do
-        local sleep = 1000
-        local ped = PlayerPedId()
+  while true do
+    local sleep = 1000
+    local ped = PlayerPedId()
 
-        -- Vérifie si le joueur a une arme à feu en main (exclut le corps à corps)
-        if IsPedArmed(ped, 4) then
-            sleep = 0 -- Arme sortie, on écoute les tirs
-            
-            if IsPedShooting(ped) then
-                -- On ignore les silencieux
-                if not IsPedCurrentWeaponSilenced(ped) then
-                    local now = GetGameTimer()
-                    
-                    -- Cooldown client de 15 secondes pour éviter le spam réseau
-                    if now - lastGunshotTime > 15000 then 
-                        lastGunshotTime = now
-                        local coords = GetEntityCoords(ped)
-                        
-                        -- Ne déclenche pas l'alerte si c'est un policier en service
-                        
-                        TriggerServerEvent('pop_police:gunshotDetected', {x = coords.x, y = coords.y, z = coords.z})
-                    end
-                end
-            end
+    -- Arme à feu en main (corps à corps exclu) : écoute des tirs
+    if IsPedArmed(ped, 4) then
+      sleep = 0
+      if IsPedShooting(ped) and not IsPedCurrentWeaponSilenced(ped) then
+        local now = GetGameTimer()
+        -- Cooldown client de 15 secondes contre le spam réseau
+        if now - lastGunshotTime > 15000 then
+          lastGunshotTime = now
+          local coords = GetEntityCoords(ped)
+          TriggerServerEvent('pop_police:gunshotDetected', { x = coords.x, y = coords.y, z = coords.z })
         end
-        Wait(sleep)
+      end
     end
+    Wait(sleep)
+  end
 end)
 
 -- ============================
 -- EXPORTS & API EXTERNE (CLIENT)
 -- ============================
-
 exports('createCall', function(level, label, coords, requesterName, callsign)
-    -- Si les coords ne sont pas fournies, on prend la position actuelle du joueur
-    if not coords then
-        local ped = PlayerPedId()
-        local pos = GetEntityCoords(ped)
-        coords = { x = pos.x, y = pos.y, z = pos.z }
-    end
+  -- Sans coordonnées : position actuelle du joueur
+  if not coords then
+    local pos = GetEntityCoords(PlayerPedId())
+    coords = { x = pos.x, y = pos.y, z = pos.z }
+  end
+  -- Le serveur gère la base et l'anti-spam (et recale la position sur le ped).
+  TriggerServerEvent('pop_police:server:createExternalCall', level, label, coords, requesterName, callsign)
+end)
 
-    -- On relaie au serveur (qui gère la BDD et l'anti-spam)
-    TriggerServerEvent('pop_police:server:createExternalCall', level, label, coords, requesterName, callsign)
+-- ============================
+-- NETTOYAGE
+-- ============================
+AddEventHandler('onResourceStop', function(r)
+  if r ~= GetCurrentResourceName() then return end
+  ClearAllPoliceBlips()
+  if uiOpen then
+    uiOpen = false
+    SetNuiFocus(false, false)
+    SetNuiFocusKeepInput(false)
+  end
 end)

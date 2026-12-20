@@ -1,58 +1,14 @@
--- POP Police : application « Police » de POP Tab (dossiers, casier judiciaire, amendes, véhicules, code pénal).
--- La page (html/mdt/index.html) ne connaît jamais un identifiant : le serveur lui donne des « ref » opaques.
+-- POP Police : application « Police » de POP Tab (routeur). Enregistre l'appli et passe chaque appel à Mdt.OnCall
+-- (mdt/core.lua : métier, service, droits, limites, pcall). Actions d'origine ici, actions v2 dans mdt/*.lua.
+-- La page ne connaît jamais un identifiant : le serveur lui donne des « ref » opaques (Mdt.Ref / Mdt.Id).
 
-local ESX = exports['es_extended']:getSharedObject()
 local RES = GetCurrentResourceName()
-local APP_ID = 'pop_police_mdt'
+local APP_ID = Mdt.APP_ID
 
-local LAW = {}
-for _, j in ipairs(Config.LawJobs) do LAW[j] = true end
 local FINES = {}
 for _, f in ipairs(Config.Fines) do FINES[f.id] = f end
 
-local refs = {}  -- [src] = { [ref] = identifier }
-local rev = {}   -- [src] = { [identifier] = ref }
-local last = {}  -- [src] = horodatage de la dernière écriture (anti-spam)
-
-local function refOf(src, identifier)
-    refs[src] = refs[src] or {}; rev[src] = rev[src] or {}
-    if rev[src][identifier] then return rev[src][identifier] end
-    local r
-    repeat r = ('%x%x'):format(math.random(0, 0xffffff), math.random(0, 0xffffff)) until not refs[src][r]
-    refs[src][r] = identifier; rev[src][identifier] = r
-    return r
-end
-local function idOf(src, ref) return refs[src] and refs[src][ref] end
-
-local function clean(s, max)
-    if type(s) ~= 'string' then return '' end
-    s = s:gsub('[%z\1-\8\11\12\14-\31]', ''):gsub('<', '‹'):gsub('>', '›')
-    s = s:gsub('^%s+', ''):gsub('%s+$', '')
-    return #s > max and s:sub(1, max) or s
-end
-
-local function officer(src)
-    local x = ESX.GetPlayerFromId(src)
-    if not x or not x.job or not LAW[x.job.name] then return nil end
-    return x
-end
-
-local function nameOf(x)
-    local f, l = x.get and x.get('firstName'), x.get and x.get('lastName')
-    return (f and l) and (f .. ' ' .. l) or (x.getName and x.getName() or GetPlayerName(x.source))
-end
-
-local function writeOk(src)
-    local now = GetGameTimer()
-    if last[src] and now - last[src] < 1500 then return false end
-    last[src] = now
-    return true
-end
-
-local function fmtDate(v)
-    if type(v) == 'number' then return os.date('%d/%m/%Y %H:%M', math.floor(v / 1000)) end
-    return v and tostring(v) or ''
-end
+local function clean(s, max) return Mdt.Trunc(s, max) end
 
 MySQL.ready(function()
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_police_records (
@@ -95,80 +51,80 @@ MySQL.ready(function()
     )]])
 end)
 
-local actions = {}
+local R = { duty = false }               -- lecture (comportement d'origine : sans service)
+local W = { duty = false, write = true } -- écriture, 1 / 1,5 s
 
--- Accueil : chiffres du moment et derniers dossiers.
-function actions.home(src)
+-- Accueil : chiffres du moment, derniers dossiers, agents en service, annonces.
+Mdt.Action('home', R, function(src, _, ctx)
     local unpaid = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_fines WHERE paid = 0') or 0
     local jailed = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_jail WHERE seconds > 0') or 0
     local records = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_records WHERE archived = 0 AND created_at > NOW() - INTERVAL 7 DAY') or 0
     local recent = MySQL.query.await('SELECT identifier, name, officer, offenses, sentence, created_at FROM pop_police_records WHERE archived = 0 ORDER BY id DESC LIMIT 6') or {}
     local list = {}
     for _, r in ipairs(recent) do
-        list[#list + 1] = { ref = refOf(src, r.identifier), name = r.name, officer = r.officer, offenses = json.decode(r.offenses or '[]'), sentence = r.sentence, date = fmtDate(r.created_at) }
+        list[#list + 1] = { ref = Mdt.Ref(src, r.identifier), name = r.name, officer = r.officer, offenses = Mdt.Decode(r.offenses, {}), sentence = r.sentence, date = Mdt.Date(r.created_at) }
     end
+    -- Agents en service (F10) : plus d'id serveur, l'indicatif le remplace.
     local units = {}
-    for _, x in pairs(ESX.GetExtendedPlayers()) do
-        if x.job and LAW[x.job.name] then units[#units + 1] = { id = x.source, name = nameOf(x), grade = x.job.grade_label or x.job.grade_name or '' } end
+    for _, u in ipairs(Mdt.Units(src)) do
+        units[#units + 1] = { ref = u.ref, name = u.name, grade = u.grade, callsign = u.callsign, status = u.status }
     end
-    table.sort(units, function(a, b) return a.id < b.id end)
-    local me = officer(src)
+    local manage = Mdt.Can(src, 'bulletin.manage')
     local posts = MySQL.query.await('SELECT id, author_id, author, title, body, created_at FROM pop_police_bulletin ORDER BY id DESC LIMIT 8') or {}
     local bulletin = {}
     for _, b in ipairs(posts) do
-        bulletin[#bulletin + 1] = { id = b.id, author = b.author, title = b.title, body = b.body, date = fmtDate(b.created_at),
-            mine = b.author_id == me.identifier or me.job.grade_name == 'boss' }
+        bulletin[#bulletin + 1] = { id = b.id, author = b.author, title = b.title, body = b.body, date = Mdt.Date(b.created_at),
+            mine = b.author_id == ctx.identifier or manage }
     end
     local warrants = MySQL.scalar.await('SELECT COUNT(*) FROM pop_police_warrants WHERE active = 1') or 0
-    return { unpaid = unpaid, jailed = jailed, records = records, agents = #units, units = units, recent = list, bulletin = bulletin, warrants = warrants,
-        me = nameOf(me), grade = me.job.grade_label or '', callsign = src, boss = me.job.grade_name == 'boss' }
-end
+    return {
+        unpaid = unpaid, jailed = jailed, records = records, agents = #units, units = units, recent = list, bulletin = bulletin, warrants = warrants,
+        me = ctx.name, grade = ctx.gradeLabel or '', callsign = Mdt.Callsign(ctx.duty, src), boss = manage,
+        newCalls = MdtCalls and MdtCalls.NewCount() or 0, onDuty = #units,
+    }
+end)
 
 -- Recherche de citoyens par nom (2 caractères minimum, 20 résultats).
-function actions.search(src, data)
-    local q = clean(data and data.q, 40)
+Mdt.Action('search', R, function(src, data)
+    local q = clean(data.q, 40)
     if #q < 2 then return { list = {} } end
-    q = q:gsub('[%%_\\]', '\\%0')
-    local rows = MySQL.query.await([[SELECT identifier, firstname, lastname, dateofbirth FROM users
-        WHERE CONCAT(firstname, ' ', lastname) LIKE ? OR lastname LIKE ? LIMIT 20]], { '%' .. q .. '%', q .. '%' }) or {}
     local list = {}
-    for _, r in ipairs(rows) do
-        list[#list + 1] = { ref = refOf(src, r.identifier), name = (r.firstname or '') .. ' ' .. (r.lastname or ''), dob = r.dateofbirth }
+    for _, c in ipairs(Db.SearchCitizens(q, 20)) do
+        list[#list + 1] = { ref = Mdt.Ref(src, c.id), name = c.name, dob = c.dob }
     end
     return { list = list }
-end
+end)
 
--- Dossier d'un citoyen : identité, casier, amendes, notes, véhicules.
-function actions.citizen(src, data)
-    local id = idOf(src, data and data.ref)
+-- Dossier d'un citoyen : identité, casier, amendes, notes, véhicules, rapports et preuves liés.
+Mdt.Action('citizen', R, function(src, data, ctx)
+    local id = Mdt.Id(src, data.ref)
     if not id then return { err = 'introuvable' } end
-    local u = MySQL.single.await('SELECT firstname, lastname, dateofbirth, sex, height, job FROM users WHERE identifier = ?', { id })
+    local u = Db.GetCitizen(id)
     if not u then return { err = 'introuvable' } end
     local recs = MySQL.query.await('SELECT id, officer, offenses, sentence, note, created_at FROM pop_police_records WHERE identifier = ? AND archived = 0 ORDER BY id DESC LIMIT 20', { id }) or {}
     local fines = MySQL.query.await('SELECT id, officer, offenses, amount, paid, created_at FROM pop_police_fines WHERE identifier = ? ORDER BY id DESC LIMIT 20', { id }) or {}
     local notes = MySQL.query.await('SELECT officer, text, created_at FROM pop_police_notes WHERE identifier = ? ORDER BY id DESC LIMIT 15', { id }) or {}
-    local vehs = MySQL.query.await('SELECT plate FROM owned_vehicles WHERE owner = ? LIMIT 10', { id }) or {}
     local jail = MySQL.single.await('SELECT seconds, reason FROM pop_police_jail WHERE identifier = ?', { id })
     local wr = MySQL.query.await('SELECT id, reason, officer, created_at FROM pop_police_warrants WHERE identifier = ? AND active = 1 ORDER BY id DESC LIMIT 5', { id }) or {}
     local out = {
-        ref = data.ref, name = (u.firstname or '') .. ' ' .. (u.lastname or ''), dob = u.dateofbirth, sex = u.sex, height = u.height, job = u.job,
+        ref = data.ref, name = u.name, dob = u.dob, sex = u.sex, height = u.height, job = u.job,
         jail = jail and jail.seconds > 0 and { minutes = math.ceil(jail.seconds / 60), reason = jail.reason } or nil,
         records = {}, fines = {}, notes = {}, vehicles = {}, warrants = {},
+        reports = Mdt.ReportsOf and Mdt.ReportsOf(id, ctx.identifier) or {},
+        evidence = Mdt.EvidenceOf and Mdt.EvidenceOf(id) or {},
     }
-    for _, w in ipairs(wr) do out.warrants[#out.warrants + 1] = { id = w.id, reason = w.reason, officer = w.officer, date = fmtDate(w.created_at) } end
-    for _, r in ipairs(recs) do out.records[#out.records + 1] = { id = r.id, officer = r.officer, offenses = json.decode(r.offenses or '[]'), sentence = r.sentence, note = r.note, date = fmtDate(r.created_at) } end
-    for _, f in ipairs(fines) do out.fines[#out.fines + 1] = { id = f.id, officer = f.officer, offenses = json.decode(f.offenses or '[]'), amount = f.amount, paid = f.paid == 1 or f.paid == true, date = fmtDate(f.created_at) } end
-    for _, n in ipairs(notes) do out.notes[#out.notes + 1] = { officer = n.officer, text = n.text, date = fmtDate(n.created_at) } end
-    for _, v in ipairs(vehs) do out.vehicles[#out.vehicles + 1] = v.plate end
+    for _, w in ipairs(wr) do out.warrants[#out.warrants + 1] = { id = w.id, reason = w.reason, officer = w.officer, date = Mdt.Date(w.created_at) } end
+    for _, r in ipairs(recs) do out.records[#out.records + 1] = { id = r.id, officer = r.officer, offenses = Mdt.Decode(r.offenses, {}), sentence = r.sentence, note = r.note, date = Mdt.Date(r.created_at) } end
+    for _, f in ipairs(fines) do out.fines[#out.fines + 1] = { id = f.id, officer = f.officer, offenses = Mdt.Decode(f.offenses, {}), amount = f.amount, paid = f.paid == 1 or f.paid == true, date = Mdt.Date(f.created_at) } end
+    for _, n in ipairs(notes) do out.notes[#out.notes + 1] = { officer = n.officer, text = n.text, date = Mdt.Date(n.created_at) } end
+    for _, v in ipairs(Db.VehiclesOf(id, 10)) do out.vehicles[#out.vehicles + 1] = v.plate end
     return out
-end
+end)
 
 -- Ajout au casier judiciaire (infractions du code pénal, peine en minutes, note).
-function actions.addRecord(src, data)
-    local x = officer(src)
-    local id = idOf(src, data and data.ref)
+Mdt.Action('addRecord', W, function(src, data, ctx)
+    local id = Mdt.Id(src, data.ref)
     if not id or type(data.ids) ~= 'table' then return { err = 'champ_requis' } end
-    if not writeOk(src) then return { err = 'trop_vite' } end
     local labels, seen = {}, {}
     for _, fid in ipairs(data.ids) do
         local f = type(fid) == 'string' and FINES[fid]
@@ -176,137 +132,128 @@ function actions.addRecord(src, data)
         if #labels >= Config.FineMaxLines then break end
     end
     if #labels == 0 then return { err = 'champ_requis' } end
+    local name = Db.CitizenName(id)
+    if not name then return { err = 'introuvable' } end
     local sentence = math.max(0, math.min(math.floor(tonumber(data.sentence) or 0), Config.Jail.maxMinutes))
-    local u = MySQL.single.await('SELECT firstname, lastname FROM users WHERE identifier = ?', { id }) or {}
     MySQL.insert.await('INSERT INTO pop_police_records (identifier, name, officer, offenses, sentence, note) VALUES (?, ?, ?, ?, ?, ?)',
-        { id, (u.firstname or '') .. ' ' .. (u.lastname or ''), nameOf(x), json.encode(labels), sentence, clean(data.note, 500) })
+        { id, name, ctx.name, json.encode(labels), sentence, clean(data.note, 500) })
+    Mdt.Log('record added by %s (%d min)', ctx.label, sentence)
     return { ok = true }
-end
+end)
 
-function actions.addNote(src, data)
-    local x = officer(src)
-    local id = idOf(src, data and data.ref)
-    local text = clean(data and data.text, 500)
+Mdt.Action('addNote', W, function(src, data, ctx)
+    local id = Mdt.Id(src, data.ref)
+    local text = clean(data.text, 500)
     if not id or text == '' then return { err = 'champ_requis' } end
-    if not writeOk(src) then return { err = 'trop_vite' } end
-    MySQL.insert.await('INSERT INTO pop_police_notes (identifier, officer, text) VALUES (?, ?, ?)', { id, nameOf(x), text })
+    MySQL.insert.await('INSERT INTO pop_police_notes (identifier, officer, text) VALUES (?, ?, ?)', { id, ctx.name, text })
     return { ok = true }
-end
+end)
 
--- Retirer une entrée du casier : archivée, jamais supprimée (grade patron seulement).
-function actions.archiveRecord(src, data)
-    local x = officer(src)
-    if not x.job or x.job.grade_name ~= 'boss' then return { err = 'pas_droit' } end
-    local rid = math.floor(tonumber(data and data.id) or 0)
-    if rid <= 0 then return { err = 'champ_requis' } end
+-- Retirer une entrée du casier : archivée, jamais supprimée (droit records.archive).
+Mdt.Action('archiveRecord', { duty = false, write = true, right = 'records.archive' }, function(_, data, ctx)
+    local rid = Mdt.IdNum(data.id)
+    if not rid then return { err = 'champ_requis' } end
     MySQL.update.await('UPDATE pop_police_records SET archived = 1 WHERE id = ?', { rid })
+    Mdt.Log('record %d archived by %s', rid, ctx.label)
     return { ok = true }
-end
+end)
 
 -- Amendes : les plus récentes, ou seulement les impayées.
-function actions.fines(src, data)
-    local unpaidOnly = data and data.unpaid == true
+Mdt.Action('fines', R, function(src, data)
+    local unpaidOnly = data.unpaid == true
     local rows = MySQL.query.await(('SELECT id, identifier, name, officer, offenses, amount, paid, created_at FROM pop_police_fines %s ORDER BY id DESC LIMIT 40')
         :format(unpaidOnly and 'WHERE paid = 0' or '')) or {}
     local list = {}
     for _, f in ipairs(rows) do
-        list[#list + 1] = { id = f.id, ref = refOf(src, f.identifier), name = f.name, officer = f.officer, offenses = json.decode(f.offenses or '[]'), amount = f.amount, paid = f.paid == 1 or f.paid == true, date = fmtDate(f.created_at) }
+        list[#list + 1] = { id = f.id, ref = Mdt.Ref(src, f.identifier), name = f.name, officer = f.officer, offenses = Mdt.Decode(f.offenses, {}), amount = f.amount, paid = f.paid == 1 or f.paid == true, date = Mdt.Date(f.created_at) }
     end
     return { list = list }
-end
+end)
 
 -- Véhicule par plaque : propriétaire et dossier.
-function actions.vehicle(src, data)
-    local plate = clean(data and data.plate, 12):upper()
+Mdt.Action('vehicle', R, function(src, data)
+    local plate = clean(data.plate, 12):upper()
     if #plate < 2 then return { list = {} } end
-    plate = plate:gsub('[%%_\\]', '\\%0')
-    local rows = MySQL.query.await([[SELECT v.plate, v.owner, u.firstname, u.lastname FROM owned_vehicles v
-        LEFT JOIN users u ON u.identifier = v.owner WHERE v.plate LIKE ? LIMIT 15]], { '%' .. plate .. '%' }) or {}
     local list = {}
-    for _, r in ipairs(rows) do
-        list[#list + 1] = { plate = r.plate, owner = r.firstname and (r.firstname .. ' ' .. r.lastname) or nil, ref = r.owner and refOf(src, r.owner) or nil }
+    for _, r in ipairs(Db.SearchPlates(plate, 15)) do
+        list[#list + 1] = { plate = r.plate, owner = r.ownerName, ref = r.ownerId and Mdt.Ref(src, r.ownerId) or nil }
     end
     return { list = list }
-end
+end)
 
--- Tableau d'affichage du service : annonces courtes, supprimables par leur auteur ou le patron.
-function actions.postBulletin(src, data)
-    local x = officer(src)
-    local title, body = clean(data and data.title, 80), clean(data and data.body, 600)
+-- Tableau d'affichage : annonces courtes, supprimables par leur auteur ou avec bulletin.manage.
+Mdt.Action('postBulletin', W, function(_, data, ctx)
+    local title, body = clean(data.title, 80), clean(data.body, 600)
     if title == '' then return { err = 'champ_requis' } end
-    if not writeOk(src) then return { err = 'trop_vite' } end
-    MySQL.insert.await('INSERT INTO pop_police_bulletin (author_id, author, title, body) VALUES (?, ?, ?, ?)', { x.identifier, nameOf(x), title, body })
+    MySQL.insert.await('INSERT INTO pop_police_bulletin (author_id, author, title, body) VALUES (?, ?, ?, ?)', { ctx.identifier, ctx.name, title, body })
     return { ok = true }
-end
+end)
 
-function actions.deleteBulletin(src, data)
-    local x = officer(src)
-    local bid = math.floor(tonumber(data and data.id) or 0)
-    local row = bid > 0 and MySQL.single.await('SELECT author_id FROM pop_police_bulletin WHERE id = ?', { bid })
+Mdt.Action('deleteBulletin', R, function(src, data, ctx)
+    local bid = Mdt.IdNum(data.id)
+    local row = bid and MySQL.single.await('SELECT author_id FROM pop_police_bulletin WHERE id = ?', { bid })
     if not row then return { err = 'introuvable' } end
-    if row.author_id ~= x.identifier and x.job.grade_name ~= 'boss' then return { err = 'pas_droit' } end
+    if row.author_id ~= ctx.identifier and not Mdt.Can(src, 'bulletin.manage') then return { err = 'pas_droit' } end
     MySQL.update.await('DELETE FROM pop_police_bulletin WHERE id = ?', { bid })
     return { ok = true }
-end
+end)
 
 -- Mandats d'arrêt : émis sur un dossier, clos à l'arrestation (jamais supprimés).
-function actions.warrants(src)
+Mdt.Action('warrants', R, function(src)
     local rows = MySQL.query.await('SELECT id, identifier, name, officer, reason, created_at FROM pop_police_warrants WHERE active = 1 ORDER BY id DESC LIMIT 40') or {}
     local list = {}
     for _, w in ipairs(rows) do
-        list[#list + 1] = { id = w.id, ref = refOf(src, w.identifier), name = w.name, officer = w.officer, reason = w.reason, date = fmtDate(w.created_at) }
+        list[#list + 1] = { id = w.id, ref = Mdt.Ref(src, w.identifier), name = w.name, officer = w.officer, reason = w.reason, date = Mdt.Date(w.created_at) }
     end
     return { list = list }
-end
+end)
 
-function actions.addWarrant(src, data)
-    local x = officer(src)
-    local id = idOf(src, data and data.ref)
-    local reason = clean(data and data.reason, 300)
+Mdt.Action('addWarrant', W, function(src, data, ctx)
+    local id = Mdt.Id(src, data.ref)
+    local reason = clean(data.reason, 300)
     if not id or reason == '' then return { err = 'champ_requis' } end
-    if not writeOk(src) then return { err = 'trop_vite' } end
-    local u = MySQL.single.await('SELECT firstname, lastname FROM users WHERE identifier = ?', { id }) or {}
+    local name = Db.CitizenName(id)
+    if not name then return { err = 'introuvable' } end
     MySQL.insert.await('INSERT INTO pop_police_warrants (identifier, name, officer, reason) VALUES (?, ?, ?, ?)',
-        { id, (u.firstname or '') .. ' ' .. (u.lastname or ''), nameOf(x), reason })
+        { id, name, ctx.name, reason })
+    Mdt.Log('warrant issued by %s', ctx.label)
     return { ok = true }
-end
+end)
 
-function actions.closeWarrant(src, data)
-    officer(src)
-    local wid = math.floor(tonumber(data and data.id) or 0)
-    if wid <= 0 then return { err = 'champ_requis' } end
-    if not writeOk(src) then return { err = 'trop_vite' } end
+Mdt.Action('closeWarrant', W, function(_, data, ctx)
+    local wid = Mdt.IdNum(data.id)
+    if not wid then return { err = 'champ_requis' } end
     MySQL.update.await('UPDATE pop_police_warrants SET active = 0 WHERE id = ?', { wid })
+    Mdt.Log('warrant %d closed by %s', wid, ctx.label)
     return { ok = true }
-end
+end)
 
-function actions.penal()
+Mdt.Action('penal', R, function()
     return { list = Config.Fines, maxSentence = Config.Jail.maxMinutes }
-end
+end)
 
-local function onCall(src, _, action, data)
-    if not officer(src) then return { err = 'pas_droit' } end
-    local fn = actions[action]
-    if not fn then return { err = 'introuvable' } end
-    local ok, res = pcall(fn, src, type(data) == 'table' and data or {})
-    if not ok then print(('[%s] mdt %s : %s'):format(RES, action, res)) return { err = 'serveur' } end
-    return res
-end
-
-local TEXTS = {
-    fr = { name = 'Police' }, en = { name = 'Police' }, es = { name = 'Policía' }, de = { name = 'Polizei' }, ar = { name = 'الشرطة' },
-}
-
+------------------------------------------------------------------------
+-- Enregistrement dans POP Tab (facultatif : sans pop_tablet, le reste fonctionne)
+------------------------------------------------------------------------
 local function register()
+    -- Nom de l'appli et notifications : textes des 5 langues construits depuis locales/.
+    local keys = { 'mdt_app_name' }
+    for k in pairs(Locales.en or {}) do
+        if type(k) == 'string' and k:sub(1, 10) == 'mdt_notif_' then keys[#keys + 1] = k end
+    end
     local ok, why = exports.pop_tablet:RegisterApp({
-        id = APP_ID, nameKey = 'name', texts = TEXTS,
+        id = APP_ID, nameKey = 'mdt_app_name', texts = Mdt.Texts(keys),
         page = ('nui://%s/html/mdt/index.html'):format(RES),
         icon = 'shield', color = '#2f5d9b', jobs = Config.LawJobs, store = false, category = 'work',
-        onCall = onCall,
+        onCall = Mdt.OnCall,
     })
-    if not ok then print(('[%s] application tablette refusée : %s'):format(RES, tostring(why))) end
+    if not ok then print(('[%s] tablet app refused: %s'):format(RES, tostring(why))) end
 end
 
-if GetResourceState('pop_tablet') == 'started' then register() end
-AddEventHandler('onServerResourceStart', function(res) if res == 'pop_tablet' then register() end end)
-AddEventHandler('playerDropped', function() refs[source] = nil rev[source] = nil last[source] = nil end)
+-- Standalone : aucun métier, l'appli n'est pas enregistrée.
+local function canRegister()
+    return Bridge.Framework ~= 'standalone' and GetResourceState('pop_tablet') == 'started'
+end
+
+if canRegister() then register() end
+AddEventHandler('onServerResourceStart', function(res) if res == 'pop_tablet' and canRegister() then register() end end)

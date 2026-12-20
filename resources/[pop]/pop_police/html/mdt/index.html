@@ -1,130 +1,46 @@
 <!DOCTYPE html>
-<html lang="fr" dir="ltr">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<title>Police</title>
-<style>
-/* Mise en page « réglages » de POP OS : barre latérale groupée + panneau, mêmes mesures que les applis natives. */
-:root { --acc: #0a84ff; --bg: #f2f2f7; --card: #fff; --tx: #000; --tx2: #8a8a8e; --line: rgba(60,60,67,.18); --field: #e3e3e8; --ok: #34c759; --bad: #ff3b30; --sel-tx: #fff; }
-html.dark { --bg: #000; --card: #1c1c1e; --tx: #fff; --tx2: #8d8d93; --line: rgba(84,84,88,.6); --field: #1c1c1e; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tx); font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 16px; -webkit-font-smoothing: antialiased; }
-.app { display: flex; height: 100%; }
-nav { width: 360px; flex-shrink: 0; padding: 40px 16px 20px; background: var(--bg); border-inline-end: 1px solid var(--line); display: flex; flex-direction: column; overflow: auto; }
-nav h1 { margin: 6px 8px 14px; font-size: 34px; font-weight: 700; letter-spacing: -.4px; }
-.profile { display: flex; align-items: center; gap: 13px; padding: 10px 12px; margin-bottom: 18px; border-radius: 12px; background: var(--card); }
-.profile .av { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 19px; background: linear-gradient(180deg, #3b7bd4, #1f4f9a); }
-.profile b { display: block; font-size: 17px; font-weight: 600; } .profile small { color: var(--tx2); font-size: 13px; }
-.group { border-radius: 12px; background: var(--card); overflow: hidden; margin-bottom: 18px; }
-nav button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px; border: 0; background: none; color: var(--tx); font: inherit; text-align: start; cursor: pointer; }
-nav button + button::before { content: ''; position: absolute; top: 0; inset-inline-start: 52px; inset-inline-end: 0; height: 1px; background: var(--line); }
-nav button.on { background: var(--acc); color: var(--sel-tx); }
-nav button.on::before, nav button.on + button::before { display: none; }
-.ic { width: 29px; height: 29px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; }
-.ic svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-main { flex: 1; overflow: auto; padding: 40px 64px 60px; }
-h2 { margin: 0 0 30px; font-size: 17px; font-weight: 600; text-align: center; }
-h3 { margin: 26px 16px 7px; font-size: 13px; font-weight: 400; text-transform: uppercase; color: var(--tx2); }
-.foot { margin: 7px 16px 0; font-size: 13px; color: var(--tx2); }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.tile { padding: 14px 16px; border-radius: 12px; background: var(--card); }
-.tile b { display: block; font-size: 30px; font-weight: 700; letter-spacing: -.5px; }
-.tile span { font-size: 13px; color: var(--tx2); }
-.list { border-radius: 12px; background: var(--card); overflow: hidden; }
-.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 9px 16px; }
-.row + .row::before { content: ''; position: absolute; top: 0; inset-inline-start: 16px; inset-inline-end: 0; height: 1px; background: var(--line); }
-.row.click { cursor: pointer; } .row.click:hover { background: rgba(120,120,128,.08); }
-.row.click::after { content: '›'; color: #c4c4c7; font-size: 22px; line-height: 1; margin-inline-start: 4px; }
-.row .main { flex: 1; min-width: 0; } .row .main b { display: block; font-weight: 400; } .row .main small { display: block; color: var(--tx2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pill { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(120,120,128,.14); color: var(--tx2); white-space: nowrap; }
-.pill.ok { background: rgba(52,199,89,.15); color: var(--ok); } .pill.bad { background: rgba(255,59,48,.13); color: var(--bad); }
-.search { display: flex; gap: 10px; margin-bottom: 18px; }
-input[type=text], input[type=number] { width: 100%; height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--field); color: var(--tx); font: inherit; outline: none; }
-.search input[type=text] { padding-inline-start: 36px; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8e' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center / 16px; }
-input:focus { box-shadow: 0 0 0 3px rgba(10,132,255,.25); }
-.btn { height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--acc); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn.ghost { background: rgba(120,120,128,.14); color: var(--acc); }
-.btn[disabled] { opacity: .45; cursor: default; }
-.seg { display: inline-flex; padding: 2px; border-radius: 9px; background: rgba(118,118,128,.12); margin: 0 auto 22px; }
-.seg button { height: 30px; min-width: 120px; border: 0; border-radius: 7px; background: none; color: var(--tx); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.seg button.on { background: var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.12); font-weight: 600; }
-.center { text-align: center; }
-.head { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 10px; }
-.head h2 { margin: 0; font-size: 26px; font-weight: 700; }
-.avatar { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 600; color: #fff; background: linear-gradient(180deg, #a5a8b0, #7c8089); }
-.kv { border-radius: 12px; background: var(--card); overflow: hidden; }
-.kv div { position: relative; display: flex; justify-content: space-between; gap: 16px; min-height: 44px; align-items: center; padding: 0 16px; }
-.kv div + div::before { content: ''; position: absolute; top: 0; inset-inline-start: 16px; inset-inline-end: 0; height: 1px; background: var(--line); }
-.kv small { color: var(--tx); font-size: 16px; } .kv b { font-weight: 400; color: var(--tx2); text-align: end; }
-.alert { margin: 14px 0 0; padding: 12px 16px; border-radius: 12px; background: rgba(255,59,48,.12); color: var(--bad); font-weight: 600; }
-.checks { border-radius: 12px; background: var(--card); overflow: hidden; }
-.checks label { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 16px; cursor: pointer; }
-.checks label + label::before { content: ''; position: absolute; top: 0; inset-inline-start: 16px; inset-inline-end: 0; height: 1px; background: var(--line); }
-.checks input { appearance: none; width: 22px; height: 22px; margin: 0; border-radius: 50%; border: 1.5px solid #c4c4c7; order: 2; flex-shrink: 0; }
-.checks input:checked { border-color: var(--acc); background: var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 15px no-repeat; }
-.form { display: flex; flex-direction: column; gap: 12px; }
-.formrow { display: flex; gap: 10px; align-items: center; white-space: nowrap; padding: 10px 16px; border-radius: 12px; background: var(--card); }
-.formrow input { background: rgba(120,120,128,.1); }
-.empty { padding: 14px 16px; color: var(--tx2); margin: 0; }
-.toast { position: fixed; top: 46px; left: 50%; transform: translateX(-50%); padding: 11px 18px; border-radius: 999px; background: rgba(30,30,32,.92); color: #fff; font-weight: 600; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
-.toast.on { opacity: 1; }
-.back { border: 0; background: none; color: var(--acc); font: inherit; font-size: 17px; cursor: pointer; padding: 0; margin: -4px 0 12px; }
-
-/* Terminal : en-tête du service, accueil en trois colonnes, code pénal en cartes. */
-.app { flex-direction: column; }
-.top { height: 92px; flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 34px 28px 0; background: var(--card); border-bottom: 1px solid var(--line); }
-.badge { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #2f5d9b, #1c3b66); box-shadow: inset 0 0 0 2px #d9b45a; }
-.badge svg { width: 22px; height: 22px; fill: #d9b45a; }
-.top .t b { display: block; font-size: 17px; font-weight: 600; } .top .t small { color: var(--tx2); font-size: 13px; }
-.top .who { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; text-align: end; }
-.top .who b { display: block; font-size: 15px; font-weight: 600; } .top .who small { color: var(--tx2); font-size: 13px; }
-.top .who .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; background: linear-gradient(180deg, #a5a8b0, #7c8089); }
-.cs { display: inline-block; padding: 1px 7px; border-radius: 6px; background: rgba(10,132,255,.14); color: var(--acc); font-size: 12px; font-weight: 600; margin-inline-end: 6px; }
-.body { flex: 1; display: flex; min-height: 0; }
-nav { width: 270px; padding: 18px 14px; }
-nav h1, .profile { display: none; }
-main { padding: 22px 28px 40px; }
-.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
-.col { border-radius: 12px; background: var(--card); overflow: hidden; }
-.col .ch { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 10px; font-weight: 600; }
-.col .ch .btn { height: 28px; padding: 0 12px; font-size: 13px; }
-.col .row { padding: 9px 14px; } .col .row .main b { font-weight: 500; }
-.unit { display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 15px; }
-.unit .g { padding: 1px 8px; border-radius: 6px; background: rgba(52,199,89,.15); color: var(--ok); font-size: 12px; font-weight: 600; }
-.post .main small { white-space: normal; }
-.del { border: 0; background: none; color: var(--bad); font: inherit; font-size: 13px; cursor: pointer; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.card { border-radius: 12px; padding: 12px 14px; color: #fff; min-height: 72px; display: flex; flex-direction: column; justify-content: space-between; }
-.card .l { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; } .card .l span { font-size: 12px; opacity: .9; font-weight: 500; }
-.card .a { text-align: end; font-size: 13px; font-weight: 600; opacity: .95; }
-.sev1 { background: #30b158; } .sev2 { background: #f29a1f; } .sev3 { background: #e5484d; }
-.compose { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
-</style>
+<title data-i18n="mdt_app_name"></title>
+<link rel="stylesheet" href="mdt.css">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.3l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg></span>
-    <span class="t"><b>Los Santos Police Department</b><small>Terminal mobile</small></span>
-    <span class="who"><span><b id="me">Agent</b><small><span class="cs" id="cs">—</span><span id="grade"></span></small></span><span class="av" id="av">LS</span></span>
+    <span class="t"><b id="dept"></b><small data-i18n="mdt_subtitle"></small></span>
+    <span class="who">
+      <span class="duty" id="duty"></span>
+      <button type="button" class="whobtn" id="whoBtn" aria-haspopup="menu" aria-expanded="false">
+        <span><b id="me" data-i18n="mdt_agent"></b><small><span class="cs" id="cs" hidden></span><span id="grade"></span></small></span>
+        <span class="av" id="av" aria-hidden="true"></span>
+      </button>
+    </span>
   </header>
+  <div class="menu" id="menu" role="menu" hidden>
+    <button type="button" role="menuitem" id="dutyOff" data-i18n="mdt_duty_off_btn"></button>
+  </div>
   <div class="body">
   <nav>
-    <h1>Police</h1>
-<div class="group">
-      <button type="button" data-tab="home" class="on"><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>Accueil</button>
+    <div class="group">
+      <button type="button" data-tab="home" class="on"><span class="ic" style="background:#0a84ff"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span><span class="lbl" data-i18n="mdt_nav_home"></span></button>
     </div>
     <div class="group">
-      <button type="button" data-tab="citizens"><span class="ic" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5"/></svg></span>Citoyens</button>
-      <button type="button" data-tab="vehicles"><span class="ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r=".6"/><circle cx="16.5" cy="13" r=".6"/></svg></span>Véhicules</button>
+      <button type="button" data-tab="dispatch"><span class="ic" style="background:#ff9f0a"><svg viewBox="0 0 24 24"><path d="M12 13v8"/><circle cx="12" cy="11" r="2"/><path d="M8 7a5.6 5.6 0 0 0 0 8M16 7a5.6 5.6 0 0 1 0 8M5 4a10 10 0 0 0 0 14M19 4a10 10 0 0 1 0 14"/></svg></span><span class="lbl" data-i18n="mdt_nav_dispatch"></span><span class="navcount" id="navcount" hidden></span></button>
+      <button type="button" data-tab="citizens"><span class="ic" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5"/></svg></span><span class="lbl" data-i18n="mdt_nav_citizens"></span></button>
+      <button type="button" data-tab="vehicles"><span class="ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r=".6"/><circle cx="16.5" cy="13" r=".6"/></svg></span><span class="lbl" data-i18n="mdt_nav_vehicles"></span></button>
     </div>
     <div class="group">
-      <button type="button" data-tab="warrants"><span class="ic" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16v.5"/></svg></span>Mandats</button>
-      <button type="button" data-tab="fines"><span class="ic" style="background:#ff9f0a"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Amendes</button>
-      <button type="button" data-tab="penal"><span class="ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span>Code pénal</button>
+      <button type="button" data-tab="reports"><span class="ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><span class="lbl" data-i18n="mdt_nav_reports"></span></button>
+      <button type="button" data-tab="evidence"><span class="ic" style="background:#a2845e"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"/><path d="M5 4h14l2 4H3z"/><path d="M10 12h4"/></svg></span><span class="lbl" data-i18n="mdt_nav_evidence"></span></button>
+      <button type="button" data-tab="warrants"><span class="ic" style="background:#ff3b30"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16v.5"/></svg></span><span class="lbl" data-i18n="mdt_nav_warrants"></span></button>
+      <button type="button" data-tab="fines"><span class="ic" style="background:#ff9f0a"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="lbl" data-i18n="mdt_nav_fines"></span></button>
+      <button type="button" data-tab="penal"><span class="ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="lbl" data-i18n="mdt_nav_penal"></span></button>
     </div>
-      <div class="group">
-      <button type="button" data-tab="units"><span class="ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span>Agents</button>
+    <div class="group">
+      <button type="button" data-tab="cameras" id="navCameras" hidden><span class="ic" style="background:#636366"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3z"/><path d="m15 11 6-3v8l-6-3"/></svg></span><span class="lbl" data-i18n="mdt_nav_cameras"></span></button>
+      <button type="button" data-tab="units"><span class="ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span><span class="lbl" data-i18n="mdt_nav_units"></span></button>
     </div>
   </nav>
   <main id="view"></main>

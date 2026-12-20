@@ -1,5 +1,29 @@
 Config = {}
 
+-- Language: fr, en, es, de, ar (a missing key falls back to 'en'). (Langue)
+Config.Locale = 'fr'
+
+-- Console diagnostics (and sensitive MDT actions logged to the console). (Journal console)
+Config.Debug = false
+
+-- Optional Discord webhook for sensitive MDT actions (empty = disabled). Keep it out of the repository.
+Config.Webhook = ''
+
+-- 'auto' detects what is running. Otherwise force: (lus par bridge/)
+Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto' -- 'pop_inventory' | 'ox_inventory' | 'qs-inventory' | 'qb-inventory' | 'ps-inventory' | 'framework' | 'none'
+Config.Notify    = 'auto' -- 'framework' | 'ox_lib' | 'pop' | 'native'
+Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
+
+-- Common bridge keys (template pop_base).
+Config.AccentColor = '#ffffff'
+Config.CashItem = 'cash'
+Config.Keys = {
+  Interact = { control = 38, label = 'E' },
+  Cancel   = { control = 73, label = 'X' },
+}
+Config.CallbackRateLimit = 10 -- calls per second, per player and per callback (shared/callback.lua)
+
 -- THEME : 'modern' (2026) ou 'retro80' (MDT année 80s phosphore ambre)
 Config.Theme = 'modern'
 

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>MDT dev</title>
+<!-- Page de test locale (NON listée dans le fxmanifest). Simule la tablette : pop-app:init, pop-app:call, pop-app:event.
+     Paramètres : ?dark=1  ?rtl=1  ?off=1 (hors service)  ?open=dispatch|reports|evidence|cameras  ?lowgrade=1 -->
+<style>
+  html, body { margin: 0; height: 100%; background: #222; }
+  body { display: grid; place-items: center; }
+  iframe { width: 1348px; height: 1019px; border: 0; border-radius: 18px; background: #fff; }
+</style>
+</head>
+<body>
+<iframe id="app" src="index.html" sandbox="allow-scripts" title="MDT"></iframe>
+<script>
+(function () {
+  'use strict';
+  var P = new URLSearchParams(location.search);
+  var frame = document.getElementById('app');
+
+  var FR = {
+    mdt_app_name: 'Police', mdt_subtitle: 'Terminal mobile', mdt_agent: 'Agent', mdt_loading: 'Chargement…', mdt_none: 'Non renseigné',
+    mdt_nav_home: 'Accueil', mdt_nav_citizens: 'Citoyens', mdt_nav_vehicles: 'Véhicules', mdt_nav_warrants: 'Mandats', mdt_nav_fines: 'Amendes', mdt_nav_penal: 'Code pénal', mdt_nav_units: 'Agents',
+    mdt_tile_agents: 'Agents en service', mdt_tile_warrants: 'Mandats actifs', mdt_tile_unpaid: 'Amendes impayées', mdt_tile_jailed: 'Personnes en prison', mdt_tile_calls: 'Appels en attente',
+    mdt_home_recent: 'Derniers dossiers', mdt_home_recent_empty: 'Aucun dossier pour le moment.',
+    mdt_bulletin: 'Annonces', mdt_bulletin_new: 'Nouvelle', mdt_bulletin_title_ph: 'Titre', mdt_bulletin_body_ph: 'Message (facultatif)', mdt_bulletin_publish: 'Publier', mdt_bulletin_need_title: 'Donnez un titre à l\'annonce.', mdt_bulletin_posted: 'Annonce publiée.', mdt_bulletin_remove: 'Retirer', mdt_bulletin_empty: 'Aucune annonce.',
+    mdt_units_empty: 'Personne en service.',
+    mdt_warrants_title: 'Mandats actifs', mdt_warrants_wanted: 'Recherché', mdt_warrants_empty: 'Aucun mandat actif.', mdt_warrants_hint: 'Un mandat s\'émet depuis la fiche d\'un citoyen.', mdt_warrants_by: 'agent %s',
+    mdt_cit_title: 'Citoyens', mdt_cit_ph: 'Nom ou prénom', mdt_cit_short: 'Tapez au moins 2 caractères.', mdt_cit_born: 'Né(e) le %s', mdt_cit_none: 'Aucun résultat pour « %s ».', mdt_cit_search: 'Rechercher', mdt_cit_back: 'Citoyens',
+    mdt_cit_identity: 'Identité', mdt_cit_dob: 'Naissance', mdt_cit_sex: 'Sexe', mdt_cit_female: 'Femme', mdt_cit_male: 'Homme', mdt_cit_height: 'Taille', mdt_cit_cm: '%s cm', mdt_cit_vehicles: 'Véhicules',
+    mdt_cit_jail: 'En prison : %s min restantes. %s', mdt_cit_warrant: 'Mandat actif : %s. %s', mdt_cit_warrant_close: 'Clore (arrêté)', mdt_cit_warrant_closed: 'Mandat clos.',
+    mdt_rec_title: 'Casier judiciaire', mdt_rec_nosentence: 'Sans peine', mdt_rec_empty: 'Casier vierge.', mdt_rec_min: '%s min', mdt_rec_sentence_aria: 'Peine en minutes', mdt_rec_note_ph: 'Note (facultatif)', mdt_rec_add: 'Ajouter au casier', mdt_rec_pick: 'Choisissez au moins une infraction.', mdt_rec_added: 'Ajouté au casier.', mdt_rec_sentence: 'Peine (min)', mdt_rec_max: 'Peine maximale : %s minutes. L\'ajout est signé à votre nom.',
+    mdt_fines_title: 'Amendes', mdt_fines_paid: 'Payée', mdt_fines_unpaid: 'Impayée', mdt_fines_empty: 'Aucune amende.', mdt_fines_all: 'Toutes', mdt_fines_only_unpaid: 'Impayées',
+    mdt_war_add: 'Émettre un mandat', mdt_war_reason_ph: 'Motif du mandat', mdt_war_issue: 'Émettre', mdt_war_need_reason: 'Indiquez le motif.', mdt_war_issued: 'Mandat émis.',
+    mdt_notes_title: 'Notes', mdt_notes_empty: 'Aucune note.', mdt_notes_ph: 'Ajouter une note au dossier', mdt_notes_add: 'Ajouter', mdt_notes_added: 'Note ajoutée.',
+    mdt_veh_title: 'Véhicules', mdt_veh_ph: 'Plaque', mdt_veh_owner: 'Propriétaire : %s', mdt_veh_owner_unknown: 'Propriétaire inconnu', mdt_veh_empty: 'Aucune plaque trouvée.',
+    mdt_penal_title: 'Code pénal', mdt_penal_sev1: 'Contravention', mdt_penal_sev2: 'Délit', mdt_penal_sev3: 'Crime', mdt_penal_empty: 'Aucune infraction.', mdt_penal_max: 'Peine de prison maximale : %s minutes.',
+    mdt_err_pas_droit: 'Vous n\'avez pas les droits nécessaires.', mdt_err_hors_service: 'Vous n\'êtes pas en service.', mdt_err_introuvable: 'Introuvable.', mdt_err_champ_requis: 'Champ requis.', mdt_err_trop_long: 'Texte trop long.', mdt_err_trop_vite: 'Patientez un instant.', mdt_err_image: 'Lien d\'image refusé. Utilisez un hébergeur autorisé.', mdt_err_deja_clos: 'Cet appel a été clôturé.', mdt_err_complet: 'Assez d\'unités sont déjà sur cet appel.', mdt_err_verrouille: 'Ce rapport est verrouillé.', mdt_err_serveur: 'Erreur du serveur. Réessayez.',
+    mdt_duty_off_title: 'Vous n\'êtes pas en service.', mdt_duty_on_btn: 'Prendre mon service', mdt_duty_off_btn: 'Fin de service', mdt_duty_started: 'Vous êtes en service.', mdt_duty_ended: 'Service terminé.',
+    mdt_status_available: 'Disponible', mdt_status_enroute: 'En route', mdt_status_onscene: 'Sur place', mdt_status_busy: 'Occupé', mdt_status_break: 'Pause',
+    mdt_nav_dispatch: 'Dispatch', mdt_dispatch_open: 'En cours', mdt_dispatch_history: 'Historique', mdt_dispatch_empty: 'Aucun appel en cours.', mdt_dispatch_history_empty: 'Aucun appel clôturé sur cette période.', mdt_dispatch_search_ph: 'Numéro, titre ou rue',
+    mdt_level_1: 'Faible', mdt_level_2: 'Normal', mdt_level_3: 'Urgent', mdt_callstatus_new: 'Nouveau', mdt_callstatus_taken: 'Pris', mdt_callstatus_closed: 'Clos',
+    mdt_src_911: 'Appel 911', mdt_src_gunshot: 'Détection de tirs', mdt_src_backup: 'Demande de renfort', mdt_src_alert: 'Alerte automatique', mdt_src_agent: 'Créé par un agent',
+    mdt_call_911: 'Appel d\'urgence', mdt_call_gunshot: 'Coups de feu signalés', mdt_call_backup: 'Demande de renfort',
+    mdt_calltype_traffic: 'Contrôle routier', mdt_calltype_suspect: 'Individu suspect', mdt_calltype_accident: 'Accident de la route', mdt_calltype_pursuit: 'Poursuite en cours', mdt_calltype_backup: 'Demande de renfort',
+    mdt_ago_now: 'À l\'instant', mdt_ago_min: 'Il y a %s min', mdt_ago_h: 'Il y a %s h', mdt_dist_m: '%s m', mdt_dist_km: '%s km', mdt_street_unknown: 'Lieu inconnu', mdt_hits: '%s signalements',
+    mdt_call_caller: 'Appelant', mdt_call_description: 'Message', mdt_call_takers: 'Sur l\'appel', mdt_call_nobody: 'Personne', mdt_call_source: 'Origine', mdt_call_code: 'Code', mdt_call_level: 'Priorité', mdt_call_street: 'Lieu', mdt_call_dist: 'Distance',
+    mdt_call_take: 'Prendre l\'appel', mdt_call_leave: 'Me retirer', mdt_call_gps: 'Itinéraire GPS', mdt_call_close: 'Clôturer', mdt_call_report: 'Rédiger un rapport', mdt_call_open_file: 'Ouvrir le dossier',
+    mdt_call_taken: 'Appel %s pris. GPS activé.', mdt_call_left: 'Vous vous êtes retiré de l\'appel %s.', mdt_call_closed_ok: 'Appel %s clôturé.', mdt_call_created: 'Appel %s créé.',
+    mdt_close_title: 'Clôturer l\'appel %s', mdt_close_reason: 'Motif', mdt_close_note_ph: 'Note (facultatif)', mdt_close_confirm: 'Clôturer',
+    mdt_reason_handled: 'Traité', mdt_reason_false_alarm: 'Fausse alerte', mdt_reason_no_follow: 'Sans suite', mdt_reason_transferred: 'Transféré', mdt_reason_expired: 'Expiré', mdt_reason_f10: 'Clos depuis le dispatch',
+    mdt_create_title: 'Nouvel appel', mdt_create_type: 'Type', mdt_create_level: 'Priorité', mdt_create_text_ph: 'Description (facultatif)', mdt_create_btn: 'Créer l\'appel', mdt_create_hint: 'L\'appel est placé à votre position.',
+    mdt_units_title: 'Agents en service', mdt_units_patrol: 'Patrouille %s', mdt_units_solo: 'Seul', mdt_gps_set: 'Itinéraire posé sur votre GPS.',
+    mdt_nav_reports: 'Rapports', mdt_reports_new: 'Nouveau rapport', mdt_reports_empty: 'Aucun rapport. Rédigez le premier.', mdt_reports_nomatch: 'Aucun rapport ne correspond.',
+    mdt_reports_filter_all: 'Tous', mdt_reports_filter_mine: 'Mes rapports', mdt_reports_filter_drafts: 'Brouillons', mdt_reports_filter_archived: 'Archivés', mdt_reports_search_ph: 'Numéro, titre ou nom',
+    mdt_rtype_arrest: 'Arrestation', mdt_rtype_incident: 'Incident', mdt_rtype_accident: 'Accident', mdt_rtype_investigation: 'Enquête', mdt_rtype_seizure: 'Saisie', mdt_rtype_complaint: 'Plainte', mdt_rtype_other: 'Autre',
+    mdt_rstatus_draft: 'Brouillon', mdt_rstatus_published: 'Publié', mdt_rstatus_archived: 'Archivé',
+    mdt_report_title: 'Titre', mdt_report_type: 'Type', mdt_report_facts_at: 'Date des faits', mdt_report_place: 'Lieu', mdt_report_body: 'Rapport', mdt_report_body_ph: 'Décrivez les faits, dans l\'ordre.',
+    mdt_report_agents: 'Agents', mdt_report_civilians: 'Civils', mdt_report_suspects: 'Suspects', mdt_report_evidence: 'Preuves', mdt_report_call: 'Appel d\'origine',
+    mdt_report_add_agent: 'Ajouter un agent', mdt_report_add_civilian: 'Ajouter un civil', mdt_report_add_suspect: 'Ajouter un suspect', mdt_report_add_evidence: 'Lier une preuve', mdt_report_remove_link: 'Retirer',
+    mdt_report_save_draft: 'Enregistrer le brouillon', mdt_report_publish: 'Publier', mdt_report_edit: 'Modifier', mdt_report_archive: 'Archiver',
+    mdt_report_saved: 'Brouillon enregistré.', mdt_report_published: 'Rapport %s publié.', mdt_report_archived_ok: 'Rapport archivé.',
+    mdt_report_by: 'Rédigé par %s le %s', mdt_report_locked_hint: 'Modifiable jusqu\'à %s.', mdt_report_archived_by: 'Archivé par %s. Motif : %s', mdt_report_history: 'Versions précédentes', mdt_report_history_row: '%s, par %s', mdt_report_max_links: '%s éléments liés maximum.',
+    mdt_archive_title: 'Archiver %s ?', mdt_archive_reason_ph: 'Motif (obligatoire)', mdt_archive_confirm: 'Archiver', mdt_pick_search_ph: 'Rechercher', mdt_pick_empty: 'Aucun résultat.',
+    mdt_nav_evidence: 'Preuves', mdt_ev_new: 'Nouvelle preuve', mdt_ev_empty: 'Aucune preuve enregistrée.', mdt_ev_search_ph: 'Numéro, titre ou nom',
+    mdt_ev_type_photo: 'Photo', mdt_ev_type_object: 'Objet', mdt_ev_type_document: 'Document', mdt_ev_type_other: 'Autre',
+    mdt_ev_status_stored: 'Au casier', mdt_ev_status_released: 'Restituée', mdt_ev_status_destroyed: 'Détruite',
+    mdt_ev_title: 'Titre', mdt_ev_description: 'Description', mdt_ev_images: 'Photos', mdt_ev_image_ph: 'Lien https de l\'image', mdt_ev_image_add: 'Ajouter', mdt_ev_image_hint: 'Hébergeurs acceptés : %s', mdt_ev_place: 'Lieu', mdt_ev_citizen: 'Dossier lié', mdt_ev_report: 'Rapport lié',
+    mdt_ev_holder: 'Gardien', mdt_ev_created_by: 'Enregistrée par', mdt_ev_reports: 'Rapports liés', mdt_ev_chain: 'Chaîne de garde',
+    mdt_ev_link_report: 'Lier à un rapport', mdt_ev_link_citizen: 'Lier à un dossier', mdt_ev_transfer: 'Transférer la garde', mdt_ev_release: 'Restituer', mdt_ev_destroy: 'Détruire', mdt_ev_archive: 'Archiver',
+    mdt_ev_created: 'Preuve %s enregistrée.', mdt_ev_linked: 'Lien ajouté.', mdt_ev_transferred: 'Garde transférée à %s.', mdt_ev_released: 'Preuve restituée.', mdt_ev_destroyed: 'Preuve détruite.', mdt_ev_archived: 'Preuve archivée.',
+    mdt_ev_need_image: 'Ajoutez au moins une photo.', mdt_ev_max_images: '%s photos maximum.',
+    mdt_evlog_created: 'Création', mdt_evlog_linked: 'Lien', mdt_evlog_transferred: 'Transfert de garde', mdt_evlog_released: 'Restitution', mdt_evlog_destroyed: 'Destruction', mdt_evlog_archived: 'Archivage',
+    mdt_status_reason_ph: 'Motif (obligatoire)',
+    mdt_nav_cameras: 'Caméras', mdt_cam_empty: 'Aucune caméra configurée.', mdt_cam_view: 'Voir', mdt_cam_online: 'En ligne', mdt_cam_offline: 'Hors ligne',
+    mdt_cancel: 'Annuler', mdt_back: 'Retour', mdt_more: 'Afficher plus', mdt_retry: 'Réessayer', mdt_slow: 'Le chargement prend plus de temps que prévu.', mdt_need_grade: 'Grade insuffisant.',
+  };
+
+  var STATUS = [
+    { code: '10-8', key: 'mdt_status_available' }, { code: '10-76', key: 'mdt_status_enroute' }, { code: '10-23', key: 'mdt_status_onscene' },
+    { code: '10-6', key: 'mdt_status_busy' }, { code: '10-7', key: 'mdt_status_break' },
+  ];
+  var low = P.get('lowgrade') === '1';
+  var me = {
+    name: 'Jordan Miller', grade: 'Sergent', dept: 'Los Santos Police Department', matricule: '014', callsign: 'ADAM-12',
+    onDuty: P.get('off') !== '1', status: '10-8', newCalls: 3,
+    rights: { 'calls.close_any': !low, 'reports.edit_any': !low, 'reports.archive': !low, 'evidence.manage': !low, cameras: !low, 'records.archive': !low, 'bulletin.manage': !low },
+    statusList: STATUS, callTypes: ['traffic', 'suspect', 'accident', 'pursuit', 'backup'],
+    reportTypes: ['arrest', 'incident', 'accident', 'investigation', 'seizure', 'complaint', 'other'],
+    imageDomains: ['r2.fivemanage.com', 'i.imgur.com'], maxImages: 5, maxLinks: 30,
+  };
+  var units = [
+    { ref: 'u1', name: 'Jordan Miller', matricule: '014', grade: 'Sergent', callsign: 'ADAM-12', patrol: 'ADAM-12', status: '10-8' },
+    { ref: 'u2', name: 'Aisha Rahman', matricule: '022', grade: 'Officier', callsign: 'ADAM-12', patrol: 'ADAM-12', status: '10-8' },
+    { ref: 'u3', name: 'Lukas Schneider-Hoffmann', matricule: '031', grade: 'Officier II', callsign: 'LINCOLN-4', patrol: 'LINCOLN-4', status: '10-23' },
+    { ref: 'u4', name: 'Maria Gonzalez', matricule: '045', grade: 'Cadet', callsign: '', patrol: null, status: '10-7' },
+  ];
+  var calls = [
+    { id: 12, code: '10-71', titleKey: 'mdt_call_gunshot', street: 'Grove Street', level: 3, source: 'gunshot', status: 'new', age: 180, dist: 420, hits: 3, takers: [], mine: false },
+    { id: 11, code: '911', titleKey: 'mdt_call_911', street: 'Vespucci Boulevard / San Andreas Avenue', level: 2, source: '911', status: 'taken', age: 540, dist: 1830, hits: 1, takers: ['ADAM-12'], mine: true },
+    { id: 10, code: '10-50', titleKey: 'mdt_calltype_accident', street: '', level: 2, source: 'agent', status: 'taken', age: 1500, dist: null, hits: 1, takers: ['LINCOLN-4', '#045 M. Gonzalez'], mine: false },
+    { id: 9, code: '10-38', titleKey: 'mdt_calltype_traffic', street: 'Route 68', level: 1, source: 'agent', status: 'new', age: 20, dist: 5200, hits: 1, takers: [], mine: false },
+  ];
+  var history = [
+    { id: 8, code: '10-78', titleKey: 'mdt_call_backup', street: 'Mission Row', level: 3, source: 'backup', status: 'closed', closedReason: 'handled', closedBy: '#014 J. Miller', closedAt: '19/12/2026 22:41' },
+    { id: 7, code: '10-90', title: 'Alarme Fleeca Legion', street: 'Legion Square', level: 2, source: 'alert', status: 'closed', closedReason: 'false_alarm', closedBy: '#022 A. Rahman', closedAt: '19/12/2026 18:02' },
+  ];
+  var reports = [
+    { id: 12, title: 'Fusillade à Grove Street', type: 'incident', author: '#014 J. Miller', factsAt: '2026-12-20T21:10', status: 'published', links: 4, archived: false },
+    { id: 11, title: 'Arrestation de Trevor P. après une poursuite sur la Route 68', type: 'arrest', author: '#022 A. Rahman', factsAt: '2026-12-19T23:45', status: 'draft', links: 2, archived: false },
+    { id: 9, title: 'Saisie de stupéfiants', type: 'seizure', author: '#031 L. Schneider-Hoffmann', factsAt: '2026-12-18T15:00', status: 'published', links: 1, archived: false },
+  ];
+  var report12 = {
+    id: 12, title: 'Fusillade à Grove Street', type: 'incident', place: 'Grove Street, Davis', factsAt: '2026-12-20T21:10', status: 'published',
+    author: '#014 J. Miller', createdAt: '2026-12-20T21:52', updatedAt: '2026-12-20T22:05', callId: 12, editable: true, archived: false,
+    body: 'À 21 h 10, la détection de tirs signale trois détonations à Grove Street.\n\nArrivés sur place à 21 h 14 avec l\'unité ADAM-12, nous constatons deux douilles de 9 mm devant le numéro 12. Un témoin, Mme Lamar, décrit un véhicule vert quittant les lieux vers le sud.\n\nAucun blessé. Les douilles sont placées au casier (P-00007).',
+    agents: [{ ref: 'u1', name: '#014 J. Miller' }, { ref: 'u2', name: '#022 A. Rahman' }],
+    civilians: [{ ref: 'c2', name: 'Denise Lamar' }], suspects: [{ ref: 'c1', name: 'Trevor Philips' }],
+    evidence: [{ id: 7, title: 'Douilles 9 mm', status: 'stored' }],
+    history: [{ at: '2026-12-20T21:58', by: '#014 J. Miller' }],
+  };
+  var evidence = [
+    { id: 7, type: 'object', title: 'Douilles 9 mm', status: 'stored', holder: '#014 J. Miller', citizen: 'Trevor Philips', date: '20/12/2026 21:30', images: 0 },
+    { id: 6, type: 'photo', title: 'Véhicule vert, plaque partielle', status: 'stored', holder: '#022 A. Rahman', date: '20/12/2026 21:20', images: 2, image: 'https://i.imgur.com/example.jpg' },
+    { id: 5, type: 'document', title: 'Facture du garage', status: 'released', holder: '#031 L. Schneider-Hoffmann', date: '17/12/2026 10:04', images: 0 },
+  ];
+  var cameras = [
+    { id: 'fleeca_legion', group: 'Banques', label: 'Fleeca Legion', online: true },
+    { id: 'fleeca_r68', group: 'Banques', label: 'Fleeca Route 68', online: false },
+    { id: 'pacific', group: 'Banques', label: 'Pacific Standard', online: true },
+    { id: 'vangelico', group: 'Commerces', label: 'Vangelico', online: true },
+    { id: 'mrpd_front', group: 'Ville', label: 'Mission Row PD', online: true },
+  ];
+  var citizens = [{ ref: 'c1', name: 'Trevor Philips', dob: '14/11/1968' }, { ref: 'c2', name: 'Denise Lamar', dob: '02/05/1975' }];
+  var nextId = 100;
+
+  function find(arr, id) { return arr.filter(function (x) { return x.id === id; })[0]; }
+  function handle(action, d) {
+    var duty = ['calls', 'callGet', 'callTake', 'callLeave', 'callGps', 'callClose', 'callCreate', 'statusSet', 'units', 'reports', 'reportGet', 'reportSave', 'reportArchive',
+      'agentSearch', 'citizenPick', 'evidence', 'evidenceGet', 'evidenceCreate', 'evidenceLink', 'evidenceTransfer', 'evidenceStatus', 'evidenceArchive', 'cameras', 'cameraOpen'];
+    if (duty.indexOf(action) >= 0 && !me.onDuty) return { err: 'hors_service' };
+    switch (action) {
+      case 'i18n': return { texts: FR, part: 1, parts: 1, rtl: P.get('rtl') === '1' };
+      case 'me': return me;
+      case 'dutySet': me.onDuty = !!d.on; return { ok: true, onDuty: me.onDuty };
+      case 'statusSet': me.status = d.code; units[0].status = d.code; return { ok: true, status: d.code };
+      case 'units': return { list: units };
+      case 'home': return { agents: units.length, onDuty: units.length, newCalls: 2, warrants: 1, unpaid: 4, jailed: 0,
+        units: units.map(function (u) { return { ref: u.ref, name: u.name, grade: u.grade, callsign: u.callsign, status: u.status }; }),
+        recent: [{ ref: 'c1', name: 'Trevor Philips', offenses: ['Excès de vitesse', 'Délit de fuite'], sentence: 20, date: '20/12/2026' }],
+        bulletin: [{ id: 1, title: 'Briefing 22 h', body: 'Salle de réunion du 2e étage.', date: '20/12/2026', author: '#014 J. Miller', mine: true }] };
+      case 'calls': return d.tab === 'history' ? { list: history, more: false } : { list: calls, more: false };
+      case 'callGet': {
+        var c = find(calls, d.id) || find(history, d.id);
+        if (!c) return { err: 'introuvable' };
+        var x = Object.assign({}, c, { canClose: c.mine || me.rights['calls.close_any'] });
+        if (c.source === '911') { x.caller = { name: 'Denise Lamar', ref: 'c2' }; x.description = 'Il y a quelqu\'un qui crie dans l\'appartement d\'à côté, je crois qu\'il a une arme.'; }
+        return { call: x };
+      }
+      case 'callTake': { var ct = find(calls, d.id); ct.status = 'taken'; ct.mine = true; if (ct.takers.indexOf('ADAM-12') < 0) ct.takers.push('ADAM-12'); me.status = '10-76'; return { ok: true }; }
+      case 'callLeave': { var cl = find(calls, d.id); cl.mine = false; cl.takers = cl.takers.filter(function (t) { return t !== 'ADAM-12'; }); if (!cl.takers.length) cl.status = 'new'; return { ok: true }; }
+      case 'callGps': return { ok: true };
+      case 'callClose': { var cc = find(calls, d.id); if (cc) { calls = calls.filter(function (z) { return z !== cc; }); cc.status = 'closed'; cc.closedReason = d.reason; cc.closedBy = '#014 J. Miller'; cc.closedAt = '20/12/2026 22:30'; history.unshift(cc); } return { ok: true }; }
+      case 'callCreate': { var id = nextId++; calls.unshift({ id: id, code: '10-38', titleKey: 'mdt_calltype_' + d.type, street: 'Alta Street', level: d.level || 2, source: 'agent', status: 'taken', age: 0, dist: 0, hits: 1, takers: ['ADAM-12'], mine: true }); return { ok: true, id: id }; }
+      case 'reports': return { list: reports.filter(function (r) { return d.filter === 'drafts' ? r.status === 'draft' : true; }), more: false };
+      case 'reportGet': return d.id === 12 ? { report: report12 } : (find(reports, d.id) ? { report: Object.assign({ body: 'Texte du rapport.', place: 'Route 68', editable: true, agents: [], civilians: [], suspects: [], evidence: [], history: [] }, find(reports, d.id)) } : { err: 'introuvable' });
+      case 'reportSave': return { ok: true, id: d.id || 12 };
+      case 'reportArchive': return { ok: true };
+      case 'agentSearch': return { list: units.map(function (u) { return { ref: u.ref, name: u.name, matricule: u.matricule, grade: u.grade }; }) };
+      case 'citizenPick': case 'search': return { list: citizens };
+      case 'evidence': return { list: evidence, more: false };
+      case 'evidenceGet': {
+        var e = find(evidence, d.id);
+        if (!e) return { err: 'introuvable' };
+        return { item: Object.assign({}, e, { description: 'Deux douilles 9 mm ramassées devant le 12 Grove Street.', place: 'Grove Street', createdBy: '#014 J. Miller',
+          images: e.type === 'photo' ? ['https://i.imgur.com/example.jpg', 'https://i.imgur.com/example2.jpg'] : [],
+          citizen: { ref: 'c1', name: 'Trevor Philips' }, reports: [{ id: 12, title: 'Fusillade à Grove Street' }], archived: false, canManage: me.rights['evidence.manage'], isHolder: true }),
+          log: [
+            { action: 'linked', actor: '#014 J. Miller', detail: 'R-00012', date: '20/12/2026 21:55' },
+            { action: 'created', actor: '#014 J. Miller', detail: '', date: '20/12/2026 21:30' },
+          ] };
+      }
+      case 'evidenceCreate': return { ok: true, id: 7 };
+      case 'evidenceLink': case 'evidenceTransfer': case 'evidenceStatus': case 'evidenceArchive': return { ok: true };
+      case 'cameras': return me.rights.cameras ? { list: cameras } : { err: 'pas_droit' };
+      case 'cameraOpen': return { ok: true };
+      case 'citizen': return { ref: d.ref, name: 'Trevor Philips', dob: '14/11/1968', sex: 'm', height: 178, vehicles: ['46EEK572'], records: [], fines: [], notes: [], warrants: [],
+        reports: [{ id: 12, title: 'Fusillade à Grove Street', kind: 'suspect', date: '20/12/2026' }], evidence: [{ id: 7, title: 'Douilles 9 mm' }] };
+      case 'penal': return { list: [{ id: 'speed', label: 'Excès de vitesse', amount: 250 }, { id: 'theft', label: 'Vol', amount: 1500 }, { id: 'murder', label: 'Homicide', amount: 10000 }], maxSentence: 120 };
+      case 'fines': return { list: [] };
+      case 'warrants': return { list: [{ id: 1, ref: 'c1', name: 'Trevor Philips', reason: 'Vol à main armée', officer: '#014 J. Miller', date: '18/12/2026' }] };
+      case 'vehicle': return { list: [{ plate: '46EEK572', owner: 'Trevor Philips', ref: 'c1' }] };
+      default: return { err: 'introuvable' };
+    }
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== frame.contentWindow) return;
+    var m = e.data || {};
+    if (m.type !== 'pop-app:call') return;
+    var res = handle(m.action, m.data || {});
+    setTimeout(function () {
+      frame.contentWindow.postMessage({ type: 'pop-app:result', id: m.id, ok: !res.err, data: res }, '*');
+    }, 60);
+  });
+  frame.addEventListener('load', function () {
+    frame.contentWindow.postMessage({ type: 'pop-app:init', layout: 'regular', dark: P.get('dark') === '1', accent: '#0a84ff', locale: 'fr', rtl: P.get('rtl') === '1', data: { open: P.get('open') || undefined } }, '*');
+  });
+  // Raccourci console : simuler un push. ex. push('calls', { newCalls: 5 })
+  window.push = function (name, data) { frame.contentWindow.postMessage({ type: 'pop-app:event', name: name, data: data || {} }, '*'); };
+})();
+</script>
+</body>
+</html>

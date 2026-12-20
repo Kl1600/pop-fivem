@@ -1,22 +1,27 @@
-local ESX = exports['es_extended']:getSharedObject()
+-- POP Police : dispatch F10, côté serveur. Framework via Bridge (ESX, QBCore, Qbox, standalone).
+-- Expose la table globale PopPolice (service, statut, appels) utilisée par le MDT (mdt/*.lua),
+-- et relaie chaque création / fermeture d'appel vers MdtCalls s'il est chargé.
 
 -- ============================
 -- ETAT
 -- ============================
--- onDuty[src] = { job, grade, callsign, situation }
+-- onDuty[src] = { job, grade, callsign, situation, matricule, name, identifier, patrol, patrolId }
 local onDuty = {}
 local calls = {}
-local nextCallId = 1
-local globalOfficerStates = {} -- [NOUVEAU] Stocke les positions côté serveur pour contourner le culling OneSync
+local globalOfficerStates = {} -- positions côté serveur (contourne le culling OneSync)
 local globalAlertCounter = 0
 local lastGunshotAlerts = {}
 local lastExternalCalls = {}
+
+-- Agents hors service affichés dans le F10 : jeton opaque à la place de l'identifier (jamais envoyé à la NUI).
+local offTok, offId = {}, {} -- [identifier] = jeton, [jeton] = identifier
 
 local GetPlayerPed, GetEntityCoords, TriggerClientEvent = GetPlayerPed, GetEntityCoords, TriggerClientEvent
 
 -- Coordonnées envoyées par le client : on ne garde que x/y/z numériques
 local function sanitizeCoords(c)
-  if type(c) ~= 'table' or type(c.x) ~= 'number' or type(c.y) ~= 'number' or type(c.z) ~= 'number' then return nil end
+  if type(c) ~= 'table' and type(c) ~= 'vector3' then return nil end
+  if type(c.x) ~= 'number' or type(c.y) ~= 'number' or type(c.z) ~= 'number' then return nil end
   return { x = c.x, y = c.y, z = c.z }
 end
 
@@ -29,9 +34,39 @@ local function isNear(src, c, maxDist)
   return #(pc - vector3(c.x, c.y, c.z)) <= maxDist
 end
 
+-- Position serveur du ped ({ x, y, z }) ou nil.
+local function pedCoords(src)
+  local ped = GetPlayerPed(src)
+  if not ped or ped == 0 then return nil end
+  local pc = GetEntityCoords(ped)
+  if pc.x == 0.0 and pc.y == 0.0 then return nil end
+  return { x = pc.x, y = pc.y, z = pc.z }
+end
+
 local function str(v, max)
   if v == nil then return '' end
   return tostring(v):sub(1, max)
+end
+
+local function clampLevel(level)
+  level = math.floor(tonumber(level) or 1)
+  if level < 1 then level = 1 elseif level > 3 then level = 3 end
+  return level
+end
+
+-- « Prénom Nom » → prénom, nom (colonnes de tab_police_officers).
+local function splitName(full)
+  full = tostring(full or '')
+  local f, l = full:match('^(%S+)%s+(.+)$')
+  return f or full, l or ''
+end
+
+local function offToken(identifier)
+  local t = offTok[identifier]
+  if t then return t end
+  repeat t = ('o%x%x'):format(math.random(0, 0xffffff), math.random(0, 0xffffff)) until not offId[t]
+  offTok[identifier], offId[t] = t, identifier
+  return t
 end
 
 -- wantedVehicles[id] = { id, plate, model, note }
@@ -39,7 +74,14 @@ local wantedVehicles = {}
 -- wantedCitizens[id] = { id, name, reason, desc }
 local wantedCitizens = {}
 
--- Création des tables SQL, nettoyage des patrouilles et chargement des avis de recherche au démarrage
+-- Relais vers le MDT (chargé après ce fichier : présence testée à chaque appel).
+local function mdt(fnName, ...)
+  if not MdtCalls or type(MdtCalls[fnName]) ~= 'function' then return nil end
+  local ok, res = pcall(MdtCalls[fnName], ...)
+  if not ok then print(('[pop_police] MdtCalls.%s: %s'):format(fnName, tostring(res))) return nil end
+  return res
+end
+
 -- Création des tables SQL, nettoyage des patrouilles et chargement des données au démarrage
 MySQL.ready(function()
   local queries = {
@@ -92,7 +134,6 @@ MySQL.ready(function()
         PRIMARY KEY (`id`)
       );
     ]],
-    -- [NOUVEAU] Table pour la persistance des notifications (Appels / Tirs)
     [[
       CREATE TABLE IF NOT EXISTS `tab_police_calls` (
         `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -114,13 +155,12 @@ MySQL.ready(function()
   for _, query in ipairs(queries) do
     MySQL.query.await(query)
   end
-  print('^2[pop_police] Tables SQL vérifiées/créées avec succès.^0')
-  
+  if Config.Debug then print('^2[pop_police] SQL tables checked.^0') end
+
   MySQL.query.await('DELETE FROM tab_police_patrols')
   MySQL.query.await('DELETE FROM tab_police_patrol_members')
-  print('^3[pop_police] Patrouilles précédentes effacées.^0')
 
-  -- Chargement des Avis de recherche
+  -- Avis de recherche
   local vRows = MySQL.query.await('SELECT * FROM tab_wanted_vehicles')
   if vRows then
     for _, r in ipairs(vRows) do
@@ -135,10 +175,10 @@ MySQL.ready(function()
     end
   end
 
-  -- Nettoyage des appels de renforts classiques au redémarrage (on garde les tirs)
+  -- Renforts effacés au redémarrage (on garde les tirs)
   MySQL.query.await('DELETE FROM tab_police_calls WHERE isGunshot = 0 OR isGunshot = false')
 
-  -- [NOUVEAU] Chargement des Notifications persistantes
+  -- Alertes persistantes
   local callRows = MySQL.query.await('SELECT * FROM tab_police_calls ORDER BY id ASC')
   if callRows then
     globalAlertCounter = 0
@@ -159,7 +199,7 @@ MySQL.ready(function()
         alertNum      = globalAlertCounter
       }
     end
-    print("^2[pop_police] Chargé " .. #callRows .. " notifications en attente.^0")
+    if Config.Debug then print(('^2[pop_police] %d pending alerts loaded.^0'):format(#callRows)) end
   end
 end)
 
@@ -171,12 +211,12 @@ local function isPoliceJob(job)
   return false
 end
 
-local function isPlayerAllowed(p)
+local function isPlayerAllowed(src)
+  if not src or not Bridge.GetPlayer(src) then return false end
   if Config.DevMode then return true end
-  if not p then return false end
-  local group = p.getGroup()
-  if group == 'admin' or group == 'superadmin' then return true end
-  return isPoliceJob(p.job and p.job.name)
+  if Bridge.IsAdmin(src) then return true end
+  local job = Bridge.GetJob(src)
+  return isPoliceJob(job and job.name)
 end
 
 local function getPoliceSources()
@@ -190,44 +230,42 @@ end
 local function getAllUnits(targetJob, cb)
   local query = 'SELECT identifier, job, firstname, lastname, grade, matricule FROM tab_police_officers WHERE job = ?'
   local args = { targetJob }
-  
+
   if Config.DevMode then
     query = 'SELECT identifier, job, firstname, lastname, grade, matricule FROM tab_police_officers'
     args = {}
   end
 
-  exports.oxmysql:query(query, args, function(dbOfficers)
+  MySQL.query(query, args, function(dbOfficers)
     local units = {}
     local usedIdentifiers = {}
 
-    -- 1. Ajouter les agents en service (onDuty)
+    -- 1. Agents en service
     for src, d in pairs(onDuty) do
       if Config.DevMode or d.job == targetJob then
-        local p = ESX.GetPlayerFromId(src)
-        if p then
-          usedIdentifiers[p.identifier] = true
-          units[#units + 1] = {
-            src       = src,
-            id        = src,
-            name      = d.name or (p.getName and p.getName() or p.name),
-            grade     = d.grade,
-            callsign  = d.callsign,
-            situation = d.situation,
-            patrol    = d.patrol,
-            matricule = d.matricule or '',
-            duty      = true,
-          }
-        end
+        if d.identifier then usedIdentifiers[d.identifier] = true end
+        units[#units + 1] = {
+          src       = src,
+          id        = src,
+          name      = d.name,
+          grade     = d.grade,
+          callsign  = d.callsign,
+          situation = d.situation,
+          patrol    = d.patrol,
+          matricule = d.matricule or '',
+          duty      = true,
+        }
       end
     end
 
-    -- 2. Ajouter les agents hors service (depuis la BDD)
+    -- 2. Agents hors service (base) : jeton opaque à la place de l'identifier
     if dbOfficers then
       for _, row in ipairs(dbOfficers) do
         if not usedIdentifiers[row.identifier] then
+          local tok = offToken(row.identifier)
           units[#units + 1] = {
-            src       = row.identifier, -- utilise l'identifier pour les hors ligne
-            id        = row.identifier,
+            src       = tok,
+            id        = tok,
             name      = (row.firstname or '') .. ' ' .. (row.lastname or ''),
             grade     = row.grade or '',
             callsign  = '',
@@ -253,6 +291,7 @@ local function broadcastUnits(targetJob)
       end
     end
   end)
+  if Mdt and Mdt.Push then Mdt.Push('units', {}) end
 end
 
 local function broadcastCalls()
@@ -270,10 +309,11 @@ local function autoRemoveCalls(src, pId)
   for cid, c in pairs(calls) do
     if (src and c.requesterSrc == src) or (pId and c.patrol and c.patrol.id == pId) then
       calls[cid] = nil
-      exports.oxmysql:query('DELETE FROM tab_police_calls WHERE id = ?', { cid })
+      MySQL.query('DELETE FROM tab_police_calls WHERE id = ?', { cid })
       for _, dst in ipairs(getPoliceSources()) do
         TriggerClientEvent('pop_police:callRemoved', dst, cid)
       end
+      mdt('CloseFromF10', cid, nil) -- fermeture système
       changed = true
     end
   end
@@ -299,12 +339,14 @@ RegisterNetEvent('pop_police:updatePos', function(pos)
   }
 end)
 
+-- Diffusion des positions : la boucle ne tourne que s'il y a des agents en service.
 CreateThread(function()
   while true do
-    Wait(500)
-    local pSrcs = getPoliceSources()
-    if #pSrcs > 0 then
-      for _, src in ipairs(pSrcs) do
+    if next(onDuty) == nil then
+      Wait(2000)
+    else
+      Wait(500)
+      for _, src in ipairs(getPoliceSources()) do
         TriggerClientEvent('pop_police:syncPositions', src, globalOfficerStates)
       end
     end
@@ -314,75 +356,81 @@ end)
 -- ============================
 -- PRISE DE SERVICE
 -- ============================
-RegisterNetEvent('pop_police:setDuty', function(state)
-  local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not p then return end
-  if not isPlayerAllowed(p) then return end
 
-  local job   = p.job.name
-  local ident = p.identifier
-
-  if state then
-    local firstName = p.get('firstName') or ''
-    local lastName  = p.get('lastName')  or ''
-    -- Utiliser le grade réel ESX seulement si le joueur a vraiment un job police
-    local actualJob = p.job and p.job.name or ''
-    local isActualPolice = false
-    for _, j in ipairs(Config.PoliceJobs) do
-      if actualJob == j then isActualPolice = true; break end
-    end
-    local grade = isActualPolice and (p.job.grade_label or p.job.grade_name or '')
-                  or (Config.DevMode and Config.DevGrade) or ''
-
-    -- Récupérer le matricule sauvegardé (peu importe le job pour éviter les pertes)
-    exports.oxmysql:query(
-      'SELECT matricule FROM tab_police_officers WHERE identifier = ? AND matricule != "" LIMIT 1',
-      { ident },
-      function(rows)
-        local mat = (rows and rows[1] and rows[1].matricule) or ''
-        onDuty[src] = {
-          job       = job,
-          grade     = grade,
-          callsign  = '#' .. src,
-          situation = '10-8',
-          matricule = mat,
-          name      = firstName .. ' ' .. lastName
-        }
-        -- UPSERT profil agent
-        exports.oxmysql:query(
-          'INSERT INTO tab_police_officers (identifier, job, firstname, lastname, grade, on_duty) VALUES (?,?,?,?,?,1) '
-          .. 'ON DUPLICATE KEY UPDATE firstname=VALUES(firstname), lastname=VALUES(lastname), grade=VALUES(grade), on_duty=1',
-          { ident, job, firstName, lastName, grade }, function() end
-        )
-        -- Sync wanted list
-        local vList = {}
-        for _, v in pairs(wantedVehicles) do vList[#vList + 1] = v end
-        local cList = {}
-        for _, c in pairs(wantedCitizens) do cList[#cList + 1] = c end
-        TriggerClientEvent('pop_police:syncWanted', src, vList, cList)
-        TriggerClientEvent('pop_police:dutyState', src, true)
-        TriggerClientEvent('pop_police:myProfile', src, { matricule = mat, grade = grade })
-        broadcastUnits(job)
-      end
-    )
-  else
-    -- Nettoyer la patrouille si active
-    local pId = onDuty[src] and onDuty[src].patrolId
-    autoRemoveCalls(src, pId)
-    if pId then
-      exports.oxmysql:query('DELETE FROM tab_police_patrols WHERE id = ?', { pId }, function() end)
-    end
-    onDuty[src] = nil
-    globalOfficerStates[src] = nil -- Nettoyage position
-    -- Marquer hors service en BDD
-    exports.oxmysql:query(
-      'UPDATE tab_police_officers SET on_duty=0 WHERE identifier=? AND job=?',
-      { ident, job }, function() end
-    )
-    TriggerClientEvent('pop_police:dutyState', src, false)
-    broadcastUnits(job)
+-- Fin de service : patrouille, appels, état. notifyClient = false quand le joueur est parti.
+local function endDuty(src, notifyClient)
+  local d = onDuty[src]
+  if not d then return false end
+  local job, pId, ident = d.job, d.patrolId, d.identifier
+  autoRemoveCalls(src, pId)
+  if pId then
+    MySQL.query('DELETE FROM tab_police_patrols WHERE id = ?', { pId })
   end
+  onDuty[src] = nil
+  globalOfficerStates[src] = nil
+  if ident then
+    MySQL.query('UPDATE tab_police_officers SET on_duty=0 WHERE identifier=? AND job=?', { ident, job })
+  end
+  if notifyClient ~= false then TriggerClientEvent('pop_police:dutyState', src, false) end
+  if Mdt and Mdt.OnDutyChange then pcall(Mdt.OnDutyChange, src, false) end
+  broadcastUnits(job)
+  return true
+end
+
+-- Même logique que l'event pop_police:setDuty. À appeler dans un thread (requête attendue).
+-- Renvoie l'état de service final.
+local function setDuty(src, state)
+  if not isPlayerAllowed(src) then return onDuty[src] ~= nil end
+  if not state then
+    endDuty(src, true)
+    return false
+  end
+  if onDuty[src] then
+    -- NOTE: déjà en service : on ne réinitialise ni la patrouille ni le statut.
+    TriggerClientEvent('pop_police:dutyState', src, true)
+    return true
+  end
+
+  local jobData = Bridge.GetJob(src) or {}
+  local job   = jobData.name or ''
+  local ident = Bridge.GetIdentifier(src)
+  if not ident then return false end
+  local fullName = Bridge.GetName(src) or GetPlayerName(src) or ''
+  local firstName, lastName = splitName(fullName)
+  local grade = isPoliceJob(job) and (jobData.gradeLabel or '') or (Config.DevMode and Config.DevGrade) or ''
+
+  -- Matricule sauvegardé (peu importe le job pour éviter les pertes)
+  local rows = MySQL.query.await('SELECT matricule FROM tab_police_officers WHERE identifier = ? AND matricule != "" LIMIT 1', { ident })
+  if not GetPlayerName(src) then return false end -- parti pendant la requête
+  local mat = (rows and rows[1] and rows[1].matricule) or ''
+  onDuty[src] = {
+    job        = job,
+    grade      = grade,
+    callsign   = '#' .. src,
+    situation  = '10-8',
+    matricule  = mat,
+    name       = fullName,
+    identifier = ident,
+  }
+  MySQL.query(
+    'INSERT INTO tab_police_officers (identifier, job, firstname, lastname, grade, on_duty) VALUES (?,?,?,?,?,1) '
+    .. 'ON DUPLICATE KEY UPDATE firstname=VALUES(firstname), lastname=VALUES(lastname), grade=VALUES(grade), on_duty=1',
+    { ident, job, firstName, lastName, grade }
+  )
+  local vList = {}
+  for _, v in pairs(wantedVehicles) do vList[#vList + 1] = v end
+  local cList = {}
+  for _, c in pairs(wantedCitizens) do cList[#cList + 1] = c end
+  TriggerClientEvent('pop_police:syncWanted', src, vList, cList)
+  TriggerClientEvent('pop_police:dutyState', src, true)
+  TriggerClientEvent('pop_police:myProfile', src, { matricule = mat, grade = grade })
+  if Mdt and Mdt.OnDutyChange then pcall(Mdt.OnDutyChange, src, true) end
+  broadcastUnits(job)
+  return true
+end
+
+RegisterNetEvent('pop_police:setDuty', function(state)
+  setDuty(source, state == true)
 end)
 
 RegisterNetEvent('pop_police:setRadio', function(radio)
@@ -390,9 +438,9 @@ RegisterNetEvent('pop_police:setRadio', function(radio)
   if not onDuty[src] then return end
   local pId = onDuty[src].patrolId
   local newRadio = tostring(radio or ''):sub(1, 16)
-  
+
   if pId then
-    exports.oxmysql:query('UPDATE tab_police_patrols SET radio=? WHERE id=?', { newRadio, pId })
+    MySQL.query('UPDATE tab_police_patrols SET radio=? WHERE id=?', { newRadio, pId })
     for s, d in pairs(onDuty) do
       if d.patrolId == pId then
         if onDuty[s].patrol then onDuty[s].patrol.radio = newRadio end
@@ -403,11 +451,11 @@ RegisterNetEvent('pop_police:setRadio', function(radio)
   end
 end)
 
-RegisterNetEvent('pop_police:setSituation', function(code)
-  local src = source
-  if not onDuty[src] then return end
+-- Même logique que l'event pop_police:setSituation (s'applique à toute la patrouille).
+local function setSituation(src, code)
+  if not onDuty[src] then return false end
   local newSit = tostring(code or ''):sub(1, 16)
-  
+
   local pId = onDuty[src].patrolId
   if pId then
     for s, d in pairs(onDuty) do
@@ -418,9 +466,16 @@ RegisterNetEvent('pop_police:setSituation', function(code)
     end
   else
     onDuty[src].situation = newSit
+    -- NOTE: l'agent seul reçoit aussi la synchro, pour que son F10 suive un changement fait depuis le MDT.
+    TriggerClientEvent('pop_police:syncSituation', src, newSit)
   end
-  
+
   broadcastUnits(onDuty[src].job)
+  return true
+end
+
+RegisterNetEvent('pop_police:setSituation', function(code)
+  setSituation(source, code)
 end)
 
 RegisterNetEvent('pop_police:setCallsign', function(cs)
@@ -432,30 +487,26 @@ end)
 
 RegisterNetEvent('pop_police:setMatricule', function(mat)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not p then return end 
-  
-  if not isPlayerAllowed(p) then return end
-  
+  if not isPlayerAllowed(src) then return end
+  local ident = Bridge.GetIdentifier(src)
+  if not ident then return end
+
   mat = tostring(mat or ''):sub(1, 8)
-  
-  -- Si le joueur est en service, on met à jour la mémoire vive
   if onDuty[src] then
     onDuty[src].matricule = mat
   end
 
-  local ident     = p.identifier
-  local job       = onDuty[src] and onDuty[src].job or (p.job and p.job.name) or ''
-  local firstName = p.get('firstName') or ''
-  local lastName  = p.get('lastName') or ''
-  local grade     = onDuty[src] and onDuty[src].grade or (p.job and (p.job.grade_label or p.job.grade_name)) or ''
-  
-  exports.oxmysql:query(
+  local jobData   = Bridge.GetJob(src) or {}
+  local job       = onDuty[src] and onDuty[src].job or jobData.name or ''
+  local firstName, lastName = splitName(Bridge.GetName(src))
+  local grade     = onDuty[src] and onDuty[src].grade or jobData.gradeLabel or ''
+
+  MySQL.query(
     'INSERT INTO tab_police_officers (identifier, job, firstname, lastname, grade, matricule, on_duty) VALUES (?,?,?,?,?,?,?) '
     .. 'ON DUPLICATE KEY UPDATE firstname=VALUES(firstname), lastname=VALUES(lastname), grade=VALUES(grade), matricule=VALUES(matricule)',
-    { ident, job, firstName, lastName, grade, mat, onDuty[src] and 1 or 0 }, function() end
+    { ident, job, firstName, lastName, grade, mat, onDuty[src] and 1 or 0 }
   )
-  
+
   if onDuty[src] then
     broadcastUnits(onDuty[src].job)
   end
@@ -463,12 +514,11 @@ end)
 
 RegisterNetEvent('pop_police:setPatrol', function(data)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not isPlayerAllowed(p) or not data then return end
+  if not isPlayerAllowed(src) or type(data) ~= 'table' then return end
   if not onDuty[src] then return end
 
   local job   = onDuty[src].job
-  local ident = p.identifier
+  local ident = onDuty[src].identifier
   local cs    = tostring(data.callsign or ''):sub(1, 32)
   local ptype = tostring(data.type     or 'Solo'):sub(1, 16)
   local sector= tostring(data.sector   or ''):sub(1, 64)
@@ -476,7 +526,7 @@ RegisterNetEvent('pop_police:setPatrol', function(data)
   local vehNet = data.vehNet and tonumber(data.vehNet) or nil
   local members = type(data.members) == 'table' and data.members or {}
 
-  -- SÉCURITÉ : Vérification de la cohérence du nombre de membres selon le type
+  -- Cohérence du nombre de membres selon le type
   local expectedMembers = 0
   if ptype == 'Adam' or ptype == 'Henry-01' then expectedMembers = 1
   elseif ptype == 'William' then expectedMembers = 3
@@ -484,48 +534,37 @@ RegisterNetEvent('pop_police:setPatrol', function(data)
   end
 
   if #members < expectedMembers then
-    TriggerClientEvent('pop_police:toast', src, "Triche détectée ou erreur : Nombre d'agents insuffisant pour cette patrouille.")
+    TriggerClientEvent('pop_police:toast', src, L('f10_patrol_members'))
     return
   end
 
-  -- Supprimer l'ancienne patrouille du leader
   if onDuty[src].patrolId then
-    exports.oxmysql:query('DELETE FROM tab_police_patrols WHERE id=?', { onDuty[src].patrolId }, function() end)
+    MySQL.query('DELETE FROM tab_police_patrols WHERE id=?', { onDuty[src].patrolId })
   end
 
-  exports.oxmysql:insert(
+  MySQL.insert(
     'INSERT INTO tab_police_patrols (job, callsign, type, sector, radio, leader_identifier) VALUES (?,?,?,?,?,?)',
     { job, cs, ptype, sector, radio, ident },
     function(id)
-      if not id or id == 0 then return end
-      
-      -- Ajouter le leader
-      exports.oxmysql:query('INSERT IGNORE INTO tab_police_patrol_members (patrol_id, identifier) VALUES (?,?)', { id, ident })
+      if not id or id == 0 or not onDuty[src] then return end
+
+      MySQL.query('INSERT IGNORE INTO tab_police_patrol_members (patrol_id, identifier) VALUES (?,?)', { id, ident })
 
       onDuty[src].patrol = { type = ptype, callsign = cs, sector = sector, radio = radio, id = id, vehNet = vehNet }
       onDuty[src].patrolId = id
       onDuty[src].callsign = cs
       TriggerClientEvent('pop_police:assignedToPatrol', src, onDuty[src].patrol)
 
-
-      -- Ajouter les membres sélectionnés (s'ils existent et sont en service)
+      -- Membres sélectionnés (s'ils sont en service)
       for _, memSrcStr in ipairs(members) do
         local memSrc = tonumber(memSrcStr)
-        if memSrc and onDuty[memSrc] then
-          local memP = ESX.GetPlayerFromId(memSrc)
-          if memP then
-            -- Insertion SQL
-            exports.oxmysql:query('INSERT IGNORE INTO tab_police_patrol_members (patrol_id, identifier) VALUES (?,?)', { id, memP.identifier })
-            
-            -- Mise à jour de leur état en mémoire
-            onDuty[memSrc].patrol = { type = ptype, callsign = cs, sector = sector, radio = radio, id = id, vehNet = vehNet }
-            onDuty[memSrc].patrolId = id
-            onDuty[memSrc].callsign = cs
-            
-            -- Force la tablette du membre à se mettre à jour
-            TriggerClientEvent('pop_police:assignedToPatrol', memSrc, onDuty[memSrc].patrol)
-            TriggerClientEvent('pop_police:toast', memSrc, ('Vous avez été assigné à la patrouille %s par %s'):format(cs, onDuty[src].callsign))
-          end
+        if memSrc and onDuty[memSrc] and onDuty[memSrc].identifier then
+          MySQL.query('INSERT IGNORE INTO tab_police_patrol_members (patrol_id, identifier) VALUES (?,?)', { id, onDuty[memSrc].identifier })
+          onDuty[memSrc].patrol = { type = ptype, callsign = cs, sector = sector, radio = radio, id = id, vehNet = vehNet }
+          onDuty[memSrc].patrolId = id
+          onDuty[memSrc].callsign = cs
+          TriggerClientEvent('pop_police:assignedToPatrol', memSrc, onDuty[memSrc].patrol)
+          TriggerClientEvent('pop_police:toast', memSrc, L('f10_patrol_assigned', cs, onDuty[src].callsign))
         end
       end
 
@@ -536,8 +575,7 @@ end)
 
 RegisterNetEvent('pop_police:editAgent', function(data)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not isPlayerAllowed(p) then return end
+  if not isPlayerAllowed(src) then return end
   if not onDuty[src] then return end
 
   if type(data) ~= 'table' then return end
@@ -548,35 +586,29 @@ RegisterNetEvent('pop_police:editAgent', function(data)
     if g == grade then validGrade = true break end
   end
   if not validGrade then return end
-  local mat = tostring(data.matricule or ''):sub(1,8)
+  local mat = tostring(data.matricule or ''):sub(1, 8)
   local targetSrcNum = tonumber(targetSrc)
 
   if targetSrcNum and targetSrcNum == src then
-    -- Je me modifie
-    if onDuty[src] then
-      onDuty[src].grade = grade
-      onDuty[src].matricule = mat
-      exports.oxmysql:query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, p.identifier })
-      broadcastUnits(onDuty[src].job)
-    else
-      exports.oxmysql:query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, p.identifier })
-    end
+    onDuty[src].grade = grade
+    onDuty[src].matricule = mat
+    MySQL.query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, onDuty[src].identifier })
+    broadcastUnits(onDuty[src].job)
   elseif targetSrcNum and onDuty[targetSrcNum] then
-    -- Je modifie un collègue en service
     onDuty[targetSrcNum].grade = grade
     onDuty[targetSrcNum].matricule = mat
-    local tPlayer = ESX.GetPlayerFromId(targetSrcNum)
-    if tPlayer then
-      exports.oxmysql:query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, tPlayer.identifier })
+    if onDuty[targetSrcNum].identifier then
+      MySQL.query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, onDuty[targetSrcNum].identifier })
     end
     broadcastUnits(onDuty[targetSrcNum].job)
   else
-    -- Je modifie un agent hors ligne / hors service (targetSrc = identifier)
-    if type(targetSrc) ~= 'string' then return end
+    -- Agent hors service : jeton opaque reçu de la NUI, résolu ici.
+    local ident = type(targetSrc) == 'string' and offId[targetSrc]
+    if not ident then return end
     if Config.DevMode then
-      exports.oxmysql:query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, targetSrc })
+      MySQL.query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=?', { grade, mat, ident })
     else
-      exports.oxmysql:query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=? AND job=?', { grade, mat, targetSrc, onDuty[src].job })
+      MySQL.query('UPDATE tab_police_officers SET grade=?, matricule=? WHERE identifier=? AND job=?', { grade, mat, ident, onDuty[src].job })
     end
     broadcastUnits(onDuty[src].job)
   end
@@ -585,19 +617,18 @@ end)
 RegisterNetEvent('pop_police:endPatrol', function()
   local src = source
   if not onDuty[src] or not onDuty[src].patrolId then return end
-  
+
   local pId = onDuty[src].patrolId
   autoRemoveCalls(nil, pId)
-  exports.oxmysql:query('DELETE FROM tab_police_patrols WHERE id=?', { pId })
-  
-  -- Nettoyer tous les agents qui faisaient partie de cette patrouille
+  MySQL.query('DELETE FROM tab_police_patrols WHERE id=?', { pId })
+
   for s, d in pairs(onDuty) do
     if d.patrolId == pId then
       onDuty[s].patrol = nil
       onDuty[s].patrolId = nil
       TriggerClientEvent('pop_police:assignedToPatrol', s, nil)
       if s ~= src then
-        TriggerClientEvent('pop_police:toast', s, 'Votre patrouille a été dissoute.')
+        TriggerClientEvent('pop_police:toast', s, L('f10_patrol_dissolved'))
       end
     end
   end
@@ -609,18 +640,17 @@ end)
 -- ============================
 RegisterNetEvent('pop_police:requestBackup', function(level, label, coords)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not isPlayerAllowed(p) or not onDuty[src] then return end
+  if not isPlayerAllowed(src) or not onDuty[src] then return end
 
-  -- [NOUVEAU] Filtre Anti-Spam (Appel déjà actif)
+  -- Anti-spam : une demande active par agent / patrouille
   local myPatrolId = onDuty[src].patrol and onDuty[src].patrol.id or nil
   for _, c in pairs(calls) do
     if not c.isGunshot then
       if c.requesterSrc == src then
-        TriggerClientEvent('pop_police:toast', src, "Vous avez déjà une demande de renfort en cours.")
+        TriggerClientEvent('pop_police:toast', src, L('f10_backup_active'))
         return
       elseif myPatrolId and c.patrol and c.patrol.id == myPatrolId then
-        TriggerClientEvent('pop_police:toast', src, "Votre patrouille a déjà une demande de renfort en cours.")
+        TriggerClientEvent('pop_police:toast', src, L('f10_backup_patrol_active'))
         return
       end
     end
@@ -629,32 +659,31 @@ RegisterNetEvent('pop_police:requestBackup', function(level, label, coords)
   coords = sanitizeCoords(coords)
   if not coords or not isNear(src, coords, 50.0) then return end
 
-  level = tonumber(level) or 1
-  if level < 1 then level = 1 elseif level > 3 then level = 3 end
+  level = clampLevel(level)
+  label = tostring(label or ''):sub(1, 64)
 
-  local reqName = ('%s %s'):format(p.get('firstName') or '', p.get('lastName') or '')
+  local reqName = onDuty[src].name or ''
   local cSign = onDuty[src].callsign
   local pData = onDuty[src].patrol
   local now = os.time()
 
-  -- Insertion BDD avant d'envoyer aux joueurs
   local actualJob = onDuty[src].job
   local jobName = (Config.DevMode and Config.DevJob) or actualJob
-  local deptName = Config.DeptNames[jobName] or 'LSPD'
-  
+  local deptName = Config.DeptNames[jobName] or Config.DeptNames.default or 'LSPD'
+
   globalAlertCounter = globalAlertCounter + 1
   local alertNum = globalAlertCounter
-  
-  exports.oxmysql:insert('INSERT INTO tab_police_calls (level, label, requesterName, callsign, patrol, coords, accepted, createdAt, isGunshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', {
-    level, tostring(label or ''):sub(1, 64), reqName, cSign, 
-    pData and json.encode(pData) or nil, 
+
+  MySQL.insert('INSERT INTO tab_police_calls (level, label, requesterName, callsign, patrol, coords, accepted, createdAt, isGunshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', {
+    level, label, reqName, cSign,
+    pData and json.encode(pData) or nil,
     json.encode(coords), json.encode({}), now, 0
   }, function(id)
     if id and id > 0 then
       local call = {
         id            = id,
         level         = level,
-        label         = tostring(label or ''):sub(1, 64),
+        label         = label,
         requesterSrc  = src,
         requesterName = reqName,
         callsign      = cSign,
@@ -672,6 +701,7 @@ RegisterNetEvent('pop_police:requestBackup', function(level, label, coords)
         TriggerClientEvent('pop_police:newBackup', dst, call)
       end
       broadcastCalls()
+      mdt('FromF10', call, { source = 'backup', code = '10-78', titleKey = 'mdt_call_backup', title = label ~= '' and label or nil, creatorSrc = src })
     end
   end)
 end)
@@ -682,22 +712,20 @@ RegisterNetEvent('pop_police:acceptBackup', function(callId)
   if not c or not onDuty[src] then return end
 
   if not onDuty[src].patrol then
-    TriggerClientEvent('pop_police:toast', src, 'Action impossible : Vous n\'êtes dans aucune patrouille.')
+    TriggerClientEvent('pop_police:toast', src, L('f10_no_patrol'))
     return
   end
 
-  -- On sauvegarde le nom de la patrouille pour l'afficher sur les pastilles UI
-  c.accepted[tostring(src)] = onDuty[src].patrol.callsign or onDuty[src].callsign or 'Unité'
-  -- [NOUVEAU] Sauvegarde de l'acceptation
-  exports.oxmysql:query('UPDATE tab_police_calls SET accepted = ? WHERE id = ?', { json.encode(c.accepted), callId })
+  c.accepted[tostring(src)] = onDuty[src].patrol.callsign or onDuty[src].callsign or L('f10_unit')
+  MySQL.query('UPDATE tab_police_calls SET accepted = ? WHERE id = ?', { json.encode(c.accepted), callId })
 
   TriggerClientEvent('pop_police:backupAccepted', src, c)
-  
+
   local accepterName = c.accepted[tostring(src)]
   for _, dst in ipairs(getPoliceSources()) do
     TriggerClientEvent('pop_police:notifyAcceptance', dst, c, accepterName)
   end
-  
+
   broadcastCalls()
 end)
 
@@ -705,78 +733,78 @@ RegisterNetEvent('pop_police:assignAllToCall', function(callId)
   local src = source
   local c = calls[callId]
   if not c or not onDuty[src] then return end
-  
+
   c.allAssigned = true
   for _, dst in ipairs(getPoliceSources()) do
     c.accepted[tostring(dst)] = true
     TriggerClientEvent('pop_police:backupAccepted', dst, c)
   end
-  
-  -- [NOUVEAU] Sauvegarde de l'assignation globale
-  exports.oxmysql:query('UPDATE tab_police_calls SET allAssigned = 1, accepted = ? WHERE id = ?', { json.encode(c.accepted), callId })
+
+  MySQL.query('UPDATE tab_police_calls SET allAssigned = 1, accepted = ? WHERE id = ?', { json.encode(c.accepted), callId })
   broadcastCalls()
 end)
+
+-- Retire un appel du F10 sans prévenir le MDT (utilisé quand la fermeture vient du MDT).
+local function removeCall(callId)
+  if not calls[callId] then return false end
+  calls[callId] = nil
+  MySQL.query('DELETE FROM tab_police_calls WHERE id = ?', { callId })
+  for _, dst in ipairs(getPoliceSources()) do
+    TriggerClientEvent('pop_police:callRemoved', dst, callId)
+  end
+  broadcastCalls()
+  return true
+end
 
 RegisterNetEvent('pop_police:removeCall', function(callId)
   local src = source
   if not onDuty[src] then return end
-  if calls[callId] then
-    calls[callId] = nil
-    -- [NOUVEAU] Suppression définitive BDD
-    exports.oxmysql:query('DELETE FROM tab_police_calls WHERE id = ?', { callId })
-    
-    for _, dst in ipairs(getPoliceSources()) do
-      TriggerClientEvent('pop_police:callRemoved', dst, callId)
-    end
-    broadcastCalls()
-  end
+  if removeCall(callId) then mdt('CloseFromF10', callId, src) end
 end)
 
 RegisterNetEvent('pop_police:clearAllCalls', function()
   local src = source
   if not onDuty[src] then return end
+  local ids = {}
   for cid in pairs(calls) do
+    ids[#ids + 1] = cid
     for _, dst in ipairs(getPoliceSources()) do
       TriggerClientEvent('pop_police:callRemoved', dst, cid)
     end
   end
   calls = {}
-  
-  -- [NOUVEAU] On vide la table proprement
-  exports.oxmysql:query('DELETE FROM tab_police_calls', {})
+
+  MySQL.query('DELETE FROM tab_police_calls', {})
   broadcastCalls()
+  for _, cid in ipairs(ids) do mdt('CloseFromF10', cid, src) end
 end)
 
 -- Synchro initiale quand l'UI demande l'état complet (à l'ouverture de la tablette)
 RegisterNetEvent('pop_police:requestSync', function()
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  
-  -- SÉCURITÉ : On vérifie juste qu'il s'agit bien d'un policier ou d'un admin
-  if not isPlayerAllowed(p) then return end
+  if not isPlayerAllowed(src) then return end
 
-  local myJob = p.job.name
+  local jobData = Bridge.GetJob(src) or {}
+  local ident = Bridge.GetIdentifier(src)
 
-  getAllUnits(myJob, function(units)
-    -- 2. Envoi des appels en cours
+  getAllUnits(jobData.name, function(units)
     local list = {}
     for _, c in pairs(calls) do list[#list + 1] = c end
     TriggerClientEvent('pop_police:fullSync', src, units, list)
 
-    -- 3. Envoi des avis de recherche
     local vList = {}
     for _, v in pairs(wantedVehicles) do vList[#vList + 1] = v end
     local cList = {}
     for _, c in pairs(wantedCitizens) do cList[#cList + 1] = c end
     TriggerClientEvent('pop_police:syncWanted', src, vList, cList)
 
-    -- 4. Récupération du profil BDD de l'agent
-    exports.oxmysql:query('SELECT matricule, grade FROM tab_police_officers WHERE identifier = ? AND matricule != "" LIMIT 1', { p.identifier }, function(rows)
+    -- Profil de l'agent (sans identifier : il n'est jamais envoyé à la NUI)
+    MySQL.query('SELECT matricule, grade FROM tab_police_officers WHERE identifier = ? AND matricule != "" LIMIT 1', { ident or '' }, function(rows)
       local mat = ''
-      local grade = p.job.grade_label or p.job.grade_name or ''
+      local grade = jobData.gradeLabel or ''
 
-      if Config.DevMode and not isPoliceJob(p.job.name) then
-          grade = Config.DevGrade
+      if Config.DevMode and not isPoliceJob(jobData.name) then
+        grade = Config.DevGrade
       end
 
       if rows and rows[1] then
@@ -786,11 +814,7 @@ RegisterNetEvent('pop_police:requestSync', function()
         end
       end
 
-      TriggerClientEvent('pop_police:myProfile', src, {
-        matricule  = mat,
-        grade      = grade,
-        identifier = p.identifier
-      })
+      TriggerClientEvent('pop_police:myProfile', src, { matricule = mat, grade = grade })
     end)
   end)
 end)
@@ -807,36 +831,22 @@ end)
 
 AddEventHandler('playerDropped', function()
   local src = source
-  if onDuty[src] then
-    local job = onDuty[src].job
-    local pId = onDuty[src].patrolId
-    autoRemoveCalls(src, pId)
-    if pId then
-      exports.oxmysql:query('DELETE FROM tab_police_patrols WHERE id=?', { pId }, function() end)
-    end
-    local p = ESX.GetPlayerFromId(src)
-    if p then
-      exports.oxmysql:query('UPDATE tab_police_officers SET on_duty=0 WHERE identifier=? AND job=?', { p.identifier, job })
-    end
-    onDuty[src] = nil
-    globalOfficerStates[src] = nil -- Nettoyage position
-    broadcastUnits(job)
-  end
+  endDuty(src, false)
   lastGunshotAlerts[src] = nil
   lastExternalCalls[src] = nil
 end)
 
-AddEventHandler('esx:setJob', function(playerId, job, lastJob)
-  local p = ESX.GetPlayerFromId(playerId)
-  if onDuty[playerId] and not isPlayerAllowed(p) then
-    local oldJob = onDuty[playerId].job
-    local pId = onDuty[playerId].patrolId
-    autoRemoveCalls(playerId, pId)
-    onDuty[playerId] = nil
-    globalOfficerStates[playerId] = nil -- Nettoyage position
-    TriggerClientEvent('pop_police:dutyState', playerId, false)
-    broadcastUnits(oldJob)
+-- Retour au choix du personnage : même nettoyage qu'un départ.
+Bridge.OnPlayerUnloaded(function(src)
+  endDuty(src, true)
+end)
+
+-- Changement de métier : fin de service si le joueur n'est plus autorisé.
+Bridge.OnJobChange(function(src)
+  if onDuty[src] and not isPlayerAllowed(src) then
+    endDuty(src, true)
   end
+  if Mdt and Mdt.OnJobChange then pcall(Mdt.OnJobChange, src) end
 end)
 
 -- ============================
@@ -844,11 +854,9 @@ end)
 -- ============================
 RegisterNetEvent('pop_police:searchVehicle', function(query)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not isPlayerAllowed(p) then return end
+  if not isPlayerAllowed(src) then return end
   if not onDuty[src] then return end
 
-  -- Nettoyage de la saisie
   query = tostring(query or ''):match('^%s*(.-)%s*$') or ''
   if #query < 2 then
     TriggerClientEvent('pop_police:vehicleResults', src, {})
@@ -856,23 +864,11 @@ RegisterNetEvent('pop_police:searchVehicle', function(query)
   end
   query = query:sub(1, 32)
 
-  local param = '%' .. query .. '%'
-  exports.oxmysql:query('SELECT plate, vehicle FROM owned_vehicles WHERE plate LIKE ? LIMIT 10', { param }, function(rows)
-    local results = {}
-    if rows then
-      for _, row in ipairs(rows) do
-        local model = 'Inconnu'
-        if row.vehicle then
-          local ok, vehData = pcall(json.decode, row.vehicle)
-          if ok and vehData and vehData.model then
-            model = tostring(vehData.model)
-          end
-        end
-        results[#results + 1] = { plate = row.plate, model = model }
-      end
-    end
-    TriggerClientEvent('pop_police:vehicleResults', src, results)
-  end)
+  local results = {}
+  for _, row in ipairs(Db.SearchPlates(query, 10)) do
+    results[#results + 1] = { plate = row.plate, model = row.model or L('f10_unknown_model') }
+  end
+  TriggerClientEvent('pop_police:vehicleResults', src, results)
 end)
 
 -- ============================
@@ -880,11 +876,9 @@ end)
 -- ============================
 RegisterNetEvent('pop_police:searchCitizen', function(query)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  if not isPlayerAllowed(p) then return end
+  if not isPlayerAllowed(src) then return end
   if not onDuty[src] then return end
 
-  -- Nettoyage de la saisie
   query = tostring(query or ''):match('^%s*(.-)%s*$') or ''
   if #query < 2 then
     TriggerClientEvent('pop_police:citizenResults', src, {})
@@ -892,24 +886,12 @@ RegisterNetEvent('pop_police:searchCitizen', function(query)
   end
   query = query:sub(1, 64)
 
-  local param = '%' .. query .. '%'
-  exports.oxmysql:query(
-    'SELECT identifier, firstname, lastname, dateofbirth FROM users WHERE CONCAT(firstname, \' \', lastname) LIKE ? OR lastname LIKE ? OR firstname LIKE ? LIMIT 10',
-    { param, param, param },
-    function(rows)
-      local results = {}
-      if rows then
-        for _, row in ipairs(rows) do
-          results[#results + 1] = {
-            name       = ('%s %s'):format(row.firstname or '', row.lastname or ''),
-            dob        = row.dateofbirth or '',
-            identifier = row.identifier or '',
-          }
-        end
-      end
-      TriggerClientEvent('pop_police:citizenResults', src, results)
-    end
-  )
+  -- Correctif : l'identifier n'est plus envoyé à la NUI (il était affiché en clair).
+  local results = {}
+  for _, row in ipairs(Db.SearchCitizens(query, 10)) do
+    results[#results + 1] = { name = row.name, dob = row.dob or '' }
+  end
+  TriggerClientEvent('pop_police:citizenResults', src, results)
 end)
 
 -- ============================
@@ -920,79 +902,67 @@ local function broadcastWanted()
   for _, v in pairs(wantedVehicles) do vList[#vList + 1] = v end
   local cList = {}
   for _, c in pairs(wantedCitizens) do cList[#cList + 1] = c end
-  
-  -- On récupère tous les joueurs connectés sur le serveur
-  local xPlayers = ESX.GetPlayers()
-  for i=1, #xPlayers, 1 do
-    local xPlayer = ESX.GetPlayerFromId(xPlayers[i])
-    -- Si le joueur est un policier ou admin (en service ou pas), on lui synchronise la liste
-    if xPlayer and isPlayerAllowed(xPlayer) then
-      TriggerClientEvent('pop_police:syncWanted', xPlayers[i], vList, cList)
+
+  for _, src in ipairs(Bridge.GetPlayers()) do
+    if isPlayerAllowed(src) then
+      TriggerClientEvent('pop_police:syncWanted', src, vList, cList)
     end
   end
 end
 
 RegisterNetEvent('pop_police:addWantedVehicle', function(data)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  
-  -- SÉCURITÉ : On vérifie que le joueur est policier ou admin
-  if not isPlayerAllowed(p) or type(data) ~= 'table' then return end
+  if not isPlayerAllowed(src) or type(data) ~= 'table' then return end
   local plate, model, note = str(data.plate, 16), str(data.model, 64), str(data.note, 1000)
 
-  exports.oxmysql:insert('INSERT INTO tab_wanted_vehicles (plate, model, note) VALUES (?, ?, ?)', {
+  MySQL.insert('INSERT INTO tab_wanted_vehicles (plate, model, note) VALUES (?, ?, ?)', {
     plate, model, note
   }, function(id)
     if id and id > 0 then
       wantedVehicles[tostring(id)] = { id = id, plate = plate, model = model, note = note }
       broadcastWanted()
-      -- TriggerClientEvent('pop_police:toast', src, 'Véhicule ajouté aux avis de recherche.')
     else
-      TriggerClientEvent('pop_police:toast', src, 'Erreur DB: Impossible d\'ajouter le véhicule.')
+      TriggerClientEvent('pop_police:toast', src, L('f10_db_error'))
     end
   end)
 end)
 
 RegisterNetEvent('pop_police:removeWantedVehicle', function(id)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  
-  if not isPlayerAllowed(p) or not id then return end
+  if not isPlayerAllowed(src) or not id then return end
+  id = tonumber(id)
+  if not id then return end
 
-  exports.oxmysql:query('DELETE FROM tab_wanted_vehicles WHERE id = ?', { id }, function(rowsChanged)
+  MySQL.query('DELETE FROM tab_wanted_vehicles WHERE id = ?', { id }, function()
     wantedVehicles[tostring(id)] = nil
     broadcastWanted()
-    -- TriggerClientEvent('pop_police:toast', src, 'Avis de recherche supprimé.')
   end)
 end)
 
 RegisterNetEvent('pop_police:addWantedCitizen', function(data)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  
-  if not isPlayerAllowed(p) or type(data) ~= 'table' then return end
+  if not isPlayerAllowed(src) or type(data) ~= 'table' then return end
   local name, reason, desc = str(data.name, 64), str(data.reason, 255), str(data.desc, 1000)
 
-  exports.oxmysql:insert('INSERT INTO tab_wanted_citizens (name, reason, `desc`) VALUES (?, ?, ?)', {
+  MySQL.insert('INSERT INTO tab_wanted_citizens (name, reason, `desc`) VALUES (?, ?, ?)', {
     name, reason, desc
   }, function(id)
     if id and id > 0 then
       wantedCitizens[tostring(id)] = { id = id, name = name, reason = reason, desc = desc }
       broadcastWanted()
-      -- TriggerClientEvent('pop_police:toast', src, 'Citoyen ajouté aux avis de recherche.')
     else
-      TriggerClientEvent('pop_police:toast', src, 'Erreur DB: Impossible d\'ajouter le citoyen.')
+      TriggerClientEvent('pop_police:toast', src, L('f10_db_error'))
     end
   end)
 end)
 
 RegisterNetEvent('pop_police:removeWantedCitizen', function(id)
   local src = source
-  local p = ESX.GetPlayerFromId(src)
-  
-  if not isPlayerAllowed(p) or not id then return end
+  if not isPlayerAllowed(src) or not id then return end
+  id = tonumber(id)
+  if not id then return end
 
-  exports.oxmysql:query('DELETE FROM tab_wanted_citizens WHERE id = ?', { id }, function(rowsChanged)
+  MySQL.query('DELETE FROM tab_wanted_citizens WHERE id = ?', { id }, function()
     wantedCitizens[tostring(id)] = nil
     broadcastWanted()
   end)
@@ -1011,45 +981,47 @@ RegisterNetEvent('pop_police:gunshotDetected', function(coords)
   if lastGunshotAlerts[src] and (now - lastGunshotAlerts[src]) < 10 then return end
   lastGunshotAlerts[src] = now
 
-  -- Vérification des superpositions de zones
+  -- Une seule alerte par zone (85 m)
   local cv = vector3(coords.x, coords.y, coords.z)
   for _, call in pairs(calls) do
-      if call.isGunshot and call.coords then
-          if #(cv - vector3(call.coords.x + 0.0, call.coords.y + 0.0, call.coords.z + 0.0)) <= 85.0 then return end
-      end
+    if call.isGunshot and call.coords then
+      if #(cv - vector3(call.coords.x + 0.0, call.coords.y + 0.0, call.coords.z + 0.0)) <= 85.0 then return end
+    end
   end
 
   globalAlertCounter = globalAlertCounter + 1
   local alertNum = globalAlertCounter
+  local label, requester = L('f10_gunshot_label'), L('f10_gunshot_requester')
+  local dept = Config.DeptNames.default or 'LSPD'
 
-  -- [NOUVEAU] Insertion de l'alerte de tir en BDD
-  exports.oxmysql:insert('INSERT INTO tab_police_calls (level, label, requesterName, callsign, coords, accepted, createdAt, isGunshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', {
-    3, 'Coups de feu en cours', 'Appel', 'LSPD', 
+  MySQL.insert('INSERT INTO tab_police_calls (level, label, requesterName, callsign, coords, accepted, createdAt, isGunshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', {
+    3, label, requester, dept,
     json.encode(coords), json.encode({}), now, 1
   }, function(id)
     if id and id > 0 then
       local call = {
         id            = id,
         level         = 3,
-        label         = 'Coups de feu en cours',
+        label         = label,
         requesterSrc  = 0,
-        requesterName = 'Appel',
-        callsign      = 'LSPD',
-        patrol        = nil, 
+        requesterName = requester,
+        callsign      = dept,
+        patrol        = nil,
         coords        = coords,
         accepted      = {},
         createdAt     = now,
         isGunshot     = true,
         alertNum      = alertNum
       }
-      
+
       calls[id] = call
 
       for _, dst in ipairs(getPoliceSources()) do
         TriggerClientEvent('pop_police:newBackup', dst, call)
       end
-      
+
       broadcastCalls()
+      mdt('FromF10', call, { source = 'gunshot', code = '10-71', titleKey = 'mdt_call_gunshot' })
     end
   end)
 end)
@@ -1058,70 +1030,113 @@ end)
 -- EXPORTS & API EXTERNE
 -- ============================
 
--- Fonction globale pour créer un appel depuis n'importe quel script
-local function createExternalCall(level, label, coords, requesterName, callsign)
-    -- Sécurisation et formatage des données entrantes
-    level = tonumber(level) or 1
-    if level < 1 then level = 1 elseif level > 3 then level = 3 end
-    label = tostring(label or 'Alerte Système'):sub(1, 64)
-    requesterName = tostring(requesterName or 'Centrale 911'):sub(1, 64)
-    callsign = tostring(callsign or 'DISPATCH'):sub(1, 32)
+-- Crée une alerte F10 (et son appel MDT). extra : voir SPEC §5.3 ; extra.sync = true (dans un thread)
+-- attend les insertions et renvoie l'id de l'appel MDT, sinon renvoie true tout de suite.
+local function createExternalCall(level, label, coords, requesterName, callsign, extra)
+  level = clampLevel(level)
+  label = tostring(label or L('f10_ext_label')):sub(1, 64)
+  requesterName = tostring(requesterName or L('f10_ext_requester')):sub(1, 64)
+  callsign = tostring(callsign or L('f10_ext_callsign')):sub(1, 32)
 
-    coords = sanitizeCoords(coords)
-    if not coords then
-        print("^1[pop_police] Erreur Export : Coordonnées invalides pour l'alerte '"..label.."'.^0")
-        return false
+  coords = sanitizeCoords(coords)
+  if not coords then
+    print(('^1[pop_police] createCall: invalid coords for "%s".^0'):format(label))
+    return false
+  end
+
+  local now = os.time()
+  globalAlertCounter = globalAlertCounter + 1
+  local alertNum = globalAlertCounter
+
+  local query = 'INSERT INTO tab_police_calls (level, label, requesterName, callsign, coords, accepted, createdAt, isGunshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  local params = { level, label, requesterName, callsign, json.encode(coords), json.encode({}), now, 0 }
+
+  local function done(id)
+    if not id or id <= 0 then return nil end
+    local call = {
+      id            = id,
+      level         = level,
+      label         = label,
+      requesterSrc  = 0, -- 0 = système
+      requesterName = requesterName,
+      callsign      = callsign,
+      patrol        = nil,
+      coords        = coords,
+      accepted      = {},
+      createdAt     = now,
+      isGunshot     = false,
+      alertNum      = alertNum
+    }
+    calls[id] = call
+
+    for _, dst in ipairs(getPoliceSources()) do
+      TriggerClientEvent('pop_police:newBackup', dst, call)
     end
+    broadcastCalls()
+    return mdt('FromF10', call, extra or { source = 'alert', code = '10-90', title = label })
+  end
 
-    local now = os.time()
-
-    globalAlertCounter = globalAlertCounter + 1
-    local alertNum = globalAlertCounter
-
-    -- Insertion BDD
-    exports.oxmysql:insert('INSERT INTO tab_police_calls (level, label, requesterName, callsign, coords, accepted, createdAt, isGunshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', {
-        level, label, requesterName, callsign, 
-        json.encode(coords), json.encode({}), now, 0
-    }, function(id)
-        if id and id > 0 then
-            local call = {
-                id            = id,
-                level         = level,
-                label         = label,
-                requesterSrc  = 0, -- 0 indique que c'est le système
-                requesterName = requesterName,
-                callsign      = callsign,
-                patrol        = nil,
-                coords        = coords,
-                accepted      = {},
-                createdAt     = now,
-                isGunshot     = false,
-                alertNum      = alertNum
-            }
-            calls[id] = call
-
-            -- Diffusion à tous les policiers en service
-            for _, dst in ipairs(getPoliceSources()) do
-                TriggerClientEvent('pop_police:newBackup', dst, call)
-            end
-            broadcastCalls()
-        end
-    end)
-    
-    return true
+  if extra and extra.sync then
+    return done(MySQL.insert.await(query, params))
+  end
+  MySQL.insert(query, params, done)
+  return true
 end
 
--- Création de l'export Serveur (Méthode la plus sécurisée)
-exports('createCall', createExternalCall)
-
--- Création de l'Event Net (Pour les scripts qui n'ont qu'une logique client)
-RegisterNetEvent('pop_police:server:createExternalCall', function(level, label, coords, requesterName, callsign)
-    local src = source
-    local now = os.time()
-    
-    -- [SÉCURITÉ ANTI-CHEAT] Rate-limit de 5 secondes par joueur pour éviter qu'un modder spam la BDD
-    if lastExternalCalls[src] and (now - lastExternalCalls[src]) < 5 then return end
-    lastExternalCalls[src] = now
-
-    createExternalCall(level, label, coords, requesterName, callsign)
+-- Export serveur : les autres scripts ne peuvent pas passer `extra`.
+exports('createCall', function(level, label, coords, requesterName, callsign)
+  return createExternalCall(level, label, coords, requesterName, callsign)
 end)
+
+-- Event réseau (scripts qui n'ont qu'une logique client)
+RegisterNetEvent('pop_police:server:createExternalCall', function(level, label, coords, requesterName, callsign)
+  local src = source
+  local now = os.time()
+
+  -- Rate-limit de 5 secondes par joueur
+  if lastExternalCalls[src] and (now - lastExternalCalls[src]) < 5 then return end
+  lastExternalCalls[src] = now
+
+  -- Correctif de sécurité : position recalée sur le ped émetteur au-delà de 50 m (ou si invalide).
+  local ped = pedCoords(src)
+  if not ped then return end -- NOTE: ped introuvable côté serveur : alerte refusée (option la plus sûre)
+  local c = sanitizeCoords(coords)
+  if not c or #(vector3(c.x, c.y, c.z) - vector3(ped.x, ped.y, ped.z)) > 50.0 then
+    c = ped
+  end
+
+  createExternalCall(level, label, c, requesterName, callsign)
+end)
+
+-- ============================
+-- API POUR LE MDT (table globale)
+-- ============================
+PopPolice = {
+  IsOnDuty = function(src) return onDuty[tonumber(src) or -1] ~= nil end,
+
+  GetDuty = function(src)
+    local d = onDuty[tonumber(src) or -1]
+    if not d then return nil end
+    return {
+      name = d.name, grade = d.grade, matricule = d.matricule, callsign = d.callsign, situation = d.situation,
+      patrolId = d.patrolId, patrolCallsign = d.patrol and d.patrol.callsign or nil,
+      job = d.job, identifier = d.identifier,
+    }
+  end,
+
+  DutySources = getPoliceSources,
+  SetDuty = function(src, state) return setDuty(tonumber(src), state == true) end,
+  SetSituation = function(src, code) return setSituation(tonumber(src), code) end,
+  CreateExternalCall = createExternalCall,
+
+  MarkAccepted = function(f10Id, src, label)
+    local c = calls[f10Id]
+    if not c then return false end
+    c.accepted[tostring(src)] = tostring(label or L('f10_unit')):sub(1, 32)
+    MySQL.query('UPDATE tab_police_calls SET accepted = ? WHERE id = ?', { json.encode(c.accepted), f10Id })
+    broadcastCalls()
+    return true
+  end,
+
+  RemoveCall = removeCall,
+}
