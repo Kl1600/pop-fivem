@@ -1,6 +1,11 @@
 -- TEMPORAIRE (tests) : reçoit le /patinoire validé par le serveur. Fondu noir de 300 ms, puis
 -- placement à 2 m devant le comptoir. À supprimer avec server/tp_temp.lua.
 
+-- Commande déclarée ici : le chat liste toujours les commandes client. Le serveur valide le droit.
+RegisterCommand('patinoire', function(_, args)
+    TriggerServerEvent('pop_iceskate:server:tpTemp', tonumber(args[1]) or 1)
+end, false)
+
 TriggerEvent('chat:addSuggestion', '/patinoire', 'TP au comptoir de la patinoire (test)', {
     { name = 'n', help = 'numéro de patinoire (1 par défaut)' },
 })
