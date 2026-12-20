@@ -66,6 +66,8 @@ Config.Doors = {
 		--                       'cle' avec meta.doorgroup == cette valeur. Rempli AUTOMATIQUEMENT
 		--                       par le Doorbuilder, ne pas remplir à la main.
 		-- Item = false        -- (legacy) item simple vérifié via getItemCount (sans métadonnée).
+		-- Lockpick = true     -- (pop_lockpick) the door can be lockpicked with the lockpick item.
+		--                       (la porte peut être crochetée avec pop_lockpick)
 
 		--------------------------------
 		-- Priorité d'accès : Key (clé à métadonnée) > Item (legacy) > Jobs

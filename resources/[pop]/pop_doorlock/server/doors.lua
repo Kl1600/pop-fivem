@@ -44,3 +44,38 @@ RegisterNetEvent('pop_doorlock:changeState', function(doorId, state)
     TriggerClientEvent('pop_doorlock:changeDoorState', -1, doorId, state)
     TriggerClientEvent('pop_doorlock:toggled', src, state)
 end)
+
+------------------------------------------------------------------------
+-- Exports serveur (autres ressources, ex. pop_lockpick). Server-side only.
+-- L'appelant a déjà fait ses propres contrôles (distance, objet...) : aucun contrôle de joueur ici.
+------------------------------------------------------------------------
+
+local function doorInfo(id)
+    local d = Doorlock.doors[id]
+    if not d then return nil end
+    return {
+        id = id, model = d.model, distance = d.distance, lockpick = d.lockpick == true,
+        coords = { x = d.coords.x, y = d.coords.y, z = d.coords.z }, state = Doorlock.doorState[id] == true,
+    }
+end
+
+--- { id, model, coords, distance, lockpick, state } (state : true = verrouillée) ou nil.
+exports('GetDoor', function(doorId)
+    return doorInfo(tonumber(doorId))
+end)
+
+--- Liste de toutes les portes (même format que GetDoor).
+exports('GetDoors', function()
+    local list = {}
+    for id in pairs(Doorlock.doors) do list[#list + 1] = doorInfo(id) end
+    return list
+end)
+
+--- Verrouille (true) ou déverrouille (false) une porte et prévient tous les clients. Renvoie true si appliqué.
+exports('SetDoorState', function(doorId, locked)
+    doorId = tonumber(doorId)
+    if type(locked) ~= 'boolean' or not doorId or Doorlock.doorState[doorId] == nil then return false end
+    Doorlock.doorState[doorId] = locked
+    TriggerClientEvent('pop_doorlock:changeDoorState', -1, doorId, locked)
+    return true
+end)

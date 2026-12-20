@@ -67,6 +67,7 @@ function Doorlock.RegisterGroup(group, source, configIndex)
         distance = (ov and ov.distance) or group.Distance or 2.5,
         locked   = locked,
         jobs     = group.Jobs,
+        lockpick = group.Lockpick == true, -- crochetable avec pop_lockpick
         source   = source,          -- 'config' (issu de config.lua) | 'json' (créé au builder)
         configIndex = configIndex,
         doorIds  = {},
@@ -87,6 +88,7 @@ function Doorlock.RegisterGroup(group, source, configIndex)
                 item     = g.item,
                 key      = g.key,
                 jobs     = g.jobs,
+                lockpick = g.lockpick,
             }
             Doorlock.doorState[id] = locked
             g.doorIds[#g.doorIds + 1] = id
@@ -109,6 +111,7 @@ function Doorlock.Persist()
                 Distance = g.distance,
                 Locked   = g.locked,
                 Jobs     = false,
+                Lockpick = g.lockpick or nil,
                 Doors    = {},
             }
             for _, id in ipairs(g.doorIds) do
@@ -126,7 +129,7 @@ function Doorlock.DoorPayload(id)
     local d = Doorlock.doors[id]
     return {
         id = id, model = d.model, coords = d.coords, distance = d.distance,
-        item = d.item, key = d.key, jobs = d.jobs, state = Doorlock.doorState[id],
+        item = d.item, key = d.key, jobs = d.jobs, lockpick = d.lockpick == true, state = Doorlock.doorState[id],
     }
 end
 

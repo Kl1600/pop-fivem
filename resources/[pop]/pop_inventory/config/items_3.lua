@@ -93,7 +93,7 @@ local items = {
     maxStack = 5,
     icon = 'img/unknown.webp',
     tags = { 'tool' },
-    usable = true,
+    usable = false, -- utilisé par pop_lockpick (ALT + clic), pas par clic droit
     gradientColor = 'rgba(180, 140, 90, 0.40)',
   },
   police_barrier = {

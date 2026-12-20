@@ -39,6 +39,16 @@ Doorbuilder keys need an inventory with metadata (pop_inventory, ox_inventory, q
 | `pop_doorlock:changeState` (doorId, locked) | server | lock / unlock request (distance and access checked) |
 | `pop_doorlock:changeDoorState` (doorId, locked) | client | door state sync |
 
+## Server exports
+For other server scripts (e.g. pop_lockpick). No player check: the caller validates first.
+| Export | Returns |
+|---|---|
+| `GetDoor(doorId)` | `{ id, model, coords, distance, lockpick, state }` or `nil` (`state`: true = locked) |
+| `GetDoors()` | list of the same tables |
+| `SetDoorState(doorId, locked)` | `true` if applied (synced to every client) |
+
+`Lockpick = true` in a `Config.Doors` group lets pop_lockpick pick its doors.
+
 Optional resources: pop_admin (same admin list), pop_notify, pop_inventory, ox_target or qb-target.
 
 ---
@@ -81,5 +91,15 @@ Les clés du Doorbuilder demandent un inventaire avec métadonnées (pop_invento
 | `pop_doorlock:builder:request` | serveur | ouvre le Doorbuilder pour un admin (utilisé par pop_admin) |
 | `pop_doorlock:changeState` (doorId, verrouillée) | serveur | demande de verrouillage (distance et accès vérifiés) |
 | `pop_doorlock:changeDoorState` (doorId, verrouillée) | client | synchronisation de l'état |
+
+## Exports serveur
+Pour les autres scripts serveur (ex. pop_lockpick). Aucun contrôle du joueur : l'appelant vérifie avant.
+| Export | Retour |
+|---|---|
+| `GetDoor(doorId)` | `{ id, model, coords, distance, lockpick, state }` ou `nil` (`state` : true = verrouillée) |
+| `GetDoors()` | liste des mêmes tables |
+| `SetDoorState(doorId, verrouillée)` | `true` si appliqué (synchronisé à tous les clients) |
+
+`Lockpick = true` dans un groupe de `Config.Doors` permet à pop_lockpick de crocheter ses portes.
 
 Ressources facultatives : pop_admin (même liste d'admins), pop_notify, pop_inventory, ox_target ou qb-target.

@@ -70,12 +70,13 @@ Application **Police** de POP Tab (19/12, `pop_police/actions/tablet.lua` + `htm
 - pop_management n'affiche plus que les entreprises et administrations (85 blips avant, 19 après) : banques, stations-service, vêtements, barbiers, tatoueurs, LTD, intérim et PDM sont affichés par leur propre script.
 - Corrigés : Binco hors carte (y = -10523), Pearl's posé sur le Lucky Plucker, codes couleur GTA dans les noms. Garages de service visibles seulement par leur métier. Supérettes (24/7, LTD, Robs Liquor) ajoutées.
 
+- **pop_lockpick** : crochetage de véhicules (ALT + clic, mini-jeu pop_skillcheck, casse, alarme, alerte police) et de portes pop_doorlock (`Lockpick = true`), démarrage à chaud (touche Y). Validation serveur avec jeton.
+- **pop_admin** passé au Bridge (tous frameworks). **pop_management** sur QBCore / Qbox, boucle infinie de l'argent de société corrigée sur ESX.
+
 ### Reste à faire
-1. pop_management sur QBCore / Qbox : employés, actions hors ligne, casiers et véhicules lisent encore les tables ESX.
 2. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.
 3. Canevas Claude Design : ajouter les nouvelles UI.
 4. Brancher skillcheck / dialog sur le crochetage, le vol de véhicule et les PNJ.
-5. pop_admin : passer au Bridge (appels ESX directs).
 6. Test complet en jeu, puis corrections.
 
 ## Étape 4 : EMS
