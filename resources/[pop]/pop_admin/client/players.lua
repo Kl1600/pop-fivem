@@ -14,7 +14,7 @@ RegisterNUICallback('playerAction', function(data, cb)
         AdminStartSpectate(tonumber(data.target))
     else
         TriggerServerEvent('pop_admin:playerAction', data)
-        if data.action == 'goto' or data.action == 'kick' or data.action == 'ban' then
+        if data.action == 'goto' or data.action == 'kick' or data.action == 'ban' or data.action == 'warn' then
             SetTimeout(400, function() TriggerServerEvent('pop_admin:requestPlayers') end)
         end
     end

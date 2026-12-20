@@ -1,5 +1,5 @@
 /* pop_admin : menu liste façon GTA, piloté au clavier depuis Lua (messages "nav"). */
-const RES = 'pop_admin';
+const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'pop_admin';
 const $ = (s) => document.querySelector(s);
 let MAX_ROWS = 10;
 
@@ -18,8 +18,14 @@ const S = {
     tw: { hour: 12, minute: 0, frozen: false, weather: 'EXTRASUNNY', blackout: false },
     self: {},
     perms: {}, style: 'list', roles: null, rmembers: {}, rdraft: {},
+    // v2
+    dash: null, duty: true, reports: [], reportsHistory: [], reportOpenCount: 0, report: null,
+    sanctionsFound: [], sanctionsQuery: '', sanctionsHist: null, teleports: [], tpCanManage: false, discord: [],
 };
+S.cfg.dashRefresh = 10; S.cfg.banDurations = [0, 60, 1440, 10080, 43200]; S.cfg.reportMaxLength = 250;
 const can = (p) => S.perms[p] === true;
+window.AdminState = S;
+window.AdminCan = can;
 
 const sel = {};    // index des listes ←→, par clé
 const vals = {};   // valeurs saisies, par clé
@@ -30,9 +36,47 @@ let input = null;  // saisie en cours
 const pad = (n) => String(n).padStart(2, '0');
 const money = (n) => `${n > 0 ? '+' : ''}${n} $`;
 
-/* ============== PERSONAS (positions sauvegardées, locales) ============== */
-function loadPersonas() { try { return JSON.parse(localStorage.getItem('tab_admin_personas') || '[]'); } catch (e) { return []; } }
-function savePersonas(a) { try { localStorage.setItem('tab_admin_personas', JSON.stringify(a)); } catch (e) {} }
+/* Dates en secondes Unix → « jj/mm hh:mm ». Durées de ban en minutes → « Permanent », « 3 h », « 1 j ». */
+function fmtDate(ts) {
+    if (!ts) return '';
+    const d = new Date(Number(ts) * 1000);
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(Number(ts) * 1000);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function durLabel(m) {
+    m = Number(m) || 0;
+    if (m <= 0) return 'Permanent';
+    if (m % 1440 === 0) return `${m / 1440} j`;
+    if (m % 60 === 0) return `${m / 60} h`;
+    return `${m} min`;
+}
+const TYPE_LABEL = { warn: 'Avertissement', kick: 'Expulsion', ban: 'Ban' };
+function sanctionLabel(s) { return s.type === 'ban' ? `Ban · ${durLabel(s.minutes)}` : (TYPE_LABEL[s.type] || s.type); }
+function sanctionStatus(s) {
+    if (s.type !== 'ban') return '';
+    if (s.revoked) return `levé par ${s.revokedBy || '?'} le ${fmtDate(s.revokedAt)}`;
+    return s.active ? 'en cours' : 'expiré';
+}
+const countsText = (c) => `${c.warns || 0} avert. · ${c.kicks || 0} expuls. · ${c.bans || 0} ban`;
+const DISCORD_LABEL = { sanctions: 'Sanctions', money: 'Argent', items: 'Items', roles: 'Rôles', reports: 'Reports', connections: 'Connexions' };
+const LOADING = { type: 'button', label: 'Chargement…', disabled: true };
+
+/* ============== ANCIENNES POSITIONS LOCALES (import unique vers les téléportations partagées) ============== */
+function loadPersonas() { try { const a = JSON.parse(localStorage.getItem('tab_admin_personas') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function importPersonas() {
+    const fin = (n) => typeof n === 'number' && isFinite(n);
+    const list = loadPersonas()
+        .filter(p => p && typeof p.label === 'string' && fin(p.x) && fin(p.y) && fin(p.z))
+        .slice(0, 50)
+        .map(p => ({ label: p.label.slice(0, 40), x: p.x, y: p.y, z: p.z, h: fin(p.h) ? p.h : 0 }));
+    if (list.length) post('tpImport', { list });
+    try { localStorage.removeItem('tab_admin_personas'); } catch (e) {}
+    render();
+}
 
 /* ============== HELPERS D'ITEMS ============== */
 const ICONS = {
@@ -46,6 +90,10 @@ const ICONS = {
     tools: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     roles: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+    dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    reports: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8"/><path d="M8 12h5"/>',
+    sanctions: '<path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/>',
+    teleports: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
 };
 const iconHtml = (name) => ICONS[name]
     ? `<span class="m-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg></span>`
@@ -73,7 +121,10 @@ const QTY = [1, 5, 10, 25, 50, 100];
 const ACCOUNTS = [['Cash', 'money'], ['Banque', 'bank'], ['Argent sale', 'black_money']];
 const GROUPS = ['user', 'mod', 'admin', 'superadmin'];
 const STYLES = [['Liste', 'list'], ['Grand', 'big']];
-const DURATIONS = [['Permanent', 0], ['1 heure', 60], ['1 jour', 1440], ['1 semaine', 10080], ['1 mois', 43200]];
+let DURATIONS = [];
+function buildDurations() { DURATIONS = (S.cfg.banDurations || []).map(m => [durLabel(m), Number(m) || 0]); }
+buildDurations();
+window.AdminDurations = () => DURATIONS;
 
 const findPlayer = (id) => S.players.find(p => p.id === id);
 const roleById = (id) => S.roles && S.roles.roles.find(r => r.id === id);
@@ -90,8 +141,20 @@ const MENUS = {
     root: () => ({
         title: 'Administration', sub: 'Menu principal',
         items: [
+            can('dashboard') && (S.style === 'big'
+                ? btn('Tableau de bord', () => openPanel('dash'), { icon: 'dash', right: '›', desc: 'Joueurs, staff, reports et état du serveur.' })
+                : sub('Tableau de bord', 'dash', null, { icon: 'dash', right: S.dash ? `${S.dash.staffOnDuty} en service` : '', desc: 'Joueurs, staff, reports et état du serveur.', onEnter: () => post('dashRequest') })),
             can('self') && sub('Personnel', 'self', null, { icon: 'self', right: (S.self && S.self.godmode) ? 'Godmode actif' : '', desc: 'Noclip, godmode, invisible, soins, téléportation.' }),
             can('players.view') && sub('Joueurs', 'players', null, { icon: 'players', right: String(S.players.length), desc: 'Joueurs connectés et actions.', onEnter: () => post('requestPlayers') }),
+            can('reports.view') && (S.style === 'big'
+                ? btn('Reports', () => openPanel('reports'), { icon: 'reports', right: S.reportOpenCount > 0 ? `${S.reportOpenCount}  ›` : '›', desc: "Demandes d'aide des joueurs." })
+                : sub('Reports', 'reports', null, { icon: 'reports', right: S.reportOpenCount > 0 ? String(S.reportOpenCount) : '', desc: "Demandes d'aide des joueurs.", onEnter: () => post('reportsRequest', { scope: 'open' }) })),
+            can('sanctions.view') && (S.style === 'big'
+                ? btn('Sanctions', () => openPanel('sanctions'), { icon: 'sanctions', right: '›', desc: 'Historique des avertissements, expulsions et bans.' })
+                : sub('Sanctions', 'sanctions', null, { icon: 'sanctions', desc: 'Historique des avertissements, expulsions et bans.', onEnter: () => { vals.sc_q = ''; S.sanctionsQuery = ''; post('sanctionsSearch', { query: '' }); } })),
+            can('teleports.use') && (S.style === 'big'
+                ? btn('Téléportations', () => openPanel('teleports'), { icon: 'teleports', right: '›', desc: 'Positions partagées par le staff.' })
+                : sub('Téléportations', 'teleports', null, { icon: 'teleports', desc: 'Positions partagées par le staff.', onEnter: () => post('tpRequest') })),
             can('vehicles') && sub('Véhicules', 'vehicles', null, { icon: 'vehicles', desc: 'Apparition, réparation, véhicules persistants.' }),
             can('players.items') && sub('Items', 'items', null, { icon: 'items', desc: 'Donner un item à soi ou à un joueur.', onEnter: () => post('requestItems') }),
             can('jobs.manage') && sub('Jobs', 'jobs', null, { icon: 'jobs', desc: 'Jobs, grades et argent des sociétés.', onEnter: () => post('requestJobs') }),
@@ -109,7 +172,8 @@ const MENUS = {
         return {
             title: 'Personnel', sub: 'Actions sur soi',
             items: [
-                toggle('Noclip', S.self.noclip, q('noclip'), { desc: `Raccourci : [${S.cfg.keys.noclip || 'F7'}]. Shift rapide, Alt lent.` }),
+                toggle('En service', S.duty, () => post('dutySet', { state: !S.duty }), { desc: 'En service, tu reçois les alertes de reports.' }),
+                toggle('Noclip', S.self.noclip, q('noclip'),{ desc: `Raccourci : [${S.cfg.keys.noclip || 'F7'}]. Shift rapide, Alt lent.` }),
                 toggle('Godmode', S.self.godmode, q('godmode')),
                 toggle('Invisible', S.self.invisible, q('invisible')),
                 toggle('Afficher les noms', S.self.shownames, q('shownames')),
@@ -150,8 +214,12 @@ const MENUS = {
                 btn('Soigner', act('heal')),
                 btn('Réanimer', act('revive')),
                 btn('Tuer', act('kill'), { confirm: true, danger: true }),
-                btn('Expulser', act('kick', { reason: 'Expulsé par un admin' }), { confirm: true, danger: true }),
+                can('players.warn') && sub('Avertir', 'warn', { id: p.id, name: p.name }, { onEnter: () => { vals.warn_reason = ''; } }),
+                sub('Expulser', 'kick', { id: p.id, name: p.name }, { danger: true, onEnter: () => { vals.kick_reason = ''; } }),
                 sub('Bannir', 'ban', { id: p.id, name: p.name }, { danger: true }),
+                can('sanctions.view') && (S.style === 'big'
+                    ? btn('Sanctions', () => openPanel('sanctions', { target: p.id }), { right: '›' })
+                    : sub('Sanctions', 'sanctionsPlayer', { target: p.id, name: p.name }, { onEnter: () => { S.sanctionsHist = null; post('sanctionsPlayer', { target: p.id }); } })),
                 sep('Gestion'),
                 sub('Argent', 'money', { id: p.id, name: p.name }),
                 sub('Job', 'pjob', { id: p.id, name: p.name }, { right: p.jobLabel || '' }),
@@ -271,14 +339,215 @@ const MENUS = {
     ban: (a) => ({
         title: 'Bannir', sub: a.name,
         items: [
-            field('Raison', 'ban_reason', { placeholder: 'Banni' }),
+            field('Motif', 'ban_reason', { max: 120 }),
             list('Durée', 'ban_dur', DURATIONS),
             btn('Confirmer le bannissement', () => post('playerAction', {
                 action: 'ban', target: a.id,
-                reason: vals.ban_reason || 'Banni', minutes: listValue('ban_dur', DURATIONS),
+                reason: vals.ban_reason || '', minutes: listValue('ban_dur', DURATIONS),
             }), { confirm: true, danger: true }),
         ],
     }),
+
+    warn: (a) => ({
+        title: 'Avertir', sub: a.name,
+        items: [
+            field('Motif', 'warn_reason', { max: 120 }),
+            btn("Envoyer l'avertissement", () => post('playerAction', { action: 'warn', target: a.id, reason: vals.warn_reason || '' }), { confirm: true }),
+        ],
+    }),
+
+    kick: (a) => ({
+        title: 'Expulser', sub: a.name,
+        items: [
+            field('Motif', 'kick_reason', { max: 120 }),
+            btn("Confirmer l'expulsion", () => post('playerAction', { action: 'kick', target: a.id, reason: vals.kick_reason || '' }), { confirm: true, danger: true }),
+        ],
+    }),
+
+    /* ---- v2 : tableau de bord (mode Petit) ---- */
+    dash: () => {
+        const d = S.dash;
+        const items = [];
+        if (!d) items.push(LOADING);
+        else {
+            const t = d.time || {};
+            const res = d.resources || {};
+            items.push(btn('Joueurs en ligne', null, { right: `${d.players} / ${d.maxPlayers}` }));
+            items.push(btn('Staff en service', null, { right: `${d.staffOnDuty} / ${d.staffOnline}` }));
+            const rep = { right: `${d.reportsOpen} · ${d.reportsClaimed} pris en charge` };
+            items.push(can('reports.view')
+                ? sub('Reports ouverts', 'reports', null, Object.assign(rep, { onEnter: () => post('reportsRequest', { scope: 'open' }) }))
+                : btn('Reports ouverts', null, rep));
+            items.push(btn('Sanctions du jour', null, { right: String(d.sanctionsToday) }));
+            items.push(btn('Ressources', null, { right: `${res.started} / ${res.total}`, desc: `${res.started} démarrées sur ${res.total}` }));
+            items.push(btn('Heure du jeu', null, { right: `${pad(t.hour || 0)}:${pad(t.minute || 0)} · ${t.weather || ''}` }));
+            items.push(btn('Heure serveur', null, { right: d.serverTime || '' }));
+        }
+        items.push(sep(''));
+        items.push(toggle('En service', S.duty, () => post('dutySet', { state: !S.duty }), { desc: 'En service, tu reçois les alertes de reports.' }));
+        items.push(btn('Actualiser', () => post('dashRequest')));
+        return { title: 'Tableau de bord', sub: d ? d.serverTime : 'Chargement…', items };
+    },
+
+    /* ---- v2 : reports (mode Petit) ---- */
+    reports: () => {
+        const items = [
+            btn('Actualiser', () => post('reportsRequest', { scope: 'open' })),
+            sub('Historique', 'reportsHistory', null, { onEnter: () => post('reportsRequest', { scope: 'history' }) }),
+            sep(`Ouverts (${S.reports.length})`),
+        ];
+        if (!S.reports.length) items.push({ type: 'button', label: 'Aucun report ouvert', disabled: true });
+        [...S.reports].sort((x, y) => x.id - y.id).forEach(r => items.push(sub(`#${r.id} ${r.name}`, 'report', { id: r.id }, {
+            right: r.status === 'claimed' ? `Pris : ${r.claimedBy || '?'}` : 'Libre',
+            desc: r.preview || '',
+            onEnter: () => { if (!S.report || S.report.id !== r.id) S.report = null; post('reportGet', { id: r.id }); },
+        })));
+        return { title: 'Reports', sub: "Demandes d'aide des joueurs.", items };
+    },
+
+    reportsHistory: () => {
+        const items = [sep(`Clôturés (${S.reportsHistory.length})`)];
+        S.reportsHistory.forEach(r => items.push(sub(`#${r.id} ${r.name}`, 'report', { id: r.id }, {
+            right: fmtDate(r.closedAt), desc: r.preview || '',
+            onEnter: () => { if (!S.report || S.report.id !== r.id) S.report = null; post('reportGet', { id: r.id }); },
+        })));
+        return { title: 'Historique', sub: 'Reports', items };
+    },
+
+    report: (a) => {
+        const r = S.report && S.report.id === a.id ? S.report : null;
+        if (!r) return { title: `Report #${a.id}`, sub: 'Chargement…', items: [LOADING] };
+        const items = [sep('Conversation')];
+        (r.messages || []).forEach(msg => items.push(btn(`${msg.name} : ${msg.text}`, null, {
+            right: fmtTime(msg.at), desc: `${msg.text} · ${fmtDate(msg.at)}`,
+        })));
+        if (r.status === 'closed') {
+            items.push(sep(''));
+            items.push(btn(`Clôturé par ${r.closedBy || '?'} le ${fmtDate(r.closedAt)}`, null));
+        } else if (can('reports.manage')) {
+            items.push(sep('Actions'));
+            if (r.status === 'claimed' && !r.claimedByMe) items.push(btn('Reprendre', () => post('reportClaim', { id: r.id }), { confirm: true, right: r.claimedBy || '' }));
+            else if (r.status !== 'claimed') items.push(btn('Prendre en charge', () => post('reportClaim', { id: r.id })));
+            const key = `rp_reply_${r.id}`;
+            items.push(field('Répondre', key, {
+                max: S.cfg.reportMaxLength,
+                onSubmit: (v) => { if (v) post('reportReply', { id: r.id, text: v }); vals[key] = ''; },
+            }));
+            if (r.src && can('players.teleport')) {
+                items.push(btn('Aller au joueur', () => post('playerAction', { action: 'goto', target: r.src })));
+                items.push(btn('Amener le joueur', () => post('playerAction', { action: 'bring', target: r.src })));
+            }
+            items.push(btn('Clôturer', () => post('reportClose', { id: r.id }), { confirm: true, danger: true }));
+        }
+        return { title: `Report #${r.id}`, sub: `${r.name} · ${r.src ? 'ID ' + r.src : 'hors ligne'}`, items };
+    },
+
+    /* ---- v2 : sanctions (mode Petit) ---- */
+    sanctions: () => {
+        const list = S.sanctionsFound || [];
+        const items = [field('Rechercher', 'sc_q', {
+            placeholder: 'Nom ou license', max: 32,
+            onSubmit: (v) => post('sanctionsSearch', { query: v }),
+        })];
+        items.push(sep(S.sanctionsQuery ? `Résultats pour « ${S.sanctionsQuery} »` : `Joueurs sanctionnés (${list.length})`));
+        if (!list.length) items.push({ type: 'button', label: 'Aucun résultat', disabled: true });
+        list.forEach(p => items.push(sub(p.char ? `${p.name} · ${p.char}` : p.name, 'sanctionsPlayer', { target: p.license, name: p.name }, {
+            right: countsText(p), danger: !!p.banned, desc: p.license,
+            onEnter: () => { S.sanctionsHist = null; post('sanctionsPlayer', { target: p.license }); },
+        })));
+        return { title: 'Sanctions', sub: 'Historique des avertissements, expulsions et bans.', items };
+    },
+
+    sanctionsPlayer: (a) => {
+        const h = S.sanctionsHist;
+        const match = h && (typeof a.target === 'number' ? h.online === a.target : h.license === a.target);
+        if (!match) return { title: a.name || 'Sanctions', sub: 'Chargement…', items: [LOADING] };
+        const c = h.counts || {};
+        const list = h.list || [];
+        const items = [
+            btn('Avertissement', null, { right: String(c.warn || 0) }),
+            btn('Expulsion', null, { right: String(c.kick || 0) }),
+            btn('Ban', null, { right: String(c.ban || 0) }),
+        ];
+        if (h.banned && can('sanctions.unban')) {
+            const active = list.find(s => s.id === h.banned);
+            items.push(btn('Lever le bannissement', () => post('sanctionUnban', { id: h.banned }), {
+                confirm: true, danger: true, disabled: !!active && active.canUnban === false,
+            }));
+        }
+        if (h.online) {
+            const who = { id: h.online, name: h.name };
+            if (can('players.warn')) items.push(sub('Avertir', 'warn', who, { onEnter: () => { vals.warn_reason = ''; } }));
+            if (can('players.kick')) items.push(sub('Expulser', 'kick', who, { danger: true, onEnter: () => { vals.kick_reason = ''; } }));
+            if (can('players.ban')) items.push(sub('Bannir', 'ban', who, { danger: true }));
+        }
+        items.push(sep(`Historique (${list.length})`));
+        list.forEach(s => {
+            const st = sanctionStatus(s);
+            items.push(sub(sanctionLabel(s), 'sanction', { id: s.id }, {
+                right: fmtDate(s.createdAt), danger: !!s.active,
+                desc: `${s.reason} · par ${s.author}${st ? ' · ' + st : ''}`,
+            }));
+        });
+        return { title: h.name || a.name || '?', sub: h.online ? `ID ${h.online} · ${h.license}` : h.license, items };
+    },
+
+    sanction: (a) => {
+        const h = S.sanctionsHist;
+        const s = h && (h.list || []).find(x => x.id === a.id);
+        if (!s) return { title: 'Sanctions', sub: '', items: [] };
+        const info = (label, value) => btn(label, null, { right: value, desc: value });
+        const items = [info('Type', TYPE_LABEL[s.type] || s.type), info('Motif', s.reason), info('Auteur', s.author), info('Date', fmtDate(s.createdAt))];
+        if (s.type === 'ban') {
+            items.push(info('Durée', durLabel(s.minutes)));
+            items.push(info('Fin', s.expiresAt ? fmtDate(s.expiresAt) : 'Permanent'));
+            items.push(info('Statut', sanctionStatus(s)));
+            if (s.active && s.canUnban && can('sanctions.unban')) items.push(btn('Lever le bannissement', () => post('sanctionUnban', { id: s.id }), { confirm: true, danger: true }));
+        }
+        return { title: sanctionLabel(s), sub: `#${s.id} · ${h.name || ''}`, items };
+    },
+
+    /* ---- v2 : téléportations (mode Petit) ---- */
+    teleports: () => {
+        const items = [];
+        if (S.tpCanManage) {
+            items.push(field('Enregistrer ma position', 'tp_label', {
+                placeholder: 'Nom de la position', max: 40,
+                onSubmit: (v) => { if (v) post('tpSave', { label: v }); vals.tp_label = ''; },
+            }));
+            const old = loadPersonas().length;
+            if (old) items.push(btn(`Importer mes positions locales (${old})`, () => importPersonas()));
+        }
+        items.push(sep(`${S.teleports.length} position(s)`));
+        S.teleports.forEach(t => items.push(sub(t.label, 'teleport', { id: t.id }, {
+            right: t.by || '', desc: `Par ${t.by || '?'} · ${fmtDate(t.at)}`,
+        })));
+        return { title: 'Téléportations', sub: 'Positions partagées par le staff.', items };
+    },
+
+    teleport: (a) => {
+        const t = S.teleports.find(x => x.id === a.id);
+        if (!t) return { title: 'Téléportations', sub: '', items: [] };
+        const by = `Par ${t.by || '?'} · ${fmtDate(t.at)}`;
+        return {
+            title: t.label, sub: by,
+            items: [
+                btn('Se téléporter', () => post('tpGo', { id: t.id }), { desc: by }),
+                S.tpCanManage && btn('Supprimer', () => { post('tpDelete', { id: t.id }); back(); }, { confirm: true, danger: true }),
+            ].filter(Boolean),
+        };
+    },
+
+    /* ---- v2 : logs Discord ---- */
+    discord: () => {
+        const items = (S.discord || []).map(c => btn(DISCORD_LABEL[c.key] || c.key, c.configured ? () => post('discordTest', { category: c.key }) : null, {
+            right: c.configured ? 'Configuré' : 'Non configuré',
+            confirm: !!c.configured,
+            desc: c.configured ? 'Envoyer un test' : 'Webhooks dans server.cfg : set pop_admin_webhook_<catégorie> "url"',
+        }));
+        if (!items.length) items.push(LOADING);
+        return { title: 'Logs Discord', sub: 'Webhooks dans server.cfg : set pop_admin_webhook_<catégorie> "url"', items };
+    },
 
     money: (a) => ({
         title: 'Argent', sub: a.name,
@@ -444,7 +713,6 @@ const MENUS = {
                 desc: 'Saisissez un nom pour enregistrer votre apparence actuelle.',
                 onSubmit: (v) => { if (v) { post('charSave', { label: v }); setTimeout(() => post('charRequest'), 600); } vals.ch_label = ''; },
             }),
-            sub('Positions sauvegardées', 'positions'),
             sub('Modèles de ped', 'peds'),
             sep(`Apparences staff (${S.chars.length})`),
         ];
@@ -459,39 +727,6 @@ const MENUS = {
             btn('Supprimer', () => { post('charDelete', { id: a.id }); back(); }, { confirm: true, danger: true }),
         ],
     }),
-
-    positions: () => {
-        const ps = loadPersonas();
-        const items = [field('Sauvegarder ma position', 'pos_label', {
-            placeholder: 'Nom de la position',
-            onSubmit: (v) => {
-                if (!v) return;
-                post('persona', { do_: 'save' }).then(c => {
-                    if (c && c.x !== undefined) {
-                        const arr = loadPersonas();
-                        arr.push({ label: v, x: c.x, y: c.y, z: c.z, h: c.h });
-                        savePersonas(arr);
-                        render();
-                    }
-                });
-                vals.pos_label = '';
-            },
-        })];
-        items.push(sep(`${ps.length} position(s)`));
-        ps.forEach((p, i) => items.push(sub(p.label, 'position', { i })));
-        return { title: 'Positions', sub: 'Téléportation rapide', items };
-    },
-
-    position: (a) => {
-        const p = loadPersonas()[a.i] || {};
-        return {
-            title: p.label || 'Position', sub: p.x !== undefined ? `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}` : '',
-            items: [
-                btn('Aller', () => post('persona', { do_: 'goto', x: p.x, y: p.y, z: p.z, h: p.h, label: p.label })),
-                btn('Supprimer', () => { const arr = loadPersonas(); arr.splice(a.i, 1); savePersonas(arr); back(); }, { confirm: true, danger: true }),
-            ],
-        };
-    },
 
     peds: () => ({
         title: 'Modèles', sub: 'Incarner un ped',
@@ -509,7 +744,8 @@ const MENUS = {
             can('tools') && btn('Éditeur de zones (MapZones)', () => post('openMapZones')),
             can('tools') && btn('Éditeur de portes', () => post('openDoorbuilder')),
             can('logs') && sub('Logs de déconnexion', 'logs', null, { onEnter: () => post('requestLogs') }),
-        ],
+            can('logs.discord') && sub('Logs Discord', 'discord', null, { onEnter: () => post('discordRequest') }),
+        ].filter(Boolean),
     }),
 
     logs: () => {
@@ -535,6 +771,7 @@ function renderSide() {
 function setStyle(style) {
     S.style = style === 'big' ? 'big' : 'list';
     if (S.style !== 'big' && rolesOn()) { window.RolesUI.hide(); post('rolesOpen', { open: false }); }
+    if (S.style !== 'big' && panelOn()) window.PanelUI.close();
     MAX_ROWS = S.style === 'big' ? 9 : 10;
     $('#menu').classList.toggle('big', S.style === 'big');
     post('setStyle', { style: S.style });
@@ -574,7 +811,7 @@ $('#m-list').addEventListener('mouseover', (e) => {
 $('#m-back').addEventListener('click', () => back());
 $('#m-close').addEventListener('click', () => post('close'));
 document.addEventListener('keydown', (e) => {
-    if (!S.open || S.style !== 'big' || input || rolesOn()) return;
+    if (!S.open || S.style !== 'big' || input || rolesOn() || panelOn()) return;
     const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter', Backspace: 'back', Escape: 'back' };
     if (map[e.key]) { e.preventDefault(); nav(map[e.key]); }
 });
@@ -626,7 +863,17 @@ function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/* Tableau de bord (mode Petit) : actualisation automatique seulement tant que l'écran est affiché. */
+let dashTimer = null;
+function syncDashTimer() {
+    const c = current();
+    const want = S.open && c && c.id === 'dash' && !panelOn();
+    if (want && !dashTimer) dashTimer = setInterval(() => post('dashRequest'), Math.max(2, Number(S.cfg.dashRefresh) || 10) * 1000);
+    else if (!want && dashTimer) { clearInterval(dashTimer); dashTimer = null; }
+}
+
 function render() {
+    syncDashTimer();
     if (!S.open) return;
     const c = current();
     const m = build();
@@ -750,6 +997,7 @@ function openInput(it) {
     f.type = 'text';
     f.inputMode = it.numeric ? 'numeric' : 'text';
     f.placeholder = it.placeholder || '';
+    if (it.max) f.maxLength = it.max; else f.removeAttribute('maxlength');
     f.value = vals[it.key] || '';
     box.classList.remove('hidden');
     post('inputFocus', { focus: true });
@@ -792,6 +1040,7 @@ function hideMenu(notify) {
     S.open = false;
     if (input) { input = null; $('#m-input').classList.add('hidden'); }
     $('#menu').classList.add('hidden');
+    syncDashTimer();
 }
 
 function copyText(text) {
@@ -812,7 +1061,11 @@ window.addEventListener('message', (ev) => {
             S.cfg = {
                 keys: m.keys || {}, weathers: m.weathers || [],
                 pedModels: m.pedModels || [], quickVehicles: m.quickVehicles || [],
+                dashRefresh: Number(m.dashRefresh) || 10,
+                banDurations: Array.isArray(m.banDurations) && m.banDurations.length ? m.banDurations : [0, 60, 1440, 10080, 43200],
+                reportMaxLength: Number(m.reportMaxLength) || 250,
             };
+            buildDurations();
             $('#sp-hint').innerHTML = `Visez un joueur · <b>[${esc(S.cfg.keys.spec || 'F')}]</b> Options · <b>[${esc(S.cfg.keys.open || 'F6')}]</b> Quitter`;
             break;
         case 'open':
@@ -824,7 +1077,43 @@ window.addEventListener('message', (ev) => {
         case 'perms': S.perms = m.perms || {}; render(); break;
         case 'roles': S.roles = m.data || null; S.rdraft = {}; render(); if (window.RolesUI) window.RolesUI.data(S.roles); break;
         case 'roleMembers': S.rmembers[m.id] = m.list || []; render(); if (window.RolesUI) window.RolesUI.members(m.id, m.list || []); break;
-        case 'close': hideMenu(false); $('#spec').classList.add('hidden'); if (window.RolesUI) window.RolesUI.hide(); break;
+        case 'close': hideMenu(false); $('#spec').classList.add('hidden'); if (window.RolesUI) window.RolesUI.hide(); if (window.PanelUI) window.PanelUI.hide(); break;
+        /* ---- v2 ---- */
+        case 'dash':
+            S.dash = m.data || null;
+            if (S.dash && typeof S.dash.duty === 'boolean') S.duty = S.dash.duty;
+            render();
+            break;
+        case 'duty':
+            S.duty = m.state === true;
+            if (S.dash) S.dash.duty = S.duty;
+            render();
+            break;
+        case 'reports':
+            if (m.scope === 'history') S.reportsHistory = m.list || [];
+            else S.reports = m.list || [];
+            if (typeof m.openCount === 'number') S.reportOpenCount = m.openCount;
+            render();
+            break;
+        case 'report': S.report = m.data || null; render(); break;
+        case 'reportUpdate': {
+            const r = m.data;
+            if (typeof m.openCount === 'number') S.reportOpenCount = m.openCount;
+            if (r && r.id != null) {
+                const i = S.reports.findIndex(x => x.id === r.id);
+                if (r.status === 'closed') { if (i >= 0) S.reports.splice(i, 1); }
+                else if (i >= 0) S.reports[i] = r;
+                else S.reports.push(r);
+                const c = current();
+                if (S.open && !panelOn() && c && c.id === 'report' && c.args && c.args.id === r.id) post('reportGet', { id: r.id });
+            }
+            render();
+            break;
+        }
+        case 'sanctionsFound': S.sanctionsFound = m.list || []; S.sanctionsQuery = m.query || ''; render(); break;
+        case 'sanctionsHistory': S.sanctionsHist = m.data || null; render(); break;
+        case 'teleports': S.teleports = m.list || []; S.tpCanManage = m.canManage === true; render(); break;
+        case 'discord': S.discord = m.list || []; render(); break;
         case 'nav': nav(m.key); break;
         case 'players': S.players = m.list || []; render(); break;
         case 'items': S.items = m.list || []; render(); break;
@@ -861,6 +1150,7 @@ window.addEventListener('message', (ev) => {
             break;
         case 'copyText': copyText(m.text); break;
     }
+    if (m.action !== 'close' && window.PanelUI) window.PanelUI.data(m.action, m);
 });
 
 /* ============== GESTION DES RÔLES (html/roles.js) ============== */
@@ -868,3 +1158,11 @@ function rolesOn() { return !!(window.RolesUI && window.RolesUI.isOpen()); }
 function openRoles() { if (window.RolesUI) window.RolesUI.show(); }
 window.AdminPost = post;
 window.AdminPlayers = () => S.players;
+
+/* ============== PANNEAUX GRAND (html/panels.js + p-*.js) ============== */
+function panelOn() { return !!(window.PanelUI && window.PanelUI.isOpen()); }
+function openPanel(page, args) { if (window.PanelUI) window.PanelUI.open(page, args); }
+window.AdminCopy = copyText;
+window.AdminRender = () => render();
+window.AdminFmt = { date: fmtDate, time: fmtTime, dur: durLabel, sanction: sanctionLabel, status: sanctionStatus, counts: countsText, typeLabel: TYPE_LABEL, pad };
+window.AdminPersonas = { count: () => loadPersonas().length, importAll: importPersonas };

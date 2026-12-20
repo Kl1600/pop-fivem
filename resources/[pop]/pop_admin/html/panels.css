@@ -1,0 +1,115 @@
+/* pop_admin : panneaux du mode Grand (tableau de bord, reports, sanctions, téléportations).
+   Réutilise les classes r-* de roles.css. Couleurs existantes uniquement : bleu POP #5695C8, rouge #e74c3c, vert #3ddc84, blancs translucides.
+   Propriétés logiques (inline-start / inline-end) pour le droite-à-gauche. */
+#panel { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(6,8,12,.55); z-index: 10; }
+#panel .r-card { animation: pFade .15s ease-out; }
+@keyframes pFade { from { opacity: 0; } to { opacity: 1; } }
+#panel .r-head > div { min-width: 0; }
+#panel .r-head h1, #panel .r-head p { overflow-wrap: anywhere; }
+#panel .r-side { width: 21rem; flex-shrink: 0; border-right: 0; border-inline-end: 1px solid rgba(255,255,255,.08); }
+#panel .r-role { text-align: start; border-left: 0; border-inline-start: 3px solid transparent; }
+#panel .r-role.on { border-inline-start-color: #5695C8; }
+#panel .r-main.p-fill { overflow: hidden; }
+/* roles.css écrit « font: 600 .85rem inherit » (raccourci invalide, ignoré) : on rétablit la police dans le panneau. */
+#panel .r-btn { font-family: inherit; font-size: .85rem; font-weight: 600; }
+#panel .r-in { font-family: inherit; font-size: .95rem; }
+#panel .r-role { font-family: inherit; font-size: .95rem; font-weight: 600; }
+#panel .r-btn.on { border-color: #5695C8; background: rgba(86,149,200,.18); }
+#panel .r-btn.armed { background: rgba(231,76,60,.25); border-color: #e74c3c; color: #fff; }
+#panel .r-btn.acc.armed { background: #5695C8; }
+#panel .r-top { flex-wrap: wrap; }
+#panel .r-top h2 { min-width: 0; overflow-wrap: anywhere; }
+
+.p-muted { color: rgba(255,255,255,.55); font-size: .9rem; }
+.p-pad { padding: 1rem 1.2rem; }
+.p-h3 { font-size: 1.15rem; }
+.p-label { font-size: .8rem; color: rgba(255,255,255,.6); overflow-wrap: anywhere; }
+.p-mono { font-variant-numeric: tabular-nums; }
+
+/* Barre du haut (tableau de bord) */
+.p-bar { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.p-bar .p-muted { margin-inline-end: auto; }
+.p-switch { display: flex; align-items: center; gap: .7rem; height: 2.2rem; padding: 0 .9rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.04); color: #fff; font-family: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.p-switch:hover { border-color: rgba(86,149,200,.7); }
+.p-switch .r-sw { width: 2.3rem; height: 1.3rem; }
+.p-switch .r-sw::after { width: .9rem; height: .9rem; }
+.p-switch.on .r-sw { background: #5695C8; }
+.p-switch.on .r-sw::after { transform: translateX(1rem); }
+[dir="rtl"] .p-switch .r-sw::after { left: auto; right: .2rem; }
+[dir="rtl"] .p-switch.on .r-sw::after { transform: translateX(-1rem); }
+
+/* Cartes (tableau de bord, compteurs) */
+.p-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.p-card { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; padding: 1.4rem 1.5rem; border-radius: 14px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: #fff; font: inherit; text-align: start; }
+.p-card b { font-size: 2.4rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.p-card span { font-size: .95rem; color: rgba(255,255,255,.75); overflow-wrap: anywhere; }
+.p-card small { font-size: .8rem; color: rgba(255,255,255,.5); overflow-wrap: anywhere; }
+.p-card.link { cursor: pointer; }
+.p-card.link:hover { border-color: rgba(86,149,200,.6); background: rgba(86,149,200,.08); }
+.p-cards.small .p-card { padding: .9rem 1.1rem; }
+.p-cards.small .p-card b { font-size: 1.6rem; }
+
+/* Onglets et listes à deux lignes (colonne de gauche) */
+.p-tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,.06); }
+.p-tab { flex: 1; min-width: 0; height: 3rem; border: 0; border-bottom: 2px solid transparent; background: none; color: rgba(255,255,255,.6); font-family: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.p-tab:hover { color: #fff; }
+.p-tab.on { color: #fff; border-bottom-color: #5695C8; }
+.p-side-top { display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.2rem; border-bottom: 1px solid rgba(255,255,255,.06); }
+.p-side-top .r-btn { width: 100%; height: auto; min-height: 2.2rem; padding: .4rem .9rem; }
+#panel .r-role.p-two { height: auto; min-height: 3.3rem; padding-block: .55rem; }
+.p-lines { display: flex; flex-direction: column; gap: .1rem; min-width: 0; flex: 1; }
+.p-lines span, .p-lines small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-lines small { font-size: .75rem; font-weight: 500; color: rgba(255,255,255,.5); }
+
+/* Badges et points */
+.p-badge { flex-shrink: 0; margin-inline-start: auto; padding: .2rem .55rem; border-radius: 6px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.8); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.r-top .p-badge { margin-inline-start: 0; }
+.p-badge.acc { background: rgba(86,149,200,.25); color: #d6e7f5; }
+.p-badge.ok { background: rgba(61,220,132,.15); color: #3ddc84; }
+.p-badge.danger { background: rgba(231,76,60,.2); color: #ffb3b3; }
+.p-dot { width: .55rem; height: .55rem; border-radius: 50%; flex-shrink: 0; background: rgba(255,255,255,.2); }
+.p-dot.ban { background: #e74c3c; }
+
+/* Actions */
+.p-acts { display: flex; flex-wrap: wrap; gap: .6rem; }
+.p-acts .r-btn { height: auto; min-height: 2.2rem; padding: .35rem .9rem; }
+.p-acts .p-end { margin-inline-start: auto; }
+.p-meta { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: -.5rem; }
+.p-copy { padding: .2rem .5rem; border-radius: 6px; border: 1px dashed rgba(255,255,255,.2); background: none; color: rgba(255,255,255,.6); font-family: inherit; font-size: .8rem; cursor: pointer; overflow-wrap: anywhere; text-align: start; user-select: text; }
+.p-copy:hover { border-color: rgba(86,149,200,.7); color: #fff; }
+.p-copy.done { border-style: solid; border-color: #5695C8; }
+
+/* Conversation */
+.p-msgs { flex: 1; min-height: 6rem; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; padding: .9rem; border-radius: 12px; background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.06); }
+.p-msg { align-self: flex-start; max-width: 75%; margin-inline-end: auto; padding: .6rem .9rem; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); text-align: start; }
+.p-msg.me { align-self: flex-end; margin-inline-start: auto; margin-inline-end: 0; background: rgba(86,149,200,.22); border-color: rgba(86,149,200,.5); }
+.p-msg small { display: block; margin-bottom: .2rem; font-size: .75rem; color: rgba(255,255,255,.55); }
+.p-msg p { font-size: .95rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.p-reply { display: flex; gap: .6rem; align-items: stretch; }
+.p-reply textarea.r-in { flex: 1; height: 4.4rem; padding: .6rem .9rem; resize: none; line-height: 1.35; }
+.p-reply .r-btn { height: auto; padding: 0 1.4rem; }
+
+/* Formulaire de sanction */
+.p-form { display: flex; flex-wrap: wrap; gap: .6rem; padding: .9rem; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); }
+.p-form input.r-in { flex: 1 1 16rem; min-width: 0; }
+.p-form select.r-in { flex: 0 1 10rem; }
+.p-form .r-btn { height: 2.7rem; }
+
+/* Tableau de l'historique */
+.p-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.p-table th { padding: .5rem .6rem; text-align: start; font-size: .75rem; font-weight: 600; color: rgba(255,255,255,.5); border-bottom: 1px solid rgba(255,255,255,.1); overflow-wrap: anywhere; }
+.p-table th:nth-child(1) { width: 15%; } .p-table th:nth-child(2) { width: 30%; } .p-table th:nth-child(3) { width: 10%; }
+.p-table th:nth-child(4) { width: 13%; } .p-table th:nth-child(5) { width: 13%; } .p-table th:nth-child(6) { width: 19%; }
+.p-table td { padding: .6rem; font-size: .85rem; border-bottom: 1px solid rgba(255,255,255,.05); vertical-align: top; overflow-wrap: anywhere; }
+.p-table tr.active td:first-child { color: #ffb3b3; }
+.p-table tr.revoked td { color: rgba(255,255,255,.5); }
+
+/* Téléportations */
+.p-tps { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .8rem; }
+.p-tp { display: flex; flex-direction: column; gap: .3rem; min-width: 0; padding: 1rem 1.1rem; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.p-tp:hover { border-color: rgba(86,149,200,.45); }
+.p-tp b { font-size: 1rem; overflow-wrap: anywhere; }
+.p-tp small { font-size: .8rem; color: rgba(255,255,255,.55); overflow-wrap: anywhere; }
+.p-tp .p-acts { margin-top: .4rem; }

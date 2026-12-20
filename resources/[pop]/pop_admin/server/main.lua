@@ -1,3 +1,4 @@
+-- luacheck: globals Need GetTimeWeatherState Roles Staff Sanctions Discord FW
 local ESX = exports['es_extended']:getSharedObject()
 local resName = GetCurrentResourceName()
 
@@ -12,7 +13,8 @@ local function IsAdmin(src)
 end
 
 -- Vérifie une permission ; prévient l'admin si elle manque.
-local function Need(src, perm)
+-- Globale : utilisée par tous les fichiers serveur (SPEC v2 §3.0).
+function Need(src, perm)
     if Roles.Has(src, perm) then return true end
     if Roles.Has(src, 'menu') then TriggerClientEvent('pop_admin:notify', src, 'Permission manquante', 'error') end
     return false
@@ -33,43 +35,7 @@ local function staffLog(src, text)
     pcall(function() exports.pop_chat:StaffLog(src, text) end)
 end
 
--- =====================================================================
---  BANS (persistés dans bans.json)
--- =====================================================================
-local bans = {}
-
-local function loadBans()
-    local raw = LoadResourceFile(resName, 'bans.json')
-    if raw and raw ~= '' then
-        local ok, decoded = pcall(json.decode, raw)
-        if ok and type(decoded) == 'table' then bans = decoded end
-    end
-end
-
-local function saveBans()
-    SaveResourceFile(resName, 'bans.json', json.encode(bans), -1)
-end
-
-loadBans()
-
-AddEventHandler('playerConnecting', function(_, _, deferrals)
-    local src = source
-    deferrals.defer()
-    Wait(0)
-    for _, id in ipairs(GetPlayerIdentifiers(src) or {}) do
-        local b = bans[string.lower(id)]
-        if b then
-            if not b.expires or b.expires == 0 or b.expires > os.time() then
-                deferrals.done(('Vous êtes banni : %s'):format(b.reason or 'aucune raison'))
-                return
-            else
-                bans[string.lower(id)] = nil
-                saveBans()
-            end
-        end
-    end
-    deferrals.done()
-end)
+-- Bans : en base (pop_admin_sanctions), cache et contrôle à la connexion dans server/sanctions.lua.
 
 -- =====================================================================
 --  DOUBLE PERSONNAGE (STAFF) — persistés dans staff_characters.json
@@ -234,6 +200,27 @@ local function markKickBan(target, kind, by, reason)
     recentKickBan[target] = { kind = kind, by = by, reason = reason, at = os.time() }
 end
 
+-- Export serveur (anticheat, etc.) : enregistre ET exécute la sanction. Appel de confiance :
+-- pas de contrôle de hiérarchie, durée libre >= 0 (0 = permanent). authorSrc absent ou 0 = Console.
+exports('AddSanction', function(targetSrc, kind, reason, minutes, authorSrc)
+    targetSrc = tonumber(targetSrc)
+    if kind ~= 'warn' and kind ~= 'kick' and kind ~= 'ban' then return nil end
+    if not FW.Online(targetSrc) then return nil end
+    authorSrc = tonumber(authorSrc) or 0
+    if authorSrc > 0 and not FW.Online(authorSrc) then authorSrc = 0 end
+    if kind == 'ban' then minutes = math.max(0, math.floor(tonumber(minutes) or 0)) else minutes = nil end
+    local id = Sanctions.Add(targetSrc, kind, reason, minutes, authorSrc)
+    if not id then return nil end
+    -- Même motif nettoyé que celui enregistré.
+    local clean = FW.Clean(reason, 120)
+    if clean == '' then clean = kind == 'warn' and 'Avertissement du staff' or kind == 'kick' and 'Expulsé par le staff' or 'Banni par le staff' end
+    if kind ~= 'warn' then
+        markKickBan(targetSrc, kind, authorSrc > 0 and FW.PlayerName(authorSrc) or 'Console', clean)
+    end
+    Sanctions.Apply(targetSrc, kind, clean, id)
+    return id
+end)
+
 local function addLog(entry)
     table.insert(discoLogs, 1, entry)
     while #discoLogs > MAX_LOGS do
@@ -278,6 +265,15 @@ AddEventHandler('playerDropped', function(reason)
         by       = by,
         x = x, y = y, z = z,
     })
+
+    -- Log Discord (jamais d'IP : ID, license et mention Discord uniquement).
+    local fields = {
+        { name = 'Joueur', value = FW.PlayerName(src) },
+        { name = 'Identifiants', value = Discord.Ids(src) },
+        { name = 'Motif', value = ('%s\n%s'):format(catLabel, FW.Clean(reason, 300)) },
+    }
+    if by then fields[#fields + 1] = { name = 'Staff', value = tostring(by) } end
+    Discord.Log('connections', 'Déconnexion', fields)
 end)
 
 RegisterNetEvent('pop_admin:logs:request', function()
@@ -300,7 +296,9 @@ end)
 -- =====================================================================
 RegisterNetEvent('pop_admin:requestAccess', function(openAfter)
     local src = source
-    TriggerClientEvent('pop_admin:setAccess', src, IsAdmin(src), openAfter == true, Roles.PermList(src))
+    local admin = IsAdmin(src)
+    TriggerClientEvent('pop_admin:setAccess', src, admin, openAfter == true, Roles.PermList(src))
+    if admin then TriggerClientEvent('pop_admin:duty:state', src, Staff.OnDuty(src)) end
 end)
 
 -- Changement de groupe (menu admin, /setgroup ESX, txAdmin...) : on met à jour
@@ -352,15 +350,90 @@ local function getTarget(data)
     return ESX.GetPlayerFromId(id)
 end
 
+-- Hiérarchie : on ne sanctionne pas un joueur de niveau supérieur ou égal (sauf console / accès total).
+local function aboveMe(src, target)
+    if src == 0 or Roles.IsFull(src) then return false end
+    return Roles.Level(target) >= Roles.Level(src)
+end
+
+local function banDurationAllowed(minutes)
+    for _, m in ipairs(Config.BanDurations or {}) do
+        if m == minutes then return true end
+    end
+    return false
+end
+
+local DEFAULT_REASON = { warn = 'Avertissement du staff', kick = 'Expulsé par le staff', ban = 'Banni par le staff' }
+
+-- Avertissement / expulsion / ban, dans l'ordre de la SPEC v2 §3.3 :
+-- permission (déjà vérifiée) → cible en ligne → hiérarchie → motif / durée → Sanctions.Add → staffLog → action → notification.
+local function sanction(src, kind, data)
+    local target = tonumber(data.target)
+    if not FW.Online(target) then notify(src, 'Joueur introuvable', 'error'); return end
+    if aboveMe(src, target) then notify(src, 'Ce joueur est au-dessus de ton niveau', 'error'); return end
+    local reason = FW.Clean(data.reason, 120)
+    if reason == '' then reason = DEFAULT_REASON[kind] end
+    local minutes
+    if kind == 'ban' then
+        minutes = tonumber(data.minutes)
+        if not minutes or not banDurationAllowed(minutes) then notify(src, 'Durée invalide', 'error'); return end
+    end
+    local targetName = FW.Name(target) or FW.PlayerName(target)
+    local id = Sanctions.Add(target, kind, reason, minutes, src)
+    local byName = src == 0 and 'Console' or FW.PlayerName(src)
+
+    if kind == 'warn' then
+        staffLog(src, ('a averti %s (%s)'):format(targetName, reason))
+        Sanctions.Apply(target, 'warn', reason, id)
+        notify(src, ('%s a reçu un avertissement'):format(targetName), 'success')
+    elseif kind == 'kick' then
+        staffLog(src, ('a expulsé %s (%s)'):format(targetName, reason))
+        markKickBan(target, 'kick', byName, reason)
+        Sanctions.Apply(target, 'kick', reason, id)
+        notify(src, ('%s expulsé'):format(targetName), 'success')
+    else
+        staffLog(src, ('a banni %s (%s)'):format(targetName, reason))
+        markKickBan(target, 'ban', byName, reason)
+        Sanctions.Apply(target, 'ban', reason, id)
+        notify(src, ('%s banni (%s)'):format(targetName, Sanctions.Duration(minutes)), 'success')
+    end
+end
+
+-- Logs Discord des actions argent / items.
+local function moneyLog(src, who, account, amount)
+    Discord.Log('money', 'Argent modifié', {
+        { name = 'Staff', value = Discord.Who(src) },
+        { name = 'Joueur', value = who },
+        { name = 'Compte', value = tostring(account), inline = true },
+        { name = 'Montant', value = ('%s%s'):format(amount > 0 and '+' or '', amount), inline = true },
+    })
+end
+
+local function itemLog(src, who, item, qty)
+    Discord.Log('items', 'Item donné', {
+        { name = 'Staff', value = Discord.Who(src) },
+        { name = 'Joueur', value = who },
+        { name = 'Item', value = tostring(item), inline = true },
+        { name = 'Quantité', value = tostring(qty), inline = true },
+    })
+end
+
 RegisterNetEvent('pop_admin:playerAction', function(data)
     local src = source
     if not Need(src, 'menu') then return end
     if type(data) ~= 'table' then return end
     local action = data.action
     local ACTION_PERM = { ['goto'] = 'players.teleport', bring = 'players.teleport', freeze = 'players.freeze', unfreeze = 'players.freeze',
-        heal = 'players.heal', revive = 'players.heal', kill = 'players.kill', kick = 'players.kick', ban = 'players.ban',
+        heal = 'players.heal', revive = 'players.heal', kill = 'players.kill', kick = 'players.kick', ban = 'players.ban', warn = 'players.warn',
         money = 'players.money', setjob = 'players.job', setgroup = 'roles.assign', info = 'players.info', giveitem = 'players.items' }
     if not Need(src, ACTION_PERM[action] or 'roles.manage') then return end
+
+    -- Sanctions : indépendantes d'ESX (license Rockstar).
+    if action == 'warn' or action == 'kick' or action == 'ban' then
+        sanction(src, action, data)
+        return
+    end
+
     local xAdmin = ESX.GetPlayerFromId(src)
     local xTarget = getTarget(data)
 
@@ -410,31 +483,6 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         notify(src, ('%s tué'):format(xTarget.getName()), 'success')
         staffLog(src, ('a tué %s'):format(xTarget.getName()))
 
-    elseif action == 'kick' then
-        if not xTarget then return end
-        local reason = tostring(data.reason or 'Expulsé par un administrateur')
-        markKickBan(xTarget.source, 'kick', xAdmin and xAdmin.getName() or 'Admin', reason)
-        DropPlayer(tostring(xTarget.source), reason)
-        notify(src, ('%s expulsé'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a expulsé %s (%s)'):format(xTarget.getName(), reason))
-
-    elseif action == 'ban' then
-        if not xTarget then return end
-        local reason = tostring(data.reason or 'Banni par un administrateur')
-        local minutes = tonumber(data.minutes) or 0
-        local expires = minutes > 0 and (os.time() + minutes * 60) or 0
-        for _, id in ipairs(GetPlayerIdentifiers(xTarget.source) or {}) do
-            bans[string.lower(id)] = {
-                reason = reason, by = xAdmin.getName(),
-                name = xTarget.getName(), expires = expires, date = os.time(),
-            }
-        end
-        saveBans()
-        markKickBan(xTarget.source, 'ban', xAdmin and xAdmin.getName() or 'Admin', ('Banni : %s'):format(reason))
-        DropPlayer(tostring(xTarget.source), ('Banni : %s'):format(reason))
-        notify(src, ('%s banni'):format(xTarget.getName()), 'success')
-        staffLog(src, ('a banni %s (%s)'):format(xTarget.getName(), reason))
-
     elseif action == 'money' then
         if not xTarget then return end
         local account = tostring(data.account or 'money')
@@ -449,7 +497,10 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
                 ok = exports['pop_inventory']:removeItem(xTarget.source, 'cash', -amount)
             end
             notify(src, ok and ('%s : %s%s$ (cash)'):format(xTarget.getName(), amount > 0 and '+' or '', amount) or 'Pas assez de cash à retirer', ok and 'success' or 'error')
-            if ok then staffLog(src, ('a %s %s$ en espèces à %s'):format(amount > 0 and 'donné' or 'retiré', math.abs(amount), xTarget.getName())) end
+            if ok then
+                staffLog(src, ('a %s %s$ en espèces à %s'):format(amount > 0 and 'donné' or 'retiré', math.abs(amount), xTarget.getName()))
+                moneyLog(src, Discord.Who(xTarget.source), 'cash', amount)
+            end
             return
         end
         if not xTarget.getAccount(account) then notify(src, 'Compte invalide', 'error'); return end
@@ -460,6 +511,7 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         end
         notify(src, ('%s : %s%s%s'):format(xTarget.getName(), amount > 0 and '+' or '', amount, account), 'success')
         staffLog(src, ('a %s %s %s à %s'):format(amount > 0 and 'donné' or 'retiré', math.abs(amount), account, xTarget.getName()))
+        moneyLog(src, Discord.Who(xTarget.source), account, amount)
 
     elseif action == 'setjob' then
         if not xTarget then return end
@@ -495,6 +547,11 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
         TriggerClientEvent('pop_admin:setAccess', xTarget.source, IsAdmin(xTarget.source), false, Roles.PermList(xTarget.source))
         notify(src, ('%s → groupe %s'):format(xTarget.getName(), group), 'success')
         staffLog(src, ('a mis %s dans le groupe %s'):format(xTarget.getName(), group))
+        Discord.Log('roles', 'Groupe modifié', {
+            { name = 'Staff', value = Discord.Who(src) },
+            { name = 'Joueur', value = Discord.Who(xTarget.source) },
+            { name = 'Rôle', value = group, inline = true },
+        })
 
     elseif action == 'info' then
         if not xTarget then return end
@@ -524,12 +581,14 @@ RegisterNetEvent('pop_admin:playerAction', function(data)
             if ok then
                 notify(src, ('Donné %dx %s à %s'):format(qty, item, xTarget.getName()), 'success')
                 staffLog(src, ('a donné %dx %s à %s'):format(qty, item, xTarget.getName()))
+                itemLog(src, Discord.Who(xTarget.source), item, qty)
             else
                 notify(src, 'Échec du give (item invalide ?)', 'error')
             end
         else
             xTarget.addInventoryItem(item, qty)
             notify(src, ('Donné %dx %s'):format(qty, item), 'success')
+            itemLog(src, Discord.Who(xTarget.source), item, qty)
         end
     end
 end)
@@ -552,6 +611,7 @@ RegisterNetEvent('pop_admin:giveSelf', function(item, qty)
     end
     notify(src, ('Reçu %dx %s'):format(qty, item), 'success')
     staffLog(src, ('s\'est donné %dx %s'):format(qty, item))
+    itemLog(src, 'lui-même', item, qty)
 end)
 
 -- =====================================================================
@@ -564,6 +624,14 @@ local timeWeather = {
     weather = Config.DefaultWeather or 'EXTRASUNNY',
     blackout = false,
 }
+
+-- Copie de l'état temps / météo (tableau de bord).
+function GetTimeWeatherState()
+    return {
+        hour = timeWeather.hour, minute = timeWeather.minute, frozen = timeWeather.frozen,
+        weather = timeWeather.weather, blackout = timeWeather.blackout,
+    }
+end
 
 local function broadcastTimeWeather()
     TriggerClientEvent('pop_admin:syncTimeWeather', -1, timeWeather)
@@ -833,6 +901,11 @@ RegisterNetEvent('pop_admin:jobSociety', function(jobName, amount)
             { accountName, amount, amount })
     end
     notify(src, ('+%d$ → %s'):format(amount, accountName), 'success')
+    Discord.Log('money', 'Argent de société', {
+        { name = 'Staff', value = Discord.Who(src) },
+        { name = 'Compte', value = accountName, inline = true },
+        { name = 'Montant', value = ('+%s'):format(amount), inline = true },
+    })
 end)
 
 RegisterNetEvent('pop_admin:jobDelete', function(jobName)

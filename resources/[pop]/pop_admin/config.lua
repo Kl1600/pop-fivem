@@ -98,7 +98,8 @@ Config.Permissions = {
     { 'players.kill',     'Tuer un joueur' },
     { 'players.kick',     'Expulser un joueur' },
     { 'players.ban',      'Bannir un joueur' },
-    { 'players.money',    'Donner / retirer de l’argent' },
+    { 'players.warn',     'Avertir un joueur' },
+    { 'players.money',   'Donner / retirer de l’argent' },
     { 'players.items',    'Donner des items' },
     { 'players.job',      'Changer le métier d’un joueur' },
     { 'vehicles',         'Véhicules (apparition, réparation, suppression)' },
@@ -110,15 +111,52 @@ Config.Permissions = {
     { 'roles.view',       'Voir la gestion des rôles' },
     { 'roles.assign',     'Attribuer un rôle à un joueur' },
     { 'roles.manage',     'Créer / modifier / supprimer des rôles' },
+    { 'dashboard',        'Tableau de bord' },
+    { 'reports.view',     'Voir les reports et recevoir les alertes' },
+    { 'reports.manage',   'Prendre en charge, répondre et clôturer les reports' },
+    { 'sanctions.view',   'Voir l’historique des sanctions' },
+    { 'sanctions.unban',  'Lever un bannissement' },
+    { 'teleports.use',    'Utiliser les téléportations du staff' },
+    { 'teleports.manage', 'Enregistrer et supprimer des téléportations' },
+    { 'logs.discord',     'État et test des logs Discord' },
 }
 
 -- Rôles créés au premier démarrage (modifiables ensuite en jeu). perms = '*' : toutes.
 Config.DefaultRoles = {
     { key = 'founder',    label = 'Fondateur',      level = 100, perms = '*' },
     { key = 'director',   label = 'Directeur',      level = 90,  perms = '*' },
-    { key = 'admin',      label = 'Administrateur', level = 80,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kill', 'players.kick', 'players.ban', 'players.money', 'players.items', 'players.job', 'vehicles', 'world', 'jobs.manage', 'chars', 'logs', 'tools', 'roles.view', 'roles.assign' } },
-    { key = 'supervisor', label = 'Superviseur',    level = 70,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kick', 'players.ban', 'vehicles', 'logs', 'roles.view' } },
-    { key = 'moderator',  label = 'Modérateur',     level = 50,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kick', 'logs' } },
-    { key = 'support',    label = 'Support',        level = 30,  perms = { 'menu', 'noclip', 'players.view', 'players.teleport', 'players.heal' } },
-    { key = 'helper',     label = 'Helper',         level = 10,  perms = { 'menu', 'players.view', 'players.teleport' } },
+    { key = 'admin',      label = 'Administrateur', level = 80,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kill', 'players.kick', 'players.ban', 'players.money', 'players.items', 'players.job', 'vehicles', 'world', 'jobs.manage', 'chars', 'logs', 'tools', 'roles.view', 'roles.assign',
+        'players.warn', 'dashboard', 'reports.view', 'reports.manage', 'sanctions.view', 'sanctions.unban', 'teleports.use', 'teleports.manage', 'logs.discord' } },
+    { key = 'supervisor', label = 'Superviseur',    level = 70,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kick', 'players.ban', 'vehicles', 'logs', 'roles.view',
+        'players.warn', 'dashboard', 'reports.view', 'reports.manage', 'sanctions.view', 'sanctions.unban', 'teleports.use', 'teleports.manage' } },
+    { key = 'moderator',  label = 'Modérateur',     level = 50,  perms = { 'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate', 'players.freeze', 'players.heal', 'players.kick', 'logs',
+        'players.warn', 'dashboard', 'reports.view', 'reports.manage', 'sanctions.view', 'teleports.use' } },
+    { key = 'support',    label = 'Support',        level = 30,  perms = { 'menu', 'noclip', 'players.view', 'players.teleport', 'players.heal',
+        'dashboard', 'reports.view', 'reports.manage', 'teleports.use' } },
+    { key = 'helper',     label = 'Helper',         level = 10,  perms = { 'menu', 'players.view', 'players.teleport',
+        'reports.view', 'reports.manage', 'teleports.use' } },
 }
+
+-- =====================================================================
+--  STAFF, REPORTS, SANCTIONS, TÉLÉPORTATIONS
+-- =====================================================================
+Config.DutyDefault      = true   -- staff « en service » à la connexion (reçoit les alertes de reports)
+Config.DashboardRefresh = 10     -- secondes entre deux actualisations du tableau de bord affiché
+
+Config.Reports = {
+    Command     = 'report',  -- commande joueur : /report <texte>
+    Cooldown    = 60,        -- secondes entre deux nouveaux reports d'un même joueur
+    MinLength   = 5,         -- caractères minimum
+    MaxLength   = 250,       -- caractères maximum par message
+    MaxMessages = 30,        -- messages maximum par report
+    KeepDays    = 30,        -- reports clôturés gardés N jours
+}
+
+-- Durées de ban proposées dans le menu (minutes, 0 = permanent). Le serveur refuse toute autre durée.
+Config.BanDurations = { 0, 60, 1440, 10080, 43200 }
+
+Config.Teleports = { Max = 100 }  -- positions partagées maximum
+
+-- Logs Discord : AUCUN réglage ici. Webhooks dans server.cfg (voir README) :
+--   set pop_admin_webhook_sanctions "https://discord.com/api/webhooks/..."  (et _money, _items, _roles, _reports, _connections)
+--   set pop_admin_webhook "..."  (facultatif : secours pour toutes les catégories)

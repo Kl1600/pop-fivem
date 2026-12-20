@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="glass.css">
   <link rel="stylesheet" href="big.css">
   <link rel="stylesheet" href="roles.css">
+  <link rel="stylesheet" href="panels.css">
 </head>
 <body>
     <!-- Menu principal : liste façon GTA, en haut à droite -->
@@ -70,7 +71,26 @@
         </div>
     </div>
 
+    <!-- Panneaux du mode Grand (tableau de bord, reports, sanctions, téléportations), à la souris -->
+    <div id="panel" class="hidden">
+        <div class="r-card">
+            <header class="r-head">
+                <div><h1 id="p-title"></h1><p id="p-sub"></p></div>
+                <button type="button" class="r-x" id="p-close" aria-label="Fermer">✕</button>
+            </header>
+            <div class="r-body" id="p-body">
+                <aside class="r-side" id="p-side"></aside>
+                <section class="r-main" id="p-main"></section>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
     <script src="roles.js"></script>
+    <script src="panels.js"></script>
+    <script src="p-dash.js"></script>
+    <script src="p-reports.js"></script>
+    <script src="p-sanctions.js"></script>
+    <script src="p-teleports.js"></script>
 </body>
 </html>

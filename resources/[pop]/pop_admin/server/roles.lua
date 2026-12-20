@@ -1,6 +1,7 @@
 -- pop_admin : rôles du staff (hiérarchie par niveau) et permissions.
 -- Règles : on ne modifie / n'attribue que des rôles de niveau strictement inférieur au sien,
 -- et on ne donne pas une permission qu'on n'a pas. L'accès total (console, ACE, propriétaires) passe tout.
+-- luacheck: globals Roles Discord
 
 Roles = {}
 local ESX = exports['es_extended']:getSharedObject()
@@ -87,6 +88,63 @@ local function reload()
     for _, m in ipairs(MySQL.query.await('SELECT identifier, role_id FROM pop_admin_members') or {}) do members[m.identifier] = m.role_id end
 end
 
+-- Les 24 permissions de la v1 : référence pour la migration des rôles déjà en base.
+local V1_PERMS = {
+    'menu', 'self', 'noclip', 'players.view', 'players.info', 'players.teleport', 'players.spectate',
+    'players.freeze', 'players.heal', 'players.kill', 'players.kick', 'players.ban', 'players.money',
+    'players.items', 'players.job', 'vehicles', 'world', 'jobs.manage', 'chars', 'logs', 'tools',
+    'roles.view', 'roles.assign', 'roles.manage',
+}
+local KNOWN_KVP = 'pop_admin_perms_known'
+
+-- Ajoute les nouvelles permissions aux rôles par défaut déjà en base (rkey connue) qui les
+-- contiennent dans Config.DefaultRoles. Les rôles créés en jeu (sans rkey) ne reçoivent rien.
+local function migratePerms(freshInstall)
+    local known = {}
+    local raw = GetResourceKvpString(KNOWN_KVP)
+    local ok, saved = pcall(json.decode, raw or '')
+    if raw and ok and type(saved) == 'table' then
+        for _, k in ipairs(saved) do known[k] = true end
+    elseif freshInstall then
+        for k in pairs(PERMS) do known[k] = true end
+    else
+        for _, k in ipairs(V1_PERMS) do known[k] = true end
+    end
+
+    local added = {}
+    for _, p in ipairs(Config.Permissions) do
+        if not known[p[1]] then added[#added + 1] = p[1] end
+    end
+
+    if #added > 0 then
+        local defaults = {}
+        for _, r in ipairs(Config.DefaultRoles) do
+            local set = {}
+            if r.perms == '*' then for k in pairs(PERMS) do set[k] = true end
+            else for _, k in ipairs(r.perms) do set[k] = true end end
+            defaults[r.key] = set
+        end
+        local rows = MySQL.query.await('SELECT id, rkey, perms FROM pop_admin_roles WHERE rkey IS NOT NULL') or {}
+        for _, row in ipairs(rows) do
+            local def = defaults[row.rkey]
+            if def then
+                local set, changed = decodePerms(row.perms), false
+                for _, k in ipairs(added) do
+                    if def[k] and not set[k] then set[k] = true changed = true end
+                end
+                if changed then
+                    MySQL.update.await('UPDATE pop_admin_roles SET perms = ? WHERE id = ?', { encodePerms(set), row.id })
+                end
+            end
+        end
+        print(('[pop_admin] %d nouvelle(s) permission(s) ajoutée(s) aux rôles par défaut'):format(#added))
+    end
+
+    local all = {}
+    for _, p in ipairs(Config.Permissions) do all[#all + 1] = p[1] end
+    SetResourceKvp(KNOWN_KVP, json.encode(all))
+end
+
 MySQL.ready(function()
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_admin_roles (
         id INT AUTO_INCREMENT PRIMARY KEY, rkey VARCHAR(40) NULL, label VARCHAR(40) NOT NULL,
@@ -94,7 +152,8 @@ MySQL.ready(function()
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS pop_admin_members (
         identifier VARCHAR(64) PRIMARY KEY, role_id INT NOT NULL, name VARCHAR(80) NULL,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)]])
-    if (MySQL.scalar.await('SELECT COUNT(*) FROM pop_admin_roles') or 0) == 0 then
+    local fresh = (MySQL.scalar.await('SELECT COUNT(*) FROM pop_admin_roles') or 0) == 0
+    if fresh then
         for _, r in ipairs(Config.DefaultRoles) do
             local set = {}
             if r.perms == '*' then for k in pairs(PERMS) do set[k] = true end
@@ -102,6 +161,7 @@ MySQL.ready(function()
             MySQL.insert.await('INSERT INTO pop_admin_roles (rkey, label, level, perms) VALUES (?, ?, ?, ?)', { r.key, r.label, r.level, encodePerms(set) })
         end
     end
+    migratePerms(fresh)
     reload()
 end)
 
@@ -172,6 +232,11 @@ RegisterNetEvent('pop_admin:roles:save', function(data)
     else
         MySQL.insert.await('INSERT INTO pop_admin_roles (label, level, perms) VALUES (?, ?, ?)', { label, level, encodePerms(set) })
     end
+    Discord.Log('roles', 'Rôle enregistré', {
+        { name = 'Staff', value = Discord.Who(src) },
+        { name = 'Rôle', value = label, inline = true },
+        { name = 'Niveau', value = tostring(level), inline = true },
+    })
     reload()
     send(src)
     sendAll()
@@ -184,6 +249,11 @@ RegisterNetEvent('pop_admin:roles:delete', function(rid)
     if not r or r.level >= Roles.Level(src) then return end
     MySQL.update.await('DELETE FROM pop_admin_members WHERE role_id = ?', { r.id })
     MySQL.update.await('DELETE FROM pop_admin_roles WHERE id = ?', { r.id })
+    Discord.Log('roles', 'Rôle supprimé', {
+        { name = 'Staff', value = Discord.Who(src) },
+        { name = 'Rôle', value = r.label, inline = true },
+        { name = 'Niveau', value = tostring(r.level), inline = true },
+    })
     reload()
     send(src)
     sendAll()
@@ -227,6 +297,13 @@ RegisterNetEvent('pop_admin:roles:assign', function(target, rid, ident)
         if not r or r.level >= my then return TriggerClientEvent('pop_admin:notify', src, 'Rôle au-dessus de votre niveau', 'error') end
         MySQL.insert.await('INSERT INTO pop_admin_members (identifier, role_id, name) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE role_id = VALUES(role_id), name = COALESCE(VALUES(name), name)', { idf, rid, name })
     end
+    local role = byId[rid]
+    Discord.Log('roles', 'Rôle attribué', {
+        { name = 'Staff', value = Discord.Who(src) },
+        { name = 'Joueur', value = t and Discord.Who(t) or idf },
+        { name = 'Rôle', value = role and role.label or '-', inline = true },
+        { name = 'Niveau', value = role and tostring(role.level) or '0', inline = true },
+    })
     reload()
     send(src)
     sendAll()

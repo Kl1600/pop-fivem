@@ -14,7 +14,14 @@ Admin = {
     perms     = {},
     style     = GetResourceKvpString('pop_admin_style') or Config.MenuStyle or 'list',
     rolesOpen = false,
+    panelOpen = false,                    -- panneau Grand (#panel) affiché : souris dans la NUI
+    duty      = Config.DutyDefault ~= false, -- « en service » (état serveur, reçu par pop_admin:duty:state)
 }
+
+-- Mise à jour de l'état « en service » depuis les autres fichiers client.
+function AdminSetDuty(state)
+    Admin.duty = state == true
+end
 
 local function send(action, data)
     data = data or {}
@@ -52,8 +59,8 @@ end
 -- La NUI ne prend le focus clavier que pendant une saisie de texte.
 function AdminRefreshFocus()
     local visible = Admin.open and not Admin.spec.active
-    -- Grand panneau ou gestion des rôles : souris et clavier dans la NUI, pas de navigation Lua.
-    if visible and (Admin.style == 'big' or Admin.rolesOpen) then
+    -- Grand affichage, gestion des rôles ou panneau : souris et clavier dans la NUI, pas de navigation Lua.
+    if visible and (Admin.style == 'big' or Admin.rolesOpen or Admin.panelOpen) then
         SetNuiFocus(true, true)
         SetNuiFocusKeepInput(false)
         return
@@ -69,7 +76,7 @@ function AdminRefreshFocus()
         navThreadRunning = true
         CreateThread(function()
             local held, nextRepeat = nil, 0
-            while Admin.open and not Admin.spec.active and Admin.style ~= 'big' and not Admin.rolesOpen do
+            while Admin.open and not Admin.spec.active and Admin.style ~= 'big' and not Admin.rolesOpen and not Admin.panelOpen do
                 if inputFocused then
                     DisableAllControlActions(0)
                 else
@@ -103,8 +110,9 @@ function AdminRefreshFocus()
     end
 end
 
-function AdminNotify(msg, kind)
-    local payload = { title = 'Admin', message = tostring(msg or ''), duration = 3500 }
+-- duration (ms, facultatif) : notifications longues (réponse du staff à un report).
+function AdminNotify(msg, kind, duration)
+    local payload = { title = 'Admin', message = tostring(msg or ''), duration = type(duration) == 'number' and duration or 3500 }
     if kind == 'success' then
         payload.icon = 'fas fa-check'; payload.badge = 'OK'; payload.badgeColor = '#4ad07a'
     elseif kind == 'error' then
@@ -119,8 +127,10 @@ function AdminNotify(msg, kind)
     end
 end
 
-RegisterNetEvent('pop_admin:notify', function(msg, kind)
+-- sound (facultatif) : alerte sonore ponctuelle (Staff.Alert côté serveur).
+RegisterNetEvent('pop_admin:notify', function(msg, kind, sound)
     AdminNotify(msg, kind)
+    if sound then PlaySoundFrontend(-1, 'Text_Arrive_Tone', 'Phone_SoundSet_Default', true) end
 end)
 
 -- =====================================================================
@@ -165,6 +175,9 @@ openMenu = function()
         weathers = Config.Weathers,
         pedModels = Config.PedModels,
         quickVehicles = Config.QuickVehicles,
+        dashRefresh = Config.DashboardRefresh or 10,
+        banDurations = Config.BanDurations or { 0, 60, 1440, 10080, 43200 },
+        reportMaxLength = Config.Reports and Config.Reports.MaxLength or 250,
     })
     send('perms', { perms = Admin.perms })
     send('open', { view = Admin.view, style = Admin.style })
@@ -182,6 +195,7 @@ end
 function AdminClose()
     Admin.open = false
     Admin.rolesOpen = false
+    Admin.panelOpen = false
     Admin.minimized = false
     inputFocused = false
     send('close')
@@ -223,9 +237,17 @@ RegisterKeyMapping('pop_admin_noclip', 'Admin : noclip', 'keyboard', Config.Nocl
 RegisterNUICallback('menuHidden', function(_, cb)
     if Admin.open and not Admin.spec.active then
         Admin.open = false
+        Admin.panelOpen = false
         inputFocused = false
         AdminRefreshFocus()
     end
+    cb({})
+end)
+
+-- Panneaux Grand (#panel : tableau de bord, reports, sanctions, téléportations), toujours à la souris.
+RegisterNUICallback('panelOpen', function(data, cb)
+    Admin.panelOpen = type(data) == 'table' and data.open == true
+    AdminRefreshFocus()
     cb({})
 end)
 

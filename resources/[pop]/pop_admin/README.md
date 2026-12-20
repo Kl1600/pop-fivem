@@ -57,3 +57,16 @@ Placer dans `[management]/pop_admin` puis `ensure pop_admin` (après es_extended
 - **Accès total** : console, ACE `pop_admin.full` ou `Config.AcePermissions`, et la convar `pop_admin_owners`
   (`set pop_admin_owners "license:xxx,license:yyy"` dans server.cfg). Aucun identifiant dans le dépôt.
 - Autres scripts : `exports.pop_admin:HasPermission(src, 'players.ban')`, `exports.pop_admin:GetLevel(src)`.
+
+## v2 (20/12/2026) : tableau de bord, reports, sanctions, téléportations, logs Discord
+- **Tableau de bord** (en tête du menu) : joueurs, staff en service (interrupteur « En service »), reports ouverts, sanctions du jour, ressources, heure / météo.
+- **Reports** : `/report <texte>` pour les joueurs ; le staff en service est alerté (son), prend en charge, répond, va au joueur ou l'amène, clôture. Historique en base (`pop_admin_reports`).
+- **Sanctions** : avertir (message plein écran), expulser (avec motif), bannir (durées `Config.BanDurations`). Tout est enregistré (`pop_admin_sanctions`), recherche par nom ou license, levée de ban. `bans.json` est importé une fois puis vidé. Personne ne peut sanctionner un staff de niveau égal ou supérieur.
+- **Téléportations** partagées par le staff (`pop_admin_teleports`), position lue par le serveur.
+- **Logs Discord** : une convar par catégorie, jamais dans le dépôt :
+  ```
+  set pop_admin_webhook "https://discord.com/api/webhooks/..."            # secours
+  set pop_admin_webhook_sanctions "..."   # aussi : _money, _items, _roles, _reports, _connections
+  ```
+- 9 nouvelles permissions, ajoutées automatiquement aux rôles existants qui avaient déjà tout.
+- Chaque écran existe en affichage Petit (liste) et Grand (panneaux). Nécessite oxmysql et MySQL 5.7+ / MariaDB 10.2+.
