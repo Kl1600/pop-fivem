@@ -1,0 +1,133 @@
+-- pop_iceskate: client. Counters (rent / return with lacing animation) and the watcher that
+-- turns the glide on inside the rink. The watcher only runs while the player has skates.
+-- (Comptoirs et activation de la glisse sur la glace.)
+
+local myState = ('player:%s'):format(GetPlayerServerId(PlayerId()))
+local watching = false
+
+local function rentedRink()
+    return LocalPlayer.state.pop_iceskate
+end
+
+local function inZone(p, z)
+    local dx, dy = p.x - z.center.x, p.y - z.center.y
+    local h = math.rad(-(z.heading or 0.0))
+    local lx = dx * math.cos(h) - dy * math.sin(h)
+    local ly = dx * math.sin(h) + dy * math.cos(h)
+    return math.abs(lx) <= z.length * 0.5 and math.abs(ly) <= z.width * 0.5
+        and math.abs(p.z - z.center.z) <= (z.height or 6.0) * 0.5
+end
+
+local function canSkate(ped)
+    return not IsPedInAnyVehicle(ped, false) and not IsEntityDead(ped) and not Ice.IsCuffed()
+        and not Bridge.IsBusy()
+end
+
+-- Watcher: every 250 ms, glide on inside the rink, off outside. Stops with the skates.
+local function watch()
+    if watching then return end
+    watching = true
+    CreateThread(function()
+        while rentedRink() do
+            local rink = Config.Rinks[rentedRink()]
+            local ped = PlayerPedId()
+            local on = rink and canSkate(ped) and inZone(GetEntityCoords(ped), rink.zone)
+            if on and not Skate.active then
+                Skate.Start()
+            elseif not on and Skate.active then
+                Skate.Stop()
+            end
+            Wait(250)
+        end
+        Skate.Stop()
+        watching = false
+    end)
+end
+
+AddStateBagChangeHandler('pop_iceskate', myState, function(_, _, value)
+    if value then
+        Ice.Notify(L('rented'), 'success')
+        SetTimeout(0, watch)
+    else
+        Skate.Stop()
+    end
+end)
+
+local function lacing(label)
+    local a = Config.Anims.lacing
+    return Bridge.Progress(label, Config.LacingTime, {
+        canCancel = true,
+        anim = a and { dict = a.dict, clip = a.clip, flag = a.flag or 1 } or nil,
+    })
+end
+
+local function rent(index)
+    if Bridge.IsBusy() then return end
+    if rentedRink() then return Ice.Notify(L('already_rented'), 'error') end
+    if Ice.IsCuffed() then return Ice.Notify(L('cuffed'), 'error') end
+    CreateThread(function()
+        -- The server checks money first, so nobody laces skates for nothing.
+        local ok, reason, price, deposit = Callback.Await('pop_iceskate:canRent', index)
+        if not ok then return Ice.Notify(reason or L('error'), 'error') end
+        Ice.Notify(L('rent_info', price, deposit), 'info')
+        if lacing(L('lacing')) then
+            TriggerServerEvent('pop_iceskate:server:rent', index)
+        end
+    end)
+end
+
+local function giveBack(index)
+    if Bridge.IsBusy() then return end
+    if rentedRink() ~= index then return Ice.Notify(L('no_skates'), 'error') end
+    CreateThread(function()
+        Skate.Stop()
+        if lacing(L('unlacing')) then
+            TriggerServerEvent('pop_iceskate:server:return', index)
+        end
+    end)
+end
+
+CreateThread(function()
+    while not Bridge.IsLoaded() do Wait(500) end
+    for index, rink in ipairs(Config.Rinks) do
+        Ice.AddBlip(rink)
+        Ice.AddCounter(index, rink, {
+            rent = function() rent(index) end,
+            giveBack = function() giveBack(index) end,
+            hasSkates = function() return rentedRink() == index end,
+        })
+    end
+    if rentedRink() then watch() end -- resource restarted while skating
+end)
+
+RegisterNetEvent('pop_iceskate:client:forceStop', function()
+    Skate.Stop()
+end)
+
+-- Debug only: draws the rink zones (Config.Debug = true).
+if Config.Debug then
+    CreateThread(function()
+        while true do
+            local p = GetEntityCoords(PlayerPedId())
+            local near = false
+            for _, rink in ipairs(Config.Rinks) do
+                local z = rink.zone
+                if #(p - z.center) < 100.0 then
+                    near = true
+                    local h = math.rad(z.heading or 0.0)
+                    local cx, cy, hl, hw = z.center.x, z.center.y, z.length * 0.5, z.width * 0.5
+                    local pts = {}
+                    for i, c in ipairs({ { hl, hw }, { -hl, hw }, { -hl, -hw }, { hl, -hw } }) do
+                        pts[i] = vec3(cx + c[1] * math.cos(h) - c[2] * math.sin(h),
+                            cy + c[1] * math.sin(h) + c[2] * math.cos(h), z.center.z)
+                    end
+                    for i = 1, 4 do
+                        local a, b = pts[i], pts[i % 4 + 1]
+                        DrawLine(a.x, a.y, a.z, b.x, b.y, b.z, 93, 144, 236, 255)
+                    end
+                end
+            end
+            Wait(near and 0 or 1000)
+        end
+    end)
+end

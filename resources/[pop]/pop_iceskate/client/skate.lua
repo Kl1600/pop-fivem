@@ -1,0 +1,191 @@
+-- pop_iceskate: glide physics. Runs every frame ONLY while the player skates (like driving);
+-- nothing runs at rest. The ped keeps a pose animation locked in place, and its velocity
+-- is set by our own momentum model: strides, low friction, carving, braking, jump, falls.
+-- (Physique de glisse : tourne seulement pendant que le joueur patine.)
+
+Skate = { active = false }
+
+local cfg = Config.Skate
+local sqrt, rad, sin, cos, min, max = math.sqrt, math.rad, math.sin, math.cos, math.min, math.max
+
+local vx, vy, heading = 0.0, 0.0, 0.0
+local lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
+local animState, animDict, animClip = nil, nil, nil
+local loadedDicts = {}
+
+local function loadDict(dict)
+    if loadedDicts[dict] then return true end
+    if not DoesAnimDictExist(dict) then
+        if Config.Debug then print(('^3[pop_iceskate] anim dict not found: %s^7'):format(dict)) end
+        return false
+    end
+    RequestAnimDict(dict)
+    local timeout = GetGameTimer() + 2000
+    while not HasAnimDictLoaded(dict) do
+        if GetGameTimer() > timeout then return false end
+        Wait(0)
+    end
+    loadedDicts[dict] = true
+    return true
+end
+
+local function stopAnim(ped)
+    if animDict then StopAnimTask(ped, animDict, animClip, 2.0) end
+    animState, animDict, animClip = nil, nil, nil
+end
+
+local function playAnim(ped, state)
+    if animState == state then return end
+    local a = Config.Anims[state]
+    animState = state
+    if not a or not loadDict(a.dict) then return end
+    if animDict == a.dict and animClip == a.clip and IsEntityPlayingAnim(ped, a.dict, a.clip, 3) then return end
+    -- flag 1 = loop; lockX / lockY = true: the animation never moves the ped by itself.
+    TaskPlayAnim(ped, a.dict, a.clip, 4.0, 4.0, -1, 1, 0.0, true, true, false)
+    animDict, animClip = a.dict, a.clip
+end
+
+local function disableControls()
+    DisableControlAction(0, 30, true)  -- move left/right
+    DisableControlAction(0, 31, true)  -- move up/down
+    DisableControlAction(0, 21, true)  -- sprint
+    DisableControlAction(0, 22, true)  -- jump (handled here)
+    DisableControlAction(0, 36, true)  -- duck
+    DisableControlAction(0, 44, true)  -- cover
+    DisableControlAction(0, 24, true)  -- attack
+    DisableControlAction(0, 25, true)  -- aim
+    DisableControlAction(0, 140, true) -- melee
+    DisableControlAction(0, 141, true)
+    DisableControlAction(0, 142, true)
+    DisableControlAction(0, 143, true)
+    DisablePlayerFiring(PlayerId(), true)
+end
+
+local function fall(ped)
+    vx, vy, lastSetSpeed, slowFrames = 0.0, 0.0, 0.0, 0
+    stopAnim(ped)
+    SetPedToRagdoll(ped, cfg.RagdollTime, cfg.RagdollTime, 0, false, false, false)
+end
+
+local function step(ped, dt, now)
+    local fwd   = IsDisabledControlPressed(0, 32)
+    local brake = IsDisabledControlPressed(0, 33)
+    local left  = IsDisabledControlPressed(0, 34)
+    local right = IsDisabledControlPressed(0, 35)
+
+    local speed = sqrt(vx * vx + vy * vy)
+    local ratio = min(speed / cfg.MaxSpeed, 1.0)
+
+    -- Steering: side keys carve, harder to turn at high speed.
+    local turn = cfg.TurnRate * (1.0 - 0.5 * ratio) * dt
+    if left then heading = heading + turn end
+    if right then heading = heading - turn end
+    if fwd and cfg.CameraSteer then
+        local diff = ((GetGameplayCamRot(2).z - heading + 540.0) % 360.0) - 180.0
+        local s = cfg.CameraTurnRate * dt
+        heading = heading + max(-s, min(s, diff))
+    end
+    heading = heading % 360.0
+
+    -- GTA heading: 0 = north, counter-clockwise. Forward vector:
+    local h = rad(heading)
+    local dx, dy = -sin(h), cos(h)
+
+    -- Strides: one impulse every PushInterval while forward is held.
+    if fwd and not brake and now - lastPush >= cfg.PushInterval then
+        lastPush = now
+        vx, vy = vx + dx * cfg.PushForce, vy + dy * cfg.PushForce
+    end
+
+    -- Carving: the velocity turns toward the blades (keeps sliding if going backward).
+    speed = sqrt(vx * vx + vy * vy)
+    if speed > 0.05 then
+        local sign = (vx * dx + vy * dy) >= 0.0 and 1.0 or -1.0
+        local k = min(cfg.Grip * dt, 1.0)
+        vx = vx + (dx * speed * sign - vx) * k
+        vy = vy + (dy * speed * sign - vy) * k
+    end
+
+    -- Friction (much stronger while braking).
+    local m = max(0.0, 1.0 - (brake and cfg.BrakeFriction or cfg.Friction) * dt)
+    vx, vy = vx * m, vy * m
+
+    speed = sqrt(vx * vx + vy * vy)
+    if speed > cfg.MaxSpeed then
+        local s = cfg.MaxSpeed / speed
+        vx, vy, speed = vx * s, vy * s, cfg.MaxSpeed
+    end
+
+    -- Crash: we push fast but the ped barely moves = it hit something.
+    local cur = GetEntityVelocity(ped)
+    local actual = sqrt(cur.x * cur.x + cur.y * cur.y)
+    if lastSetSpeed > cfg.CrashSpeed and actual < lastSetSpeed * 0.35 then
+        slowFrames = slowFrames + 1
+        if slowFrames >= 3 then return fall(ped) end
+    else
+        slowFrames = 0
+    end
+
+    local vz = cur.z
+    if IsDisabledControlJustPressed(0, 22) and now - lastJump >= cfg.JumpCooldown
+        and GetEntityHeightAboveGround(ped) < 1.3 then
+        lastJump = now
+        vz = cfg.JumpForce
+    end
+
+    SetEntityHeading(ped, heading)
+    SetEntityVelocity(ped, vx, vy, vz)
+    lastSetSpeed = speed
+
+    playAnim(ped, brake and 'brake' or ((fwd and speed < cfg.MaxSpeed * 0.98) and 'push' or 'glide'))
+end
+
+local function loop()
+    while Skate.active do
+        local ped = PlayerPedId()
+        disableControls()
+        if IsPedRagdoll(ped) or IsPedGettingUp(ped) or IsPedSwimming(ped) then
+            -- Fallen or in water: momentum lost.
+            vx, vy, lastSetSpeed, slowFrames = 0.0, 0.0, 0.0, 0
+            animState = nil
+            heading = GetEntityHeading(ped)
+        elseif IsEntityInAir(ped) then
+            -- Jump: keep the horizontal momentum, gravity does the rest.
+            local cur = GetEntityVelocity(ped)
+            SetEntityVelocity(ped, vx, vy, cur.z)
+            slowFrames = 0
+        else
+            step(ped, min(GetFrameTime(), 0.1), GetGameTimer())
+        end
+        Wait(0)
+    end
+    local ped = PlayerPedId()
+    stopAnim(ped)
+    for dict in pairs(loadedDicts) do RemoveAnimDict(dict) end
+    loadedDicts = {}
+end
+
+function Skate.Start()
+    if Skate.active then return end
+    local ped = PlayerPedId()
+    local v = GetEntityVelocity(ped)
+    vx, vy, heading = v.x, v.y, GetEntityHeading(ped)
+    lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
+    Skate.active = true
+    Ice.ShowHints()
+    CreateThread(loop)
+end
+
+function Skate.Stop()
+    if not Skate.active then return end
+    Skate.active = false
+    Ice.HideHints()
+end
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    if Skate.active then
+        Skate.active = false
+        stopAnim(PlayerPedId())
+    end
+end)

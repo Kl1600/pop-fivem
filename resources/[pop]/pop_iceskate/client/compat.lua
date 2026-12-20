@@ -1,0 +1,154 @@
+-- pop_iceskate: client display layer. Unbbound (AllSide) when its resource runs, otherwise the
+-- POP bridge. Every Unbbound call is protected: a missing export never breaks the script.
+-- (Couche d'affichage : Unbbound si présent, sinon le bridge POP.)
+
+Ice = {}
+
+local HINTS_ID = 'pop_iceskate:skate'
+local counters = {}   -- { kind = 'unbbound' | 'bridge', id, ped }
+local blips = {}
+
+function Ice.UseUnbbound()
+    return Config.Unbbound ~= false and GetResourceState('unbbound') == 'started'
+end
+
+local function unb(fn, ...)
+    local args = table.pack(...)
+    local ok, res = pcall(function() return exports.unbbound[fn](exports.unbbound, table.unpack(args, 1, args.n)) end)
+    if not ok and Config.Debug then print(('^3[pop_iceskate] unbbound:%s failed: %s^7'):format(fn, tostring(res))) end
+    return ok, res
+end
+
+--- Notification (Unbbound Notify, else POP bridge).
+function Ice.Notify(msg, notifyType)
+    notifyType = notifyType or 'info'
+    if Ice.UseUnbbound() and unb('Notify', msg, notifyType, Config.NotifyDuration) then return end
+    Bridge.Notify(msg, notifyType, Config.NotifyDuration)
+end
+
+RegisterNetEvent('pop_iceskate:client:notify', function(msg, notifyType)
+    Ice.Notify(msg, notifyType)
+end)
+
+--- Key hints while skating. Unbbound: hint bar with the player's real keys.
+--- Fallback: GTA help text with key icons, shown a few seconds.
+function Ice.ShowHints()
+    if Ice.UseUnbbound() then
+        local ok = unb('showKeyHints', HINTS_ID, {
+            { key = 32, label = L('hint_push') },
+            { key = 33, label = L('hint_brake') },
+            { key = { 34, 35 }, label = L('hint_turn') },
+            { key = 22, label = L('hint_jump') },
+        }, { anchor = 'bottom-right', direction = 'row' })
+        if ok then return end
+    end
+    AddTextEntry('POP_ICESKATE_HINT', ('~INPUT_MOVE_UP_ONLY~ %s  ~INPUT_MOVE_DOWN_ONLY~ %s  ~INPUT_MOVE_LEFT_ONLY~ ~INPUT_MOVE_RIGHT_ONLY~ %s  ~INPUT_JUMP~ %s')
+        :format(L('hint_push'), L('hint_brake'), L('hint_turn'), L('hint_jump')))
+    BeginTextCommandDisplayHelp('POP_ICESKATE_HINT')
+    EndTextCommandDisplayHelp(0, false, true, 7000)
+end
+
+function Ice.HideHints()
+    if Ice.UseUnbbound() then unb('hideKeyHints', HINTS_ID) end
+end
+
+local function loadModel(model)
+    local hash = type(model) == 'string' and joaat(model) or model
+    if not IsModelInCdimage(hash) then return nil end
+    RequestModel(hash)
+    local timeout = GetGameTimer() + 5000
+    while not HasModelLoaded(hash) do
+        if GetGameTimer() > timeout then return nil end
+        Wait(10)
+    end
+    return hash
+end
+
+-- Counter ped for the bridge mode (Unbbound spawns its own).
+local function spawnCounterPed(c)
+    local hash = c.pedModel and loadModel(c.pedModel)
+    if not hash then return nil end
+    local ped = CreatePed(4, hash, c.coords.x, c.coords.y, c.coords.z - 1.0, c.coords.w, false, false)
+    SetModelAsNoLongerNeeded(hash)
+    if ped == 0 then return nil end
+    SetEntityInvincible(ped, true)
+    FreezeEntityPosition(ped, true)
+    SetBlockingOfNonTemporaryEvents(ped, true)
+    if c.scenario then TaskStartScenarioInPlace(ped, c.scenario, 0, true) end
+    return ped
+end
+
+--- Counter of a rink: "Rent" and "Return" choices.
+--- handlers = { rent = fn(), giveBack = fn(), hasSkates = fn() -> bool }
+function Ice.AddCounter(index, rink, handlers)
+    local c = rink.counter
+    if Ice.UseUnbbound() then
+        local ok, id = unb('addInteractionPoint', {
+            coords = c.coords.xyz,
+            message = L('counter'),
+            icon = 'person-skating',
+            dist = 2.0,
+            heading = c.coords.w,
+            ped = c.pedModel,
+            scenario = c.scenario,
+            options = {
+                { message = L('rent'), icon = 'person-skating', onPress = handlers.rent },
+                { message = L('give_back'), icon = 'rotate-left', onPress = handlers.giveBack },
+            },
+        })
+        if ok and id then
+            counters[#counters + 1] = { kind = 'unbbound', id = id }
+            return
+        end
+    end
+
+    local ped = spawnCounterPed(c)
+    local options = {
+        {
+            label = L('rent'), icon = 'fas fa-person-skating', distance = 2.5,
+            canInteract = function() return not handlers.hasSkates() end,
+            onSelect = handlers.rent,
+        },
+        {
+            label = L('give_back'), icon = 'fas fa-rotate-left', distance = 2.5,
+            canInteract = function() return handlers.hasSkates() end,
+            onSelect = handlers.giveBack,
+        },
+    }
+    local id = Bridge.Target.AddBoxZone('pop_iceskate_counter_' .. index, c.coords.xyz,
+        vec3(1.6, 1.6, 2.2), c.coords.w, options)
+    counters[#counters + 1] = { kind = 'bridge', id = id, ped = ped }
+end
+
+function Ice.AddBlip(rink)
+    if not rink.blip then return end
+    local z = rink.zone.center
+    local blip = AddBlipForCoord(z.x, z.y, z.z)
+    SetBlipSprite(blip, rink.blip.sprite or 197)
+    SetBlipColour(blip, rink.blip.color or 3)
+    SetBlipScale(blip, rink.blip.scale or 0.7)
+    SetBlipAsShortRange(blip, true)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(L('blip_name'))
+    EndTextCommandSetBlipName(blip)
+    blips[#blips + 1] = blip
+end
+
+--- Unbbound cuffed state (read-only state bag), also read on other frameworks if set.
+function Ice.IsCuffed()
+    return LocalPlayer.state.cuffed and true or false
+end
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    Ice.HideHints()
+    for _, c in ipairs(counters) do
+        if c.kind == 'unbbound' then
+            unb('removeInteractionPoint', c.id)
+        else
+            pcall(Bridge.Target.Remove, c.id)
+            if c.ped and DoesEntityExist(c.ped) then DeleteEntity(c.ped) end
+        end
+    end
+    for _, b in ipairs(blips) do RemoveBlip(b) end
+end)
