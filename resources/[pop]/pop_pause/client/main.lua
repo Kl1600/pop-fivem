@@ -31,6 +31,7 @@ end
 ------------------------------------------------------------------------
 local map = { on = false, zoom = 900, x = 0.0, y = 0.0, locked = false }
 local MAP_PARTS = { 'minimap', 'minimap_mask', 'minimap_blur' }
+local minimapSf = RequestScaleformMovie('minimap')
 
 -- Valeurs à demander à GTA pour que le radar couvre exactement `box` (fractions de l'écran).
 local function corrected(box)
@@ -167,6 +168,10 @@ CreateThread(function()
         if map.on then
             DisplayRadar(true)
             SetRadarZoom(map.zoom)
+            -- Barres de vie / armure du radar cachées : seule la carte s'affiche dans le cadre.
+            BeginScaleformMovieMethod(minimapSf, 'SETUP_HEALTH_ARMOUR')
+            ScaleformMovieMethodAddParamInt(3)
+            EndScaleformMovieMethod()
             if map.locked then LockMinimapPosition(map.x, map.y) end
         end
     end
