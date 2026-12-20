@@ -1,66 +1,52 @@
-# Tab Management (Tabernac Gestion)
+# pop_management
 
-Un script complet et immersif pour FiveM permettant la gestion d'entreprise (SecuroServ) et l'achat de véhicules professionnels (PDM) via une interface d'ordinateur portable en 3D (DUI). 
+**EN** · Company management on an in-game 3D laptop (DUI): SecuroServ (bank, staff, grades, lockers, contracts, orders), Premium Deluxe Motorsport (vehicle imports), Dynasty 8 (properties, keys, chests), BC Administration (VAT, grants, councils, EyeFind posts), GoPostal B2B (parcel orders) and the GoPostal delivery job.
 
-## 🌟 Fonctionnalités Principales
+**FR** · Gestion d'entreprise sur un ordinateur portable 3D (DUI) : SecuroServ (banque, employés, grades, casiers, contrats, commandes), Premium Deluxe Motorsport (importations de véhicules), Dynasty 8 (biens, clés, coffres), Administration BC (TVA, subventions, conseils, publications EyeFind), GoPostal B2B (commandes de colis) et le métier de livreur GoPostal.
 
-### 1. Interface Ordinateur 3D (DUI)
-* Rendu 3D immersif de l'écran directement dans le jeu via le moteur **pop_duiengine**.
-* Interaction fluide à la souris sans menu 2D bloquant l'écran.
-* OS virtuel avec applications SecuroServ et Premium Deluxe Motorsport (PDM).
+## Installation
 
-### 2. Gestion d'Entreprise (SecuroServ)
-* **Tableau de bord :** Vue d'ensemble des fonds, des effectifs et des dernières transactions.
-* **Employés :** Liste du personnel, versement de primes, promotions, rétrogradations et licenciements.
-* **Finances :** Dépôts, retraits et historique complet des transactions bancaires de la société.
-* **Flotte de Véhicules :** Suivi des véhicules de l'entreprise (modèle, plaque, statut garage/sorti).
-* **Commandes :** Suivi en temps réel de l'acheminement des véhicules importés (barre de progression).
+1. Put `pop_management` in `resources/[pop]/` (start your framework, inventory, `oxmysql`, `ox_lib`, `pop_duiengine` **before** `[pop]`).
+2. Edit `config.lua` (language, laptops, port, GoPostal job, blips). Tables are created on start.
+3. `ensure pop_management`.
 
-### 3. Concessionnaire PDM
-* Catalogue de véhicules classés par catégories avec sélection des couleurs.
-* Achat avec les fonds de la société.
-* Support d'achats ciblés : si un concessionnaire commande un véhicule de fonction (ex: Police), il sera directement assigné au script Police.
-* Système d'importation réaliste : livraison des véhicules avec délai au port commercial.
-* Menu de réclamation au port avec apparition (spawn) physique du véhicule.
+FR : déposez le dossier, réglez `config.lua`, puis `ensure pop_management` (framework, inventaire, oxmysql, ox_lib et pop_duiengine lancés avant).
 
-### 4. Flexibilité, Compatibilité & Sécurité
-* **100% Plug & Play ESX :** Supporte nativement les nouvelles versions ESX (exports) ainsi que les versions Legacy (TriggerEvent).
-* **Base de données optimisée :** Requêtes sécurisées utilisant `oxmysql`.
-* **Clés de véhicules configurables :** 
-  * Compatible avec le système d'inventaire avancé **pop_inventory** pour donner des clés physiques (items) aux joueurs.
-  * Option `Config.UseTabInventoryKeys` pour désactiver l'utilisation de clés physiques de l'inventaire pop_inventory et adapter le script aux systèmes ESX classiques.
-  * UI dynamique : l'onglet "Véhicules" du SecuroServ s'affiche ou se masque automatiquement selon la configuration des clés.
-* **Persistance Totale :** Enregistrement immédiat dans `owned_vehicles` (et `persistent_vehicles` si utilisé) dès la sortie du port.
+## Dependencies / Dépendances
 
-## 📦 Dépendances
-* `es_extended` (Toutes versions)
-* `oxmysql`
-* `pop_duiengine` (Moteur d'interface 3D)
+| Required | Optional |
+|---|---|
+| `oxmysql`, `ox_lib`, `pop_duiengine` | `pop_inventory` (parcel boxes, company bank vault, D8 chests), `pop_notify`, `pop_v3dui` (3D prompts, native help otherwise), `pop_notepad` (printed contract), `object_gizmo` (dev placement), `ox_target` / `qb-target` |
 
-## 🛠️ Installation
-1. Téléchargez et placez le dossier `pop_management` dans votre répertoire `resources`.
-2. Assurez-vous d'avoir démarré `pop_duiengine` et `oxmysql`.
-3. Importez le fichier `orders.sql` (ou les requêtes manuelles) dans votre base de données pour créer les tables requises (si elles n'y sont pas déjà).
+## Frameworks
 
-### ⚠️ Prérequis Base de données (Très Important)
-Pour que le script reconnaisse les droits de gestionnaire (et affiche certaines options), le plus haut grade de votre entreprise **DOIT s'appeler `boss`**. 
-- Dans la table `job_grades`, la colonne `name` pour le grade le plus élevé (grade 3, 4, etc.) doit impérativement être structurée ainsi : `name = 'boss'`. 
-- Sans cela, le script ne reconnaîtra pas le joueur comme patron.
-- L'argent de l'entreprise fonctionnera avec le compte `society_nomdujob` (assurez-vous que vos comptes de société suivent ce standard ESX dans `addon_account_data`).
+ESX, QBCore, Qbox and standalone through `bridge/` (`Config.Framework = 'auto'`). Things the bridge does not cover are grouped at the top of `server.lua` (“FRAMEWORK DIRECT” block): boss detection (`grade_name = 'boss'` on ESX, `isboss` on QBCore/Qbox), job change, grade check, society accounts (`esx_addonaccount`, `Renewed-Banking`, `qb-banking`, `qb-management`).
 
-4. Configurez le fichier `config.lua` selon les besoins de votre serveur :
-   * Temps de livraison (`Config.DeliveryTime`)
-   * Position des ordinateurs (`Config.Laptops`)
-   * Système de clés (`Config.UseTabInventoryKeys`)
-   * Notifications (`Config.NotificationType`)
-5. Ajoutez `ensure pop_management` dans votre `server.cfg`.
+The employee list, offline actions, lockers and vehicle registration read the ESX tables `users`, `jobs`, `owned_vehicles`, `addon_account_data`. On QBCore/Qbox these screens stay empty and oxmysql logs the missing tables.
 
-## ⚙️ Configuration (`config.lua`)
-Le paramétrage est simple et détaillé dans `config.lua` :
-* Modifiez `Config.UseTabInventoryKeys = false` si votre serveur n'utilise pas l'inventaire `pop_inventory` ou si vous utilisez un système de clé basique natif à ESX.
-* Choisissez votre style d'alertes via `Config.NotificationType` (`'custom'` ou `'esx'`).
+FR : le patron doit avoir le grade nommé `boss` (ESX) ou `isboss` (QBCore/Qbox). Les écrans qui lisent les tables ESX restent vides sur QBCore/Qbox (erreurs SQL dans la console).
 
-## 💻 Commandes Principales
-* **`/lapclose`** : Ferme l'interaction en cours avec l'ordinateur.
-* **`/lapside`** : Inverse le côté de rendu de l'écran en 3D.
-* Touches de navigation classiques (clic gauche, molette) pour interagir avec le DUI.
+## Languages / Langues
+
+`Config.Locale = 'fr'` : `fr`, `en`, `es`, `de`, `ar` (RTL). Texts are in `locales/*.lua` (Lua, laptop UI and the printed contract). The laptop page gets them through the bridge callback `pop:ready`. Item labels and catalogs stay in `html/config.js` / `html/app.js` (read by the server for prices).
+
+## Config (main keys)
+
+`Config.Style` (`'2026'` / `'80s'`), `Config.Laptops`, `Config.Blips`, `Config.Port`, `Config.YouToolJob`, `Config.YouToolValidationRequired`, `Config.YouToolShelf`, `Config.YouToolBot*`, `Config.DeliveryTime`, `Config.PaymentAccount`, `Config.GouvUSAccount`, `Config.CompanyCheckbookPrice`, `Config.UseTabInventoryKeys`, `Config.NotificationType` (`'custom'` titled notification, `'esx'` plain framework notification), `Config.HelpNotificationType` (`'pop_v3dui'` or native help).
+
+## Commands / Commandes
+
+`/lapclose` (F3) close the laptop. Dev (`Config.DevMode`): `/lapplace`, `/lapnext`, `/lapside`, `/lapedity`, `/lapcorners`, `/lapoffset`, `/laptest`, `/ytshelf`, `/ytcarton`, `/ytcartonfin`, `/ytbot`, `/d8coords`.
+
+## Events & exports
+
+| Name | Side | Use |
+|---|---|---|
+| `pop_management:server:printContract(title, text)` | server event | boss only, document given by `pop_notepad` |
+| `exports.pop_management:getEmployeeLockerNumber(identifier, job, cb)` | server | locker number (pop_inventory) |
+| `exports.pop_management:checkLockerCode(job, matricule, code, cb)` | server | locker code check |
+| `pop_management:shelfRefresh` | client event | refresh the GoPostal shelf boxes |
+
+## Restart
+
+`restart pop_management` (laptops, shelf, blips and D8 chests are respawned).

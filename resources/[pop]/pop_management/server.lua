@@ -5,25 +5,6 @@ GlobalState.style80s = (Config.Style == '80s')
 Config.DeliveryTime = Config.DeliveryTime or (60 * 60 * 1000)
 Config.EnableDeliverySystem = Config.EnableDeliverySystem ~= false -- Default true unless explicitly false
 
-ESX = nil
-
--- Méthode 1 : exports (ESX Legacy)
-local success, result = pcall(function()
-    return exports["es_extended"]:getSharedObject()
-end)
-
-if success and result then
-    ESX = result
-    print('^2[LAPTOP] ESX chargé via exports^0')
-else
-    -- Méthode 2 : TriggerEvent (ESX ancien)
-    print('^3[LAPTOP] Tentative de chargement ESX via TriggerEvent...^0')
-    TriggerEvent('esx:getSharedObject', function(obj) 
-        ESX = obj 
-        print('^2[LAPTOP] ESX chargé via TriggerEvent^0')
-    end)
-end
-
 -- =============================================
 -- CATALOGUES SERVEUR (prix de référence)
 -- Les prix sont lus depuis les fichiers NUI (html/config.js, html/app.js) pour
@@ -58,24 +39,164 @@ do
     end
 end
 
+-- =============================================
+-- FRAMEWORK DIRECT (isolé ici) : ce que le Bridge ne fournit pas.
+--  * job au format d'origine { name, label, grade, grade_name, grade_label } :
+--    la règle « patron » (grade_name 'boss') est gardée telle quelle ;
+--  * changement de job et existence d'un grade ;
+--  * comptes de société (esx_addonaccount, Renewed-Banking, qb-banking, qb-management).
+-- Tout le reste passe par Bridge.* (bridge/server.lua).
+-- =============================================
+local Fw = {}
+
+local function started(name)
+    return GetResourceState(name) == 'started'
+end
+
+local ESXObj
+if Bridge.Framework == 'esx' then
+    local ok, obj = pcall(function() return exports['es_extended']:getSharedObject() end)
+    if ok then ESXObj = obj end
+end
+
+--- Job du joueur au format d'origine, ou nil s'il n'est pas chargé.
+function Fw.GetJob(src)
+    local p = Bridge.GetPlayer(src)
+    if not p then return nil end
+    if Bridge.Framework == 'esx' then
+        local j = p.job
+        if not j then return nil end
+        return { name = j.name, label = j.label, grade = tonumber(j.grade) or 0, grade_name = j.grade_name, grade_label = j.grade_label }
+    elseif Bridge.Framework == 'qbcore' or Bridge.Framework == 'qbox' then
+        local j = p.PlayerData and p.PlayerData.job
+        if not j then return nil end
+        local g = type(j.grade) == 'table' and j.grade or { level = j.grade }
+        -- NOTE: QBCore/Qbox marquent le patron par isboss (pas de nom de grade 'boss').
+        return { name = j.name, label = j.label, grade = tonumber(g.level) or 0, grade_name = j.isboss and 'boss' or tostring(g.name or ''), grade_label = g.name or '' }
+    end
+    local j = Bridge.GetJob(src)
+    return j and { name = j.name, label = j.label, grade = j.grade, grade_name = '', grade_label = j.gradeLabel } or nil
+end
+
+--- Change le job d'un joueur connecté. Renvoie true si c'est fait.
+function Fw.SetJob(src, name, grade)
+    local p = Bridge.GetPlayer(src)
+    if not p then return false end
+    if Bridge.Framework == 'esx' then
+        p.setJob(name, grade)
+        return true
+    end
+    if (Bridge.Framework == 'qbcore' or Bridge.Framework == 'qbox') and p.Functions and p.Functions.SetJob then
+        p.Functions.SetJob(name, grade)
+        return true
+    end
+    return false
+end
+
+--- Faux seulement si le framework sait que ce job (ou ce grade) n'existe pas.
+function Fw.JobExists(name, grade)
+    if Bridge.Framework == 'esx' then
+        return not (ESXObj and ESXObj.DoesJobExist) or ESXObj.DoesJobExist(name, grade) == true
+    end
+    local ok, job = pcall(function()
+        if Bridge.Framework == 'qbox' then return exports.qbx_core:GetJob(name) end
+        if Bridge.Framework == 'qbcore' then return exports['qb-core']:GetCoreObject().Shared.Jobs[name] end
+        return false
+    end)
+    if not ok or job == false then return true end
+    if job == nil then return false end
+    if grade == nil or type(job.grades) ~= 'table' then return true end
+    return job.grades[grade] ~= nil or job.grades[tostring(grade)] ~= nil
+end
+
+--- Compte de société : cb(account) avec account = { money, addMoney(n), removeMoney(n) } ou nil.
+--- Même forme que esx_addonaccount ('society_<job>'), pour garder la logique d'origine.
+function Fw.GetSocietyAccount(accountName, cb)
+    if Bridge.Framework == 'esx' then
+        Fw.GetSocietyAccount(accountName, cb)
+        return
+    end
+    local society = tostring(accountName):gsub('^society_', '')
+    local api
+    if started('Renewed-Banking') then
+        local rb = exports['Renewed-Banking']
+        api = {
+            get = function() return rb:getAccountMoney(society) end,
+            add = function(n) return rb:addAccountMoney(society, n) end,
+            remove = function(n) return rb:removeAccountMoney(society, n) end,
+        }
+    elseif started('qb-banking') then
+        local qb = exports['qb-banking']
+        api = {
+            get = function() return qb:GetAccountBalance(society) end,
+            add = function(n) return qb:AddMoney(society, n, RES) end,
+            remove = function(n) return qb:RemoveMoney(society, n, RES) end,
+        }
+    elseif started('qb-management') then
+        local qm = exports['qb-management']
+        api = {
+            get = function() return qm:GetAccount(society) end,
+            add = function(n) return qm:AddMoney(society, n) end,
+            remove = function(n) return qm:RemoveMoney(society, n) end,
+        }
+    end
+    if not api then return cb(nil) end
+    local ok, money = pcall(api.get)
+    if not ok or tonumber(money) == nil then return cb(nil) end
+    cb({
+        money = tonumber(money),
+        addMoney = function(n) pcall(api.add, n) end,
+        removeMoney = function(n) pcall(api.remove, n) end,
+    })
+end
+
+--- Petit objet joueur (mêmes méthodes que l'ancien code) construit sur le Bridge.
+function Fw.Player(src)
+    src = tonumber(src)
+    if not src or not Bridge.GetPlayer(src) then return nil end
+    return {
+        source = src,
+        getJob = function() return Fw.GetJob(src) or { name = 'unemployed', label = '', grade = 0, grade_name = '', grade_label = '' } end,
+        getName = function() return Bridge.GetName(src) or GetPlayerName(src) or '?' end,
+        getIdentifier = function() return Bridge.GetIdentifier(src) end,
+        setJob = function(name, grade) return Fw.SetJob(src, name, grade) end,
+    }
+end
+
+--- Joueur connecté par identifiant (identifier ESX, citizenid QB, license standalone), ou nil.
+function Fw.PlayerFromIdentifier(identifier)
+    if not identifier then return nil end
+    for _, src in ipairs(Bridge.GetPlayers()) do
+        if Bridge.GetIdentifier(src) == identifier then return Fw.Player(src) end
+    end
+    return nil
+end
+
+--- Remplace ESX.RegisterServerCallback : le handler d'origine (source, cb, ...) est gardé.
+local function registerCallback(name, fn)
+    Callback.Register(name, function(src, ...)
+        local p = promise.new()
+        fn(src, function(...) p:resolve(table.pack(...)) end, ...)
+        local r = Citizen.Await(p)
+        return table.unpack(r, 1, r.n)
+    end)
+end
+
 local function isBossJob(job)
     return Config.DevMode or (job and job.grade_name == 'boss')
 end
 
--- Cash = objet 'cash' de pop_inventory (pas le compte ESX 'money')
+-- Argent liquide : Bridge (objet 'cash' avec pop_inventory, argent du framework sinon)
 local function getCash(src)
-    local ok, n = pcall(function() return exports.pop_inventory:getItemCount(src, 'cash') end)
-    return ok and (tonumber(n) or 0) or 0
+    return Bridge.GetMoney(src, 'cash')
 end
 
 local function removeCash(src, amount)
-    local ok, res = pcall(function() return exports.pop_inventory:removeItem(src, 'cash', amount) end)
-    return ok and res == true
+    return Bridge.RemoveMoney(src, 'cash', amount)
 end
 
 local function giveCash(src, amount)
-    local ok, res = pcall(function() return exports.pop_inventory:GiveItem(src, 'cash', amount) end)
-    return ok and res == true
+    return Bridge.AddMoney(src, 'cash', amount)
 end
 
 -- Rafraîchit l'interface laptop d'un joueur (le client redemande ses données)
@@ -87,11 +208,11 @@ end
 
 -- Rafraîchit l'interface laptop de tous les employés en ligne d'un job
 local function refreshSocietyJob(jobName)
-    local xPlayers = ESX.GetPlayers()
-    for i = 1, #xPlayers, 1 do
-        local xTarget = ESX.GetPlayerFromId(xPlayers[i])
-        if xTarget and xTarget.getJob().name == jobName then
-            TriggerClientEvent('cr-laptop:forceUpdate', xTarget.source)
+    local plist = Bridge.GetPlayers()
+    for i = 1, #plist, 1 do
+        local target = Fw.Player(plist[i])
+        if target and target.getJob().name == jobName then
+            TriggerClientEvent('cr-laptop:forceUpdate', target.source)
         end
     end
 end
@@ -102,7 +223,7 @@ local PURCHASE_COOLDOWN_MS = 3000
 local function purchaseOnCooldown(src)
     local now = GetGameTimer()
     if purchaseCooldowns[src] and (now - purchaseCooldowns[src]) < PURCHASE_COOLDOWN_MS then
-        TriggerClientEvent('cr-laptop:notify', src, 'Veuillez patienter avant un nouvel achat.')
+        TriggerClientEvent('cr-laptop:notify', src, L('purchase_cooldown'))
         return true
     end
     purchaseCooldowns[src] = now
@@ -126,21 +247,6 @@ end
 local function escapeHtml(s)
     return (tostring(s or ''):gsub('[<>]', { ['<'] = '&lt;', ['>'] = '&gt;' }))
 end
-
--- Attendre que ESX soit chargé
-Citizen.CreateThread(function()
-    local attempts = 0
-    while ESX == nil and attempts < 100 do
-        Citizen.Wait(100)
-        attempts = attempts + 1
-    end
-    
-    if ESX then
-        print('^2[LAPTOP] ESX chargé avec succès après '.. (attempts * 100) ..'ms^0')
-    else
-        print('^1[LAPTOP] ERREUR: ESX n\'a pas pu être chargé!^0')
-    end
-end)
 
 -- =============================================
 -- AUTO-CREATION DE LA TABLE YOUTOOL_ORDERS & THREADS
@@ -205,8 +311,11 @@ CreateThread(function()
     end)
     -- Casiers (pop_inventory) : matricule = numéro de casier de l'employé pour son job
     -- actuel, code_casier = code à 4 chiffres demandé pour ouvrir le casier d'un collègue.
-    ensureColumn('users', 'matricule', 'INT DEFAULT NULL')
-    ensureColumn('users', 'code_casier', 'VARCHAR(4) DEFAULT NULL')
+    -- NOTE: table `users` d'ESX (employés, casiers). Absente sur QBCore/Qbox : on ne la touche pas.
+    if Bridge.Framework == 'esx' then
+        ensureColumn('users', 'matricule', 'INT DEFAULT NULL')
+        ensureColumn('users', 'code_casier', 'VARCHAR(4) DEFAULT NULL')
+    end
 
     exports.oxmysql:execute([[
         CREATE TABLE IF NOT EXISTS `tab_settings` (
@@ -229,29 +338,29 @@ CreateThread(function()
 end)
 
 -- Un joueur est staff YouTool s'il a le job (ESX 1.16 n'a pas de job2).
-local function isYouToolStaff(xPlayer)
-    if not xPlayer then return false end
+local function isYouToolStaff(player)
+    if not player then return false end
     local jobName = Config.YouToolJob or 'youtool'
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     return job ~= nil and job.name == jobName
 end
 
 -- Notifie tous les employés du job YouTool (nouvelle commande, etc.)
 local function notifyYouToolStaff(payload)
-    local xPlayers = ESX.GetPlayers()
-    for i = 1, #xPlayers, 1 do
-        local xTarget = ESX.GetPlayerFromId(xPlayers[i])
-        if isYouToolStaff(xTarget) then
-            TriggerClientEvent('cr-laptop:notifyLogo', xTarget.source, payload)
+    local plist = Bridge.GetPlayers()
+    for i = 1, #plist, 1 do
+        local target = Fw.Player(plist[i])
+        if isYouToolStaff(target) then
+            TriggerClientEvent('cr-laptop:notifyLogo', target.source, payload)
         end
     end
 end
 
 local function countYouToolStaffOnline()
     local count = 0
-    local xPlayers = ESX.GetPlayers()
-    for i = 1, #xPlayers, 1 do
-        if isYouToolStaff(ESX.GetPlayerFromId(xPlayers[i])) then
+    local plist = Bridge.GetPlayers()
+    for i = 1, #plist, 1 do
+        if isYouToolStaff(Fw.Player(plist[i])) then
             count = count + 1
         end
     end
@@ -286,15 +395,15 @@ CreateThread(function()
                             end
                             if affected and affected > 0 and order.user_identifier then
                                 -- Notifie le client (commettant) : commande prête au Port
-                                local xCust = ESX.GetPlayerFromIdentifier(order.user_identifier)
-                                if xCust then
-                                    TriggerClientEvent('cr-laptop:notifyLogo', xCust.source, {
+                                local cust = Fw.PlayerFromIdentifier(order.user_identifier)
+                                if cust then
+                                    TriggerClientEvent('cr-laptop:notifyLogo', cust.source, {
                                         image = "nui://pop_management/html/gopostal.png",
                                         title = "GoPostal",
-                                        message = "Votre commande (" .. order.quantity .. "x " .. order.item_label .. ") est <span style='color:#2ecc71; font-weight:bold;'>prête</span> au Port !",
+                                        message = L('yt_order_ready_port', order.quantity, order.item_label),
                                         duration = 10000
                                     })
-                                    TriggerClientEvent('pop_management:client:refreshMyOrders', xCust.source)
+                                    TriggerClientEvent('pop_management:client:refreshMyOrders', cust.source)
                                 end
                             end
                         end)
@@ -343,7 +452,7 @@ local function generateBotOrder(ignoreStaffCheck)
             'pending',
             deliverySeconds,
             nil,
-            spot.label or 'Client GoPostal',
+            spot.label or L('yt_bot_customer'),
             coordsStr
         },
         function(insertId)
@@ -351,8 +460,8 @@ local function generateBotOrder(ignoreStaffCheck)
             TriggerClientEvent('pop_management:shelfRefresh', -1)
             notifyYouToolStaff({
                 image   = "nui://pop_management/html/gopostal.png",
-                title   = "Livraisons GoPostal",
-                message = "Nouvelle commande PNJ : <span style='color:#e67e22; font-weight:bold;'>" .. item.label .. "</span> à livrer.",
+                title   = L('deliveries_gopostal'),
+                message = L('yt_new_bot_order', item.label),
                 duration = 8000
             })
         end
@@ -382,11 +491,11 @@ RegisterCommand('ytbot', function(source)
 end, false)
 
 -- Ready orders callback for client spawning
-ESX.RegisterServerCallback('pop_management:getReadyYouToolOrders', function(source, cb)
-    local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer then return cb({}) end
+registerCallback('pop_management:getReadyYouToolOrders', function(source, cb)
+    local player = Fw.Player(source)
+    if not player then return cb({}) end
 
-    local societyName = xPlayer.getJob().name
+    local societyName = player.getJob().name
     exports.oxmysql:execute('SELECT * FROM youtool_orders WHERE society = ? AND status = ?', {societyName, 'ready'}, function(orders)
         cb(orders or {})
     end)
@@ -395,7 +504,7 @@ end)
 -- Colis EN ATTENTE pour l'étagère du Port (cartons physiques). Public (pas de
 -- gate job) : tout le monde voit les cartons posés, mais seul le livreur peut
 -- les prendre (vérif côté validateYouToolOrder + ox_target).
-ESX.RegisterServerCallback('pop_management:getShelfColis', function(source, cb)
+registerCallback('pop_management:getShelfColis', function(source, cb)
     exports.oxmysql:execute("SELECT id, item_label, quantity FROM youtool_orders WHERE status = 'pending' ORDER BY id ASC LIMIT 50", {}, function(rows)
         local out = {}
         for _, o in ipairs(rows or {}) do
@@ -409,19 +518,19 @@ end)
 RegisterNetEvent('pop_management:claimYouToolOrder')
 AddEventHandler('pop_management:claimYouToolOrder', function(orderId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then
-        print(('[YouTool][claim] xPlayer nil pour src=%s'):format(tostring(_source)))
+    local player = Fw.Player(_source)
+    if not player then
+        print(('[YouTool][claim] player nil pour src=%s'):format(tostring(_source)))
         return
     end
 
     -- Le retrait se fait par le CLIENT (commettant) qui a passé la commande, au Port.
-    local identifier = xPlayer.getIdentifier()
+    local identifier = player.getIdentifier()
 
     exports.oxmysql:execute('SELECT * FROM youtool_orders WHERE id = ? AND user_identifier = ? AND status = ?', {orderId, identifier, 'ready'}, function(orders)
         if not (orders and orders[1]) then
             print(('[YouTool][claim] ordre introuvable (id=%s id=%s status=ready)'):format(tostring(orderId), tostring(identifier)))
-            TriggerClientEvent('cr-laptop:notify', _source, 'Cette commande n\'est pas disponible.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('order_unavailable'))
             -- Re-sync le client pour qu'il retire le blip si la commande n'existe plus côté serveur
             TriggerClientEvent('pop_management:client:claimYouToolOrderSuccess', _source, orderId)
             return
@@ -452,20 +561,21 @@ AddEventHandler('pop_management:claimYouToolOrder', function(orderId)
 
             -- L'export peut renvoyer `true` ou `false, err`. Si la fonction
             -- crash en interne on récupère nil — on traite ça comme un échec.
+            -- NOTE: carton à objets de pop_inventory (pas d'équivalent dans le Bridge).
             local ok, success, err = pcall(function()
                 return exports['pop_inventory']:GiveCardboardBoxWithItems(_source, boxItems, false)
             end)
 
             if ok and success then
                 TriggerClientEvent('pop_management:shelfRefresh', -1) -- retire le carton de l'étagère
-                TriggerClientEvent('cr-laptop:notify', _source, 'Vous avez pris le carton avec les articles commandés.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('yt_box_taken'))
                 TriggerClientEvent('pop_management:client:claimYouToolOrderSuccess', _source, orderId)
                 TriggerClientEvent('pop_management:client:refreshMyOrders', _source)
             else
                 local errMsg = (not ok and tostring(success))
                     or (type(err) == 'string' and err)
-                    or 'inventaire plein ou export indisponible'
-                TriggerClientEvent('cr-laptop:notify', _source, 'Erreur lors de la récupération : ' .. errMsg)
+                    or L('inv_full_or_export')
+                TriggerClientEvent('cr-laptop:notify', _source, L('pickup_error', errMsg))
                 -- Revert order status back to ready
                 exports.oxmysql:execute('UPDATE youtool_orders SET status = ? WHERE id = ?', {'ready', orderId})
                 -- IMPORTANT: re-sync le client pour qu'il sache que la commande est de retour à 'ready'
@@ -482,9 +592,9 @@ end)
 -- Liste unifiée des commandes (véhicules + colis) en attente de traitement,
 -- pour l'app du job YouTool. Inclut pending (à valider) + ready (validée, en
 -- attente de retrait par le client).
-ESX.RegisterServerCallback('pop_management:getYouToolJobOrders', function(source, cb)
-    local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer or not isYouToolStaff(xPlayer) then
+registerCallback('pop_management:getYouToolJobOrders', function(source, cb)
+    local player = Fw.Player(source)
+    if not player or not isYouToolStaff(player) then
         print(('[YouTool][jobOrders] accès refusé pour src=%s (job attendu=%s).'):format(tostring(source), tostring(Config.YouToolJob or 'youtool')))
         return cb({})
     end
@@ -539,23 +649,23 @@ end)
 RegisterNetEvent('pop_management:validateYouToolOrder')
 AddEventHandler('pop_management:validateYouToolOrder', function(orderType, orderId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if not isYouToolStaff(xPlayer) then
-        local job = xPlayer.getJob()
+    local player = Fw.Player(_source)
+    if not player then return end
+    if not isYouToolStaff(player) then
+        local job = player.getJob()
         print(('[YouTool][validate] refusé src=%s job=%s (attendu=%s)'):format(
             tostring(_source),
             tostring(job and job.name),
             tostring(Config.YouToolJob or 'youtool')
         ))
-        TriggerClientEvent('cr-laptop:notify', _source, "Tu n'es pas employé GoPostal (job/intérim youtool).")
+        TriggerClientEvent('cr-laptop:notify', _source, L('yt_not_staff'))
         return
     end
 
     if orderType == 'vehicle' then
         exports.oxmysql:execute("SELECT * FROM dealership_orders WHERE id = ? AND status = 'pending'", {orderId}, function(rows)
             if not (rows and rows[1]) then
-                TriggerClientEvent('cr-laptop:notify', _source, 'Commande introuvable ou déjà validée.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('order_not_found_or_validated'))
                 return
             end
             local order = rows[1]
@@ -563,18 +673,18 @@ AddEventHandler('pop_management:validateYouToolOrder', function(orderType, order
                 local affected = type(rc) == 'table' and rc.affectedRows or rc
                 if not (affected and affected > 0) then return end
                 if order.user_identifier then
-                    local xCust = ESX.GetPlayerFromIdentifier(order.user_identifier)
-                    if xCust then
-                        TriggerClientEvent('cr-laptop:notifyLogo', xCust.source, {
+                    local cust = Fw.PlayerFromIdentifier(order.user_identifier)
+                    if cust then
+                        TriggerClientEvent('cr-laptop:notifyLogo', cust.source, {
                             image = "nui://pop_management/html/46001a-12.webp",
                             title = "GoPostal",
-                            message = "Votre <span style='color:#ECA95D;'>" .. order.vehicle_model .. "</span> est <span style='color:#2ecc71; font-weight:bold;'>prêt</span> au Port !",
+                            message = L('vehicle_ready_port', order.vehicle_model),
                             duration = 10000
                         })
-                        TriggerClientEvent('pop_management:client:refreshMyOrders', xCust.source)
+                        TriggerClientEvent('pop_management:client:refreshMyOrders', cust.source)
                     end
                 end
-                TriggerClientEvent('cr-laptop:notify', _source, 'Véhicule validé — prêt au Port pour le client.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('vehicle_validated'))
             end)
         end)
         return
@@ -583,7 +693,7 @@ AddEventHandler('pop_management:validateYouToolOrder', function(orderType, order
     -- COLIS : carton remis à l'employé YouTool qui valide
     exports.oxmysql:execute("SELECT * FROM youtool_orders WHERE id = ? AND status = 'pending'", {orderId}, function(rows)
         if not (rows and rows[1]) then
-            TriggerClientEvent('cr-laptop:notify', _source, 'Commande introuvable ou déjà validée.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('order_not_found_or_validated'))
             return
         end
         local order = rows[1]
@@ -604,11 +714,11 @@ AddEventHandler('pop_management:validateYouToolOrder', function(orderType, order
         end
 
         -- Verrou anti-double validation : on réserve la commande AVANT de donner le carton.
-        local courierIdentifier = xPlayer.getIdentifier()
+        local courierIdentifier = player.getIdentifier()
         exports.oxmysql:execute("UPDATE youtool_orders SET status = 'delivered', assigned_to = ? WHERE id = ? AND status = 'pending'", {courierIdentifier, orderId}, function(lock)
         local locked = type(lock) == 'table' and lock.affectedRows or lock
         if not (locked and locked > 0) then
-            TriggerClientEvent('cr-laptop:notify', _source, 'Commande introuvable ou déjà validée.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('order_not_found_or_validated'))
             return
         end
 
@@ -619,7 +729,7 @@ AddEventHandler('pop_management:validateYouToolOrder', function(orderType, order
         end)
         if ok and success then
             TriggerClientEvent('pop_management:shelfRefresh', -1) -- retire le carton de l'étagère
-            TriggerClientEvent('cr-laptop:notify', _source, 'Carton récupéré (malette) — à livrer au client.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('yt_box_collected'))
 
             -- Coords de livraison : celles capturées à la commande (JSON "x,y,z"), sinon
             -- l'un des spots bots configurés pour une commande PNJ.
@@ -645,21 +755,21 @@ AddEventHandler('pop_management:validateYouToolOrder', function(orderType, order
             end
 
             if order.user_identifier then
-                local xCust = ESX.GetPlayerFromIdentifier(order.user_identifier)
-                if xCust then
-                    TriggerClientEvent('cr-laptop:notifyLogo', xCust.source, {
+                local cust = Fw.PlayerFromIdentifier(order.user_identifier)
+                if cust then
+                    TriggerClientEvent('cr-laptop:notifyLogo', cust.source, {
                         image = "nui://pop_management/html/a68217-7.png",
                         title = "GoPostal",
-                        message = "Votre commande (<span style='color:#e67e22; font-weight:bold;'>" .. order.item_label .. "</span>) est <span style='color:#2ecc71; font-weight:bold;'>en cours de livraison</span>.",
+                        message = L('yt_order_in_delivery', order.item_label),
                         duration = 8000
                     })
-                    TriggerClientEvent('pop_management:client:refreshMyOrders', xCust.source)
+                    TriggerClientEvent('pop_management:client:refreshMyOrders', cust.source)
                 end
             end
         else
             exports.oxmysql:execute("UPDATE youtool_orders SET status = 'pending', assigned_to = NULL WHERE id = ?", {orderId})
-            local errMsg = (not ok and tostring(success)) or (type(err) == 'string' and err) or 'inventaire plein ou export indisponible'
-            TriggerClientEvent('cr-laptop:notify', _source, 'Impossible de récupérer le carton : ' .. errMsg)
+            local errMsg = (not ok and tostring(success)) or (type(err) == 'string' and err) or L('inv_full_or_export')
+            TriggerClientEvent('cr-laptop:notify', _source, L('yt_box_error', errMsg))
         end
         end)
     end)
@@ -670,10 +780,10 @@ end)
 RegisterServerEvent('pop_management:completeDelivery')
 AddEventHandler('pop_management:completeDelivery', function(orderId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer or not isYouToolStaff(xPlayer) then return end
+    local player = Fw.Player(_source)
+    if not player or not isYouToolStaff(player) then return end
 
-    exports.oxmysql:execute("SELECT * FROM youtool_orders WHERE id = ? AND status = 'delivered' AND assigned_to = ?", {orderId, xPlayer.getIdentifier()}, function(rows)
+    exports.oxmysql:execute("SELECT * FROM youtool_orders WHERE id = ? AND status = 'delivered' AND assigned_to = ?", {orderId, player.getIdentifier()}, function(rows)
         local order = rows and rows[1]
         if not order then return end
 
@@ -691,21 +801,21 @@ AddEventHandler('pop_management:completeDelivery', function(orderId)
 
         local bonus = Config.YouToolDeliveryBonus or 75
         if giveCash(_source, bonus) then
-            TriggerClientEvent('cr-laptop:notify', _source, 'Livraison terminée — prime de ' .. bonus .. '$ reçue.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('delivery_done_bonus', bonus))
         else
             -- Inventaire plein : on remet la commande en 'delivered' pour pouvoir réessayer
             exports.oxmysql:execute("UPDATE youtool_orders SET status = 'delivered' WHERE id = ? AND status = 'completed'", {orderId})
-            TriggerClientEvent('cr-laptop:notify', _source, 'Impossible de recevoir la prime (inventaire plein ?).')
+            TriggerClientEvent('cr-laptop:notify', _source, L('bonus_failed'))
             return
         end
 
         if not (tonumber(order.is_bot) == 1) and order.user_identifier then
-            local xCust = ESX.GetPlayerFromIdentifier(order.user_identifier)
-            if xCust then
-                TriggerClientEvent('cr-laptop:notifyLogo', xCust.source, {
+            local cust = Fw.PlayerFromIdentifier(order.user_identifier)
+            if cust then
+                TriggerClientEvent('cr-laptop:notifyLogo', cust.source, {
                     image = "nui://pop_management/html/gopostal.png",
                     title = "GoPostal",
-                    message = "Votre commande (<span style='color:#e67e22; font-weight:bold;'>" .. order.item_label .. "</span>) vous a été <span style='color:#2ecc71; font-weight:bold;'>remise en main propre</span> !",
+                    message = L('yt_order_handed', order.item_label),
                     duration = 8000
                 })
             end
@@ -718,9 +828,9 @@ end)
 RegisterServerEvent('pop_management:portPickup')
 AddEventHandler('pop_management:portPickup', function()
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    local identifier = xPlayer.getIdentifier()
+    local player = Fw.Player(_source)
+    if not player then return end
+    local identifier = player.getIdentifier()
 
     exports.oxmysql:execute("SELECT id, vehicle_model, vehicle_color, status FROM dealership_orders WHERE user_identifier = ? AND status IN ('ready', 'pending')", {identifier}, function(vehAll)
         exports.oxmysql:execute("SELECT id, item_label, quantity, status FROM youtool_orders WHERE user_identifier = ? AND status IN ('ready', 'pending')", {identifier}, function(pkgAll)
@@ -745,10 +855,10 @@ AddEventHandler('pop_management:portPickup', function()
 end)
 
 -- Nombre de commandes actives (pending+ready) du joueur, pour le blip "Ma commande".
-ESX.RegisterServerCallback('pop_management:getMyActiveOrders', function(source, cb)
-    local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer then return cb(0) end
-    local identifier = xPlayer.getIdentifier()
+registerCallback('pop_management:getMyActiveOrders', function(source, cb)
+    local player = Fw.Player(source)
+    if not player then return cb(0) end
+    local identifier = player.getIdentifier()
     exports.oxmysql:execute([[
         SELECT
             (SELECT COUNT(*) FROM dealership_orders WHERE user_identifier = ? AND status IN ('pending','ready'))
@@ -767,8 +877,8 @@ local playerCooldowns = {}
 RegisterServerEvent('cr-laptop:getSocietyData')
 AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre societyName
     local _source = source
-    
-    -- Prévention spam: on limite à 1 requête toutes les 2.5 secondes par joueur 
+
+    -- Prévention spam: on limite à 1 requête toutes les 2.5 secondes par joueur
     -- (le client attend jusqu'à 2 secondes max dans son while, on ne veut pas qu'il relance trop vite)
     local currentTime = GetGameTimer()
     if playerCooldowns[_source] and (currentTime - playerCooldowns[_source]) < 2500 then
@@ -776,14 +886,14 @@ AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre soc
     end
     playerCooldowns[_source] = currentTime
 
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    
-    if not xPlayer then return end
-    
+    local player = Fw.Player(_source)
+
+    if not player then return end
+
     -- Le serveur détermine le job actuel (toujours à jour)
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     local societyName = job.name
-    
+
     -- Si chômeur, renvoyer des données vides
     if societyName == 'unemployed' then
         TriggerClientEvent('cr-laptop:receiveSocietyData', _source, {
@@ -792,8 +902,8 @@ AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre soc
             transactions = {},
             playerGrade = 0,
             playerGradeName = 'none',
-            playerGradeLabel = 'Aucun',
-            societyLabel = 'Aucune entreprise',
+            playerGradeLabel = L('no_grade'),
+            societyLabel = L('no_company'),
             isBoss = false
         })
         return
@@ -817,10 +927,10 @@ AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre soc
             -- Optimisé: On ne récupère que les colonnes nécessaires et on limite à 50 employés pour éviter les packets trop gros
             exports.oxmysql:execute('SELECT identifier, firstname, lastname, job, job_grade, matricule, code_casier FROM users WHERE job = ? LIMIT 50', {societyName}, function(employees)
                 exports.oxmysql:execute('SELECT * FROM society_transactions WHERE society = ? ORDER BY date DESC LIMIT 10', {'society_'..societyName}, function(transactions)
-                    
+
                     local orderQuery = 'SELECT * FROM dealership_orders WHERE society = ? AND status != ? ORDER BY ordered_at DESC LIMIT 20'
                     local orderParams = {societyName, 'delivered'}
-                    
+
                     if societyName == 'cardealer' then
                         orderQuery = 'SELECT * FROM dealership_orders WHERE status != ? ORDER BY ordered_at DESC LIMIT 50'
                         orderParams = {'delivered'}
@@ -869,7 +979,7 @@ AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre soc
         end
     end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', accountName, handleAccount)
+    Fw.GetSocietyAccount(accountName, handleAccount)
 
     -- Timeout 800ms : si esx_addonaccount n'a pas rappelé (compte introuvable, resource down,
     -- etc.), on continue quand meme avec money=0 puis lookup SQL direct.
@@ -885,46 +995,46 @@ end)
 RegisterServerEvent('cr-laptop:depositMoney')
 AddEventHandler('cr-laptop:depositMoney', function(societyName, amount)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
+    local player = Fw.Player(_source)
 
-    if not xPlayer then return end
+    if not player then return end
 
     amount = math.floor(tonumber(amount) or 0)
     if amount <= 0 then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Montant invalide.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('invalid_amount'))
         return
     end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez pas l\'<span style="color:#C52622; font-weight:bold;">autorisation</span> nécessaire.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('no_auth'))
         return
     end
 
     if getCash(_source) >= amount and removeCash(_source, amount) then
-        TriggerEvent('esx_addonaccount:getSharedAccount', 'society_'..societyName, function(account)
+        Fw.GetSocietyAccount('society_'..societyName, function(account)
             if not account then
                 giveCash(_source, amount) -- compte société introuvable : on rend le cash
-                TriggerClientEvent('cr-laptop:notify', _source, 'Compte de l\'entreprise introuvable.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('society_account_missing'))
                 return
             end
             if account then
                 account.addMoney(amount)
-                
+
                 -- Enregistrer la transaction
                 exports.oxmysql:insert('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
                     'society_'..societyName,
-                    xPlayer.getName(),
-                    'Dépôt',
+                    player.getName(),
+                    L('tx_deposit'),
                     amount
                 })
-                
-                TriggerClientEvent('cr-laptop:notify', _source, 'Vous avez déposé <span style="color:#2ecc71; font-weight:bold;">'..amount..'$</span> sur le compte.')
+
+                TriggerClientEvent('cr-laptop:notify', _source, L('deposited', amount))
                 refreshSocietyFor(_source)
             end
         end)
     else
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez <span style="color:#C52622; font-weight:bold;">pas assez d\'argent</span> sur vous.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('not_enough_cash'))
     end
 end)
 
@@ -932,48 +1042,48 @@ end)
 RegisterServerEvent('cr-laptop:withdrawMoney')
 AddEventHandler('cr-laptop:withdrawMoney', function(societyName, amount)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
+    local player = Fw.Player(_source)
 
-    if not xPlayer then return end
+    if not player then return end
 
     amount = math.floor(tonumber(amount) or 0)
     if amount <= 0 then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Montant invalide.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('invalid_amount'))
         return
     end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez pas l\'<span style="color:#C52622; font-weight:bold;">autorisation</span> nécessaire.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('no_auth'))
         return
     end
 
     if not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', 'society_'..societyName, function(account)
+    Fw.GetSocietyAccount('society_'..societyName, function(account)
         if account and account.money >= amount then
             account.removeMoney(amount)
             if not giveCash(_source, amount) then
                 account.addMoney(amount) -- inventaire plein : on rembourse la société
-                TriggerClientEvent('cr-laptop:notify', _source, 'Impossible de recevoir le cash (inventaire plein ?).')
+                TriggerClientEvent('cr-laptop:notify', _source, L('cash_failed'))
                 return
             end
-            
+
             -- Enregistrer la transaction
             exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
                 'society_'..societyName,
-                xPlayer.getName(),
-                'Retrait',
+                player.getName(),
+                L('tx_withdraw'),
                 amount
             })
-            
-            TriggerClientEvent('cr-laptop:notify', _source, 'Vous avez retiré <span style="color:#e74c3c; font-weight:bold;">'..amount..'$</span> du compte.')
+
+            TriggerClientEvent('cr-laptop:notify', _source, L('withdrawn', amount))
             refreshSocietyFor(_source)
         else
-            TriggerClientEvent('cr-laptop:notify', _source, 'Le compte de l\'entreprise est <span style="color:#C52622; font-weight:bold;">insuffisant</span>.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('society_insufficient'))
         end
     end)
 end)
@@ -987,27 +1097,27 @@ end)
 RegisterServerEvent('pop_management:orderCompanyCheckbook')
 AddEventHandler('pop_management:orderCompanyCheckbook', function(societyName)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
+    local player = Fw.Player(_source)
 
-    if not xPlayer then return end
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez pas l\'<span style="color:#C52622; font-weight:bold;">autorisation</span> nécessaire.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('no_auth'))
         return
     end
 
     local isBoss = Config.DevMode or job.grade_name == 'boss'
     if not isBoss then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut commander un chéquier d\'entreprise.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only_checkbook'))
         return
     end
 
     local price = Config.CompanyCheckbookPrice or 1500
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', 'society_'..societyName, function(account)
+    Fw.GetSocietyAccount('society_'..societyName, function(account)
         if not account or account.money < price then
-            TriggerClientEvent('cr-laptop:notify', _source, 'Le compte de l\'entreprise est <span style="color:#C52622; font-weight:bold;">insuffisant</span>.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('society_insufficient'))
             return
         end
 
@@ -1015,23 +1125,26 @@ AddEventHandler('pop_management:orderCompanyCheckbook', function(societyName)
 
         exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
             'society_'..societyName,
-            xPlayer.getName(),
-            'Chéquier entreprise',
+            player.getName(),
+            L('tx_checkbook'),
             -price
         })
 
-        local ok = exports.pop_inventory:AddItemToStaticChest('bank_company_' .. job.name, 'checkbook_company', 1, {
-            company = job.name,
-            companyLabel = job.label,
-        })
+        -- NOTE: coffre bancaire d'entreprise de pop_inventory (pas d'équivalent dans le Bridge).
+        local ok = GetResourceState('pop_inventory') == 'started' and select(2, pcall(function()
+            return exports.pop_inventory:AddItemToStaticChest('bank_company_' .. job.name, 'checkbook_company', 1, {
+                company = job.name,
+                companyLabel = job.label,
+            })
+        end)) == true
 
         if not ok then
             account.addMoney(price) -- coffre entreprise plein/erreur : on rembourse la société
-            TriggerClientEvent('cr-laptop:notify', _source, 'Impossible de déposer le chéquier (coffre entreprise plein ?).')
+            TriggerClientEvent('cr-laptop:notify', _source, L('checkbook_failed'))
             return
         end
 
-        TriggerClientEvent('cr-laptop:notify', _source, 'Chéquier d\'entreprise commandé pour <span style="color:#e74c3c; font-weight:bold;">'..price..'$</span>. Allez le récupérer au compte de l\'entreprise à la banque.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('checkbook_ordered', price))
         refreshSocietyFor(_source)
     end)
 end)
@@ -1040,37 +1153,37 @@ end)
 RegisterServerEvent('cr-laptop:paySalary')
 AddEventHandler('cr-laptop:paySalary', function(societyName, targetIdentifier, amount)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    
-    if not xPlayer then return end
-    
-    local job = xPlayer.getJob()
+    local player = Fw.Player(_source)
+
+    if not player then return end
+
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez pas l\'<span style="color:#C52622; font-weight:bold;">autorisation</span> nécessaire.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('no_auth'))
         return
     end
     if not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
 
     amount = math.floor(tonumber(amount) or 0)
     if amount <= 0 or type(targetIdentifier) ~= 'string' then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Montant invalide.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('invalid_amount'))
         return
     end
 
     -- La cible doit être un employé de la société
-    local xTarget = ESX.GetPlayerFromIdentifier(targetIdentifier)
-    if xTarget then
-        if xTarget.getJob().name ~= societyName then return end
+    local target = Fw.PlayerFromIdentifier(targetIdentifier)
+    if target then
+        if target.getJob().name ~= societyName then return end
     elseif not scalarAwait('SELECT 1 FROM users WHERE identifier = ? AND job = ?', {targetIdentifier, societyName}) then
         return
     end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', 'society_'..societyName, function(account)
+    Fw.GetSocietyAccount('society_'..societyName, function(account)
         if not (account and account.money >= amount) then
-            TriggerClientEvent('cr-laptop:notify', _source, 'Le compte de l\'entreprise est <span style="color:#C52622; font-weight:bold;">insuffisant</span>.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('society_insufficient'))
             return
         end
 
@@ -1081,23 +1194,22 @@ AddEventHandler('cr-laptop:paySalary', function(societyName, targetIdentifier, a
             -- Enregistrer la transaction
             exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
                 'society_'..societyName,
-                'Salaire versé',
-                'Salaire',
+                L('tx_salary_paid'),
+                L('tx_salary'),
                 -amount
             })
 
-            TriggerClientEvent('cr-laptop:notify', _source, 'Vous avez versé un salaire de <span style="color:#2ecc71; font-weight:bold;">'..amount..'$</span>.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('salary_paid', amount))
             refreshSocietyFor(_source)
         end
 
         local function fail()
-            TriggerClientEvent('cr-laptop:notify', _source, 'Le virement a <span style="color:#C52622; font-weight:bold;">échoué</span>.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('transfer_failed'))
         end
 
-        if xTarget then
-            local ok = pcall(function() xTarget.addAccountMoney('bank', amount) end)
-            if not ok then return fail() end
-            TriggerClientEvent('cr-laptop:notify', xTarget.source, 'Vous avez reçu un virement de <span style="color:#2ecc71; font-weight:bold;">'..amount..'$</span>.')
+        if target then
+            if not Bridge.AddMoney(target.source, 'bank', amount) then return fail() end
+            TriggerClientEvent('cr-laptop:notify', target.source, L('transfer_received', amount))
             finish()
         else
             -- Joueur hors ligne (ESX 1.16) : les comptes sont un JSON dans users.accounts
@@ -1117,26 +1229,26 @@ end)
 RegisterServerEvent('cr-laptop:fireEmployee')
 AddEventHandler('cr-laptop:fireEmployee', function(societyName, targetIdentifier)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    
-    if not xPlayer then return end
-    
-    local job = xPlayer.getJob()
+    local player = Fw.Player(_source)
+
+    if not player then return end
+
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez pas l\'<span style="color:#C52622; font-weight:bold;">autorisation</span> nécessaire.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('no_auth'))
         return
     end
     if not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
 
-    local xTarget = ESX.GetPlayerFromIdentifier(targetIdentifier)
+    local target = Fw.PlayerFromIdentifier(targetIdentifier)
 
-    if xTarget then
-        if xTarget.getJob().name ~= societyName then return end
-        xTarget.setJob('unemployed', 0)
-        TriggerClientEvent('cr-laptop:notify', xTarget.source, 'Vous avez été <span style="color:#C52622; font-weight:bold;">licencié</span> de l\'entreprise.')
+    if target then
+        if target.getJob().name ~= societyName then return end
+        target.setJob('unemployed', 0)
+        TriggerClientEvent('cr-laptop:notify', target.source, L('you_were_fired'))
     else
         exports.oxmysql:execute('UPDATE users SET job = ?, job_grade = ? WHERE identifier = ? AND job = ?', {
             'unemployed',
@@ -1145,10 +1257,10 @@ AddEventHandler('cr-laptop:fireEmployee', function(societyName, targetIdentifier
             societyName
         })
     end
-    
-    
-    TriggerClientEvent('cr-laptop:notify', _source, 'L\'employé a été <span style="color:#C52622; font-weight:bold;">renvoyé</span> avec succès.')
-    
+
+
+    TriggerClientEvent('cr-laptop:notify', _source, L('employee_fired'))
+
     -- Forcer la mise à jour des données pour ce joueur
     -- On ré-émet l'événement getSocietyData comme si le client l'avait demandé
     -- Hack: on ne peut pas facilement appeler l'event handler avec une source différente via TriggerEvent
@@ -1160,32 +1272,32 @@ end)
 RegisterServerEvent('cr-laptop:setGrade')
 AddEventHandler('cr-laptop:setGrade', function(societyName, targetIdentifier, newGrade)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    
-    if not xPlayer then return end
-    
-    local job = xPlayer.getJob()
+    local player = Fw.Player(_source)
+
+    if not player then return end
+
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Accès au compte <span style="color:#C52622; font-weight:bold;">NON AUTORISÉ</span>')
+        TriggerClientEvent('cr-laptop:notify', _source, L('account_unauthorized'))
         return
     end
     if not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
 
     newGrade = math.floor(tonumber(newGrade) or -1)
-    if newGrade < 0 or (ESX.DoesJobExist and not ESX.DoesJobExist(societyName, newGrade)) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Grade invalide.')
+    if newGrade < 0 or not Fw.JobExists(societyName, newGrade) then
+        TriggerClientEvent('cr-laptop:notify', _source, L('invalid_grade'))
         return
     end
 
-    local xTarget = ESX.GetPlayerFromIdentifier(targetIdentifier)
+    local target = Fw.PlayerFromIdentifier(targetIdentifier)
 
-    if xTarget then
-        if xTarget.getJob().name ~= societyName then return end
-        xTarget.setJob(societyName, newGrade)
-        TriggerClientEvent('cr-laptop:notify', xTarget.source, 'Votre <span style="color:#3498db; font-weight:bold;">grade</span> a été mis à jour.')
+    if target then
+        if target.getJob().name ~= societyName then return end
+        target.setJob(societyName, newGrade)
+        TriggerClientEvent('cr-laptop:notify', target.source, L('your_grade_updated'))
     else
         exports.oxmysql:execute('UPDATE users SET job_grade = ? WHERE identifier = ? AND job = ?', {
             newGrade,
@@ -1193,8 +1305,8 @@ AddEventHandler('cr-laptop:setGrade', function(societyName, targetIdentifier, ne
             societyName
         })
     end
-    
-    TriggerClientEvent('cr-laptop:notify', _source, 'Grade modifié')
+
+    TriggerClientEvent('cr-laptop:notify', _source, L('grade_changed'))
     TriggerClientEvent('cr-laptop:forceUpdate', _source)
 end)
 
@@ -1203,18 +1315,18 @@ end)
 RegisterServerEvent('cr-laptop:setEmployeeLocker')
 AddEventHandler('cr-laptop:setEmployeeLocker', function(societyName, targetIdentifier, matricule, code)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
+    local player = Fw.Player(_source)
 
-    if not xPlayer then return end
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if job.name ~= societyName then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Accès au compte <span style="color:#C52622; font-weight:bold;">NON AUTORISÉ</span>')
+        TriggerClientEvent('cr-laptop:notify', _source, L('account_unauthorized'))
         return
     end
 
     if not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
 
@@ -1222,7 +1334,7 @@ AddEventHandler('cr-laptop:setEmployeeLocker', function(societyName, targetIdent
     code = tostring(code or ''):match('^%s*(.-)%s*$')
     if code == '' then code = nil end
     if code and not code:match('^%d%d%d%d$') then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Le code casier doit faire <span style="color:#C52622; font-weight:bold;">4 chiffres</span>.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('locker_code_digits'))
         return
     end
 
@@ -1230,7 +1342,7 @@ AddEventHandler('cr-laptop:setEmployeeLocker', function(societyName, targetIdent
         matricule, code, targetIdentifier, societyName
     })
 
-    TriggerClientEvent('cr-laptop:notify', _source, 'Casier de l\'employé mis à jour.')
+    TriggerClientEvent('cr-laptop:notify', _source, L('locker_updated'))
     TriggerClientEvent('cr-laptop:forceUpdate', _source)
 end)
 
@@ -1299,29 +1411,29 @@ end)
 RegisterServerEvent('pop_management:buyVehicle')
 AddEventHandler('pop_management:buyVehicle', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
 
     -- Achat avec l'argent de la société : réservé au patron
     if not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
-    
+
     -- Prix et job cible lus dans le catalogue serveur (jamais ceux du client)
     if type(data) ~= 'table' or type(data.model) ~= 'string' then return end
     if purchaseOnCooldown(_source) then return end
     local carDef = CarCatalog[data.model:lower()]
     if not carDef then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Véhicule introuvable dans le catalogue.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('vehicle_not_in_catalog'))
         return
     end
     local price = carDef.price
     data.targetJob = carDef.job
     data.color = tostring(data.color or 'black'):sub(1, 32)
-    
+
     local tvaRate = GlobalState.tva or 20
     local taxAmount = math.floor(price * (tvaRate / 100))
     local finalPrice = price + taxAmount
@@ -1336,20 +1448,20 @@ AddEventHandler('pop_management:buyVehicle', function(data)
 
     local function processOrder()
         exports.oxmysql:insert('INSERT INTO dealership_orders (user_identifier, society, vehicle_model, vehicle_color, ordered_at, status, customer_name) VALUES (?, ?, ?, ?, ?, ?, ?)', {
-            xPlayer.getIdentifier(),
+            player.getIdentifier(),
             targetSociety, -- Utilise le job cible si défini (ex: police), sinon le job de l'acheteur (cardealer)
             data.model,
             data.color,
             os.time(),
             'pending',
-            xPlayer.getName()
+            player.getName()
         }, function(insertId)
             if insertId then
                 if Config.YouToolValidationRequired then
                     TriggerClientEvent('cr-laptop:notifyLogo', _source, {
                         image = "nui://pop_management/html/46001a-12.webp",
                         title = "YouTool",
-                        message = "Votre commande <span style='color:#ECA95D;'>".. data.model .."</span> est <span style='color:#f39c12;'>en attente de validation</span>. Récupération au Port.",
+                        message = L('vehicle_order_pending', data.model),
                         duration = 7000
                     })
                 else
@@ -1357,7 +1469,7 @@ AddEventHandler('pop_management:buyVehicle', function(data)
                     TriggerClientEvent('cr-laptop:notifyLogo', _source, {
                         image = "nui://pop_management/html/46001a-12.webp",
                         title = "PDM",
-                        message = "Votre <span style='color:#ECA95D;'>".. data.model .."</span> sera livrée au port dans <span style='color:#E74C3C;'>".. waitMinutes .." minutes.</span>",
+                        message = L('vehicle_order_eta', data.model, waitMinutes),
                         duration = 7000
                     })
                 end
@@ -1365,8 +1477,8 @@ AddEventHandler('pop_management:buyVehicle', function(data)
                 -- Notif au job YouTool : nouvelle commande véhicule à traiter
                 notifyYouToolStaff({
                     image = "nui://pop_management/html/3b2d2b-3.png",
-                    title = "Livraisons YouTool",
-                    message = "Nouvelle commande véhicule : <span style='color:#ECA95D;'>".. data.model .."</span> pour " .. xPlayer.getName() .. ".",
+                    title = L('deliveries_youtool'),
+                    message = L('new_vehicle_order', data.model, player.getName()),
                     duration = 8000
                 })
                 -- Le client voit son blip "Ma commande" au Port dès maintenant
@@ -1374,15 +1486,15 @@ AddEventHandler('pop_management:buyVehicle', function(data)
 
                 exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
                     accountName,
-                    xPlayer.getName(),
-                    'Achat Véhicule ' .. data.model .. ' (' .. targetSociety .. ') (Incl. ' .. taxAmount .. '$ TVA)',
+                    player.getName(),
+                    L('tx_vehicle_purchase', data.model, targetSociety, taxAmount),
                     -finalPrice
                 })
 
                 -- Credit TVA to society_gouv
                 if taxAmount > 0 then
                     local accountUsName = Config.GouvUSAccount or 'society_gouv'
-                    TriggerEvent('esx_addonaccount:getSharedAccount', accountUsName, function(gouvAccount)
+                    Fw.GetSocietyAccount(accountUsName, function(gouvAccount)
                         if gouvAccount then
                             gouvAccount.addMoney(taxAmount)
                         else
@@ -1396,7 +1508,7 @@ AddEventHandler('pop_management:buyVehicle', function(data)
         end)
     end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', accountName, function(account)
+    Fw.GetSocietyAccount(accountName, function(account)
         local currentMoney = 0
         if account then currentMoney = tonumber(account.money) or 0 end
 
@@ -1410,7 +1522,7 @@ AddEventHandler('pop_management:buyVehicle', function(data)
                     exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {finalPrice, accountName})
                     processOrder()
                 else
-                    TriggerClientEvent('cr-laptop:notify', _source, 'Fonds insuffisants ou compte introuvable ('..(sqlMoney or 'NIL')..' / '..finalPrice..') sur '..accountName)
+                    TriggerClientEvent('cr-laptop:notify', _source, L('funds_insufficient_account', sqlMoney or 'NIL', finalPrice, accountName))
                 end
             end)
         end
@@ -1453,8 +1565,8 @@ end
 RegisterServerEvent('pop_management:registerVehicle')
 AddEventHandler('pop_management:registerVehicle', function(plate, model, society, vehicleProps)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
     -- Uniquement pour un véhicule réellement retiré au Port par ce joueur
     local pending = PendingVehicleRegister[_source]
@@ -1477,7 +1589,7 @@ AddEventHandler('pop_management:registerVehicle', function(plate, model, society
 
     -- On définit le propriétaire : society_police, society_ambulance etc.
     local owner = 'society_' .. society
-    
+
     -- INSERTION 1: Table owned_vehicles (ESX Standard)
     exports.oxmysql:insert('INSERT INTO `owned_vehicles` (`owner`, `plate`, `vehicle`, `type`, `job`, `stored`) VALUES (?, ?, ?, ?, ?, ?)', {
         owner,
@@ -1513,18 +1625,18 @@ Citizen.CreateThread(function()
             local currentTime = os.time()
             local deliverySeconds = Config.DeliveryTime / 1000
             local thresholdTime = currentTime - deliverySeconds
-            
+
             exports.oxmysql:execute('SELECT id, user_identifier, vehicle_model FROM dealership_orders WHERE status = ? AND ordered_at <= ?', {'pending', thresholdTime}, function(orders)
                 if orders and #orders > 0 then
                     -- Mark them as ready in ONE query to avoid queueing massive amounts of queries to Node.js
                     exports.oxmysql:update('UPDATE dealership_orders SET status = ? WHERE status = ? AND ordered_at <= ?', {'ready', 'pending', thresholdTime}, function()
                         for _, order in ipairs(orders) do
-                            local xPlayer = ESX.GetPlayerFromIdentifier(order.user_identifier)
-                            if xPlayer then
-                                TriggerClientEvent('cr-laptop:notify', xPlayer.source, 'IMPORT: Votre ' .. order.vehicle_model .. ' est arrivé au port !')
+                            local player = Fw.PlayerFromIdentifier(order.user_identifier)
+                            if player then
+                                TriggerClientEvent('cr-laptop:notify', player.source, L('import_arrived', order.vehicle_model))
                                 -- Force l'interface à se mettre à jour si le joueur est dessus
-                                TriggerClientEvent('cr-laptop:forceUpdate', xPlayer.source)
-                                TriggerClientEvent('pop_management:client:refreshMyOrders', xPlayer.source)
+                                TriggerClientEvent('cr-laptop:forceUpdate', player.source)
+                                TriggerClientEvent('pop_management:client:refreshMyOrders', player.source)
                             end
                         end
                     end)
@@ -1537,10 +1649,10 @@ end)
 RegisterServerEvent('pop_management:checkOrders')
 AddEventHandler('pop_management:checkOrders', function()
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    exports.oxmysql:execute('SELECT * FROM dealership_orders WHERE user_identifier = ? AND status = ?', {xPlayer.getIdentifier(), 'ready'}, function(orders)
+    exports.oxmysql:execute('SELECT * FROM dealership_orders WHERE user_identifier = ? AND status = ?', {player.getIdentifier(), 'ready'}, function(orders)
         TriggerClientEvent('pop_management:openClaimMenu', _source, orders)
     end)
 end)
@@ -1548,13 +1660,13 @@ end)
 RegisterServerEvent('pop_management:claimVehicle')
 AddEventHandler('pop_management:claimVehicle', function(orderId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    exports.oxmysql:execute('SELECT * FROM dealership_orders WHERE id = ? AND user_identifier = ?', {orderId, xPlayer.getIdentifier()}, function(result)
+    exports.oxmysql:execute('SELECT * FROM dealership_orders WHERE id = ? AND user_identifier = ?', {orderId, player.getIdentifier()}, function(result)
         if result and result[1] and result[1].status == 'ready' then
             local order = result[1]
-            
+
             -- Update status (atomique : un seul retrait possible)
             exports.oxmysql:execute('UPDATE dealership_orders SET status = ? WHERE id = ? AND status = ?', {'delivered', orderId, 'ready'}, function(rc)
                 local affected = type(rc) == 'table' and rc.affectedRows or rc
@@ -1563,16 +1675,16 @@ AddEventHandler('pop_management:claimVehicle', function(orderId)
                     local plate = generateUniquePlate()
                     if not plate then
                         exports.oxmysql:execute('UPDATE dealership_orders SET status = ? WHERE id = ? AND status = ?', {'ready', orderId, 'delivered'})
-                        TriggerClientEvent('cr-laptop:notify', _source, 'Erreur: impossible de générer une plaque, réessayez.')
+                        TriggerClientEvent('cr-laptop:notify', _source, L('plate_error'))
                         return
                     end
                     PendingVehicleRegister[_source] = { model = tostring(order.vehicle_model):lower(), society = order.society, plate = plate }
                     TriggerClientEvent('pop_management:spawnClaimedVehicle', _source, order.vehicle_model, order.vehicle_color, order.society, plate)
-                    TriggerClientEvent('cr-laptop:notify', _source, 'Votre véhicule est sorti.')
+                    TriggerClientEvent('cr-laptop:notify', _source, L('vehicle_out'))
                 end)
             end)
         else
-            TriggerClientEvent('cr-laptop:notify', _source, 'Erreur: Commande introuvable ou pas prête.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('order_not_ready'))
         end
     end)
 end)
@@ -1584,24 +1696,20 @@ AddEventHandler('pop_management:giveVehicleKey', function(plate)
     RegisteredPlates[_source] = nil
 
     if not Config.UseTabInventoryKeys then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Le véhicule avec la plaque '..plate..' a été enregistré, mais cet inventaire ne supporte pas les clés physiques.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('keys_not_supported', plate))
         return
     end
 
-    local meta = { 
+    local meta = {
         plate = string.upper(plate),
-        description = 'Plaque: ' .. string.upper(plate)
+        description = L('key_plate_desc', string.upper(plate))
     }
-    
-    -- Utilisation de l'export pop_inventory pour donner l'item
-    local success, err = pcall(function()
-        exports.pop_inventory:GiveItem(_source, 'carkeys', 1, meta)
-    end)
 
-    if success then
-         TriggerClientEvent('cr-laptop:notify', _source, 'Vous avez reçu les clés ('..plate..')')
+    -- Objet clé via le Bridge (inventaire détecté)
+    if Bridge.AddItem(_source, 'carkeys', 1, meta) then
+         TriggerClientEvent('cr-laptop:notify', _source, L('keys_received', plate))
     else
-        print('[ERROR] pop_inventory:GiveItem failed: ', err)
+        print('[ERROR] AddItem carkeys failed for ' .. tostring(_source))
     end
 end)
 
@@ -1609,34 +1717,34 @@ end)
 RegisterServerEvent('pop_management:recruitEmployee')
 AddEventHandler('pop_management:recruitEmployee', function(targetId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    local xTarget = ESX.GetPlayerFromId(targetId)
-    
-    if not xPlayer or not xTarget or targetId == _source then return end
+    local player = Fw.Player(_source)
+    local target = Fw.Player(targetId)
+
+    if not player or not target or targetId == _source then return end
 
     -- Le joueur recruté doit être à proximité
-    local pA, pB = GetPlayerPed(_source), GetPlayerPed(xTarget.source)
+    local pA, pB = GetPlayerPed(_source), GetPlayerPed(target.source)
     if pA == 0 or pB == 0 or #(GetEntityCoords(pA) - GetEntityCoords(pB)) > 10.0 then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
 
     -- Vérifier que le joueur qui recrute est boss
     if job.grade_name == 'boss' then
-        xTarget.setJob(job.name, 0)
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous avez <span style="color:#2ecc71; font-weight:bold;">recruté</span> '..xTarget.getName()..'.')
-        TriggerClientEvent('cr-laptop:notify', targetId, 'Vous avez été <span style="color:#2ecc71; font-weight:bold;">recruté(e)</span> dans l\'entreprise '..job.label..'.')
+        target.setJob(job.name, 0)
+        TriggerClientEvent('cr-laptop:notify', _source, L('recruited', target.getName()))
+        TriggerClientEvent('cr-laptop:notify', targetId, L('you_were_recruited', job.label))
     else
-        TriggerClientEvent('cr-laptop:notify', _source, 'Vous n\'avez pas l\'<span style="color:#C52622; font-weight:bold;">autorisation</span> de recruter.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('no_auth_recruit'))
     end
 end)
 
 -- Recherche de joueurs pour suggestions (Dynasty 8)
-ESX.RegisterServerCallback('pop_management:getPlayersForSuggestion', function(source, cb, search)
-    local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer or xPlayer.getJob().name ~= 'dynasty8' then return cb({}) end
+registerCallback('pop_management:getPlayersForSuggestion', function(source, cb, search)
+    local player = Fw.Player(source)
+    if not player or player.getJob().name ~= 'dynasty8' then return cb({}) end
     local query = "SELECT identifier, firstname, lastname FROM users WHERE LOWER(CONCAT(firstname, ' ', lastname)) LIKE LOWER(?) LIMIT 10"
     local pattern = '%' .. tostring(search or ''):sub(1, 50) .. '%'
-    
+
     exports.oxmysql:execute(query, {pattern}, function(results)
         local players = {}
         if results then
@@ -1655,25 +1763,25 @@ end)
 RegisterServerEvent('pop_management:setD8Tenant')
 AddEventHandler('pop_management:setD8Tenant', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
     -- Vérifier le job
-    if xPlayer.getJob().name ~= 'dynasty8' then
+    if player.getJob().name ~= 'dynasty8' then
         return
     end
 
     if type(data) ~= 'table' or type(data.identifier) ~= 'string' then return end
-    local xTarget = ESX.GetPlayerFromIdentifier(data.identifier)
-    local targetName = "Inconnu"
-    
-    if xTarget then
-        targetName = xTarget.getName()
-        TriggerClientEvent('cr-laptop:notify', xTarget.source, 'Vous avez un <span style="color:#2ecc71; font-weight:bold;">nouveau bail</span> pour une propriété !')
+    local target = Fw.PlayerFromIdentifier(data.identifier)
+    local targetName = L('unknown')
+
+    if target then
+        targetName = target.getName()
+        TriggerClientEvent('cr-laptop:notify', target.source, L('new_lease'))
     end
 
-    TriggerClientEvent('cr-laptop:notify', _source, 'Locataire <span style="color:#2ecc71; font-weight:bold;">'..targetName..'</span> ajouté avec succès.')
-    
+    TriggerClientEvent('cr-laptop:notify', _source, L('tenant_added', targetName))
+
     -- Ici on pourrait ajouter une insertion SQL si on avait une table pour les baux
     -- Pour l'instant on se contente de la confirmation visuelle et de la notification
 end)
@@ -1684,7 +1792,7 @@ local ServerSectorRequests = {
         sector = 'economie',
         entity = 'Premium Deluxe Motorsport',
         job = 'cardealer',
-        object = 'Subvention Transition Énergétique',
+        object = L('subsidy_demo_1'),
         amount = 25000,
         status = 'pending'
     },
@@ -1693,7 +1801,7 @@ local ServerSectorRequests = {
         sector = 'social',
         entity = 'Dynasty 8',
         job = 'dynasty8',
-        object = 'Aide Rénovation Urbaine',
+        object = L('subsidy_demo_2'),
         amount = 35000,
         status = 'pending'
     },
@@ -1702,7 +1810,7 @@ local ServerSectorRequests = {
         sector = 'services_publics',
         entity = 'Los Santos Police Department',
         job = 'police',
-        object = 'Fonds d\'équipement tactique',
+        object = L('subsidy_demo_3'),
         amount = 15000,
         status = 'pending'
     },
@@ -1711,7 +1819,7 @@ local ServerSectorRequests = {
         sector = 'sante',
         entity = 'Los Santos Medical Center',
         job = 'ambulance',
-        object = 'Modernisation des ambulances',
+        object = L('subsidy_demo_4'),
         amount = 20000,
         status = 'pending'
     },
@@ -1720,16 +1828,16 @@ local ServerSectorRequests = {
         sector = 'culture',
         entity = 'Galaxy Club LS',
         job = 'cardealer',
-        object = 'Sponsoring Festival d\'Été',
+        object = L('subsidy_demo_5'),
         amount = 10000,
         status = 'pending'
     },
     {
         id = 6,
         sector = 'justice',
-        entity = 'Cabinet d\'Avocats LS',
+        entity = L('subsidy_demo_lawfirm'),
         job = 'cardealer',
-        object = 'Aide juridictionnelle d\'urgence',
+        object = L('subsidy_demo_6'),
         amount = 8000,
         status = 'pending'
     }
@@ -1741,16 +1849,16 @@ local ServerSectorRequests = {
 RegisterServerEvent('pop_management:requestGouvData')
 AddEventHandler('pop_management:requestGouvData', function()
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if not Config.DevMode and job.name ~= 'gouv' then return end
 
     local accountName = Config.GouvUSAccount or 'society_gouv'
     if job.name == 'gouv' then accountName = 'society_' .. job.name end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', accountName, function(account)
+    Fw.GetSocietyAccount(accountName, function(account)
         local money = account and account.money or 0
 
         exports.oxmysql:execute('SELECT identifier, firstname, lastname, job, job_grade FROM users WHERE job = ?', {job.name}, function(employees)
@@ -1773,7 +1881,7 @@ AddEventHandler('pop_management:requestGouvData', function()
 
                     local formattedVehicles = {}
                     for _, v in ipairs(vehicles) do
-                        local vModel = 'Inconnu'
+                        local vModel = L('unknown')
                         if v.vehicle then
                             local valid, props = pcall(json.decode, v.vehicle)
                             if valid and props then
@@ -1783,7 +1891,7 @@ AddEventHandler('pop_management:requestGouvData', function()
                         table.insert(formattedVehicles, {
                             model = vModel,
                             plate = v.plate,
-                            driver = (v.stored == 1 or v.stored == true) and 'Garage' or 'Sorti'
+                            driver = (v.stored == 1 or v.stored == true) and L('veh_garage') or L('veh_out')
                         })
                     end
 
@@ -1794,7 +1902,7 @@ AddEventHandler('pop_management:requestGouvData', function()
                         money = money,
                         employees = employees,
                         vehicles = formattedVehicles,
-                        playerGradeLabel = (Config.DevMode and 'Mode Dev') or job.grade_label,
+                        playerGradeLabel = (Config.DevMode and L('dev_mode')) or job.grade_label,
                         isBoss = isBoss,
                         sectorRequests = ServerSectorRequests,
                         availableJobs = availableJobs,
@@ -1822,10 +1930,10 @@ end)
 RegisterServerEvent('pop_management:grantSubsidy')
 AddEventHandler('pop_management:grantSubsidy', function(requestId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if not isGouvBoss(job) then return end
     requestId = tonumber(requestId)
 
@@ -1838,12 +1946,12 @@ AddEventHandler('pop_management:grantSubsidy', function(requestId)
     end
 
     if not request then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Demande introuvable.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('request_not_found'))
         return
     end
 
     if request.status ~= 'pending' then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Cette demande a déjà été traitée.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('request_already_done'))
         return
     end
 
@@ -1858,30 +1966,30 @@ AddEventHandler('pop_management:grantSubsidy', function(requestId)
         -- Record transactions
         exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
             accountGouvName,
-            xPlayer.getName(),
-            'Subvention Accordée - ' .. request.entity .. ' (' .. request.object .. ')',
+            player.getName(),
+            L('tx_subsidy_granted', request.entity, request.object),
             -amount
         })
 
         exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
             accountTargetName,
-            'Administration BC',
-            'Subvention Reçue - ' .. request.object,
+            L('gov_admin_name'),
+            L('tx_subsidy_received', request.object),
             amount
         })
 
         -- Notify players
-        TriggerClientEvent('cr-laptop:notify', _source, 'Subvention de <span style="color:#2ecc71; font-weight:bold;">'..amount..'$</span> accordée à '..request.entity..'.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('subsidy_granted', amount, request.entity))
 
         -- Notify target job employees online
-        local xPlayers = ESX.GetPlayers()
-        for i=1, #xPlayers, 1 do
-            local xTarget = ESX.GetPlayerFromId(xPlayers[i])
-            if xTarget and xTarget.getJob().name == targetJob then
-                TriggerClientEvent('cr-laptop:notifyLogo', xTarget.source, {
+        local plist = Bridge.GetPlayers()
+        for i=1, #plist, 1 do
+            local target = Fw.Player(plist[i])
+            if target and target.getJob().name == targetJob then
+                TriggerClientEvent('cr-laptop:notifyLogo', target.source, {
                     logo = "gouv.png",
-                    title = "Administration BC",
-                    message = "Une subvention de <span style='color:#2ecc71; font-weight:bold;'>"..amount.."$</span> a été versée à votre entreprise !",
+                    title = L('gov_admin_name'),
+                    message = L('subsidy_received', amount),
                     duration = 10000
                 })
             end
@@ -1891,8 +1999,8 @@ AddEventHandler('pop_management:grantSubsidy', function(requestId)
         TriggerClientEvent('cr-laptop:forceUpdate', _source)
     end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', accountGouvName, function(accountGouv)
-        TriggerEvent('esx_addonaccount:getSharedAccount', accountTargetName, function(accountTarget)
+    Fw.GetSocietyAccount(accountGouvName, function(accountGouv)
+        Fw.GetSocietyAccount(accountTargetName, function(accountTarget)
             if accountGouv and accountGouv.money >= amount then
                 accountGouv.removeMoney(amount)
                 if accountTarget then
@@ -1908,7 +2016,7 @@ AddEventHandler('pop_management:grantSubsidy', function(requestId)
                         exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountTargetName})
                         completeTransfer()
                     else
-                        TriggerClientEvent('cr-laptop:notify', _source, 'Fonds gouvernementaux insuffisants.')
+                        TriggerClientEvent('cr-laptop:notify', _source, L('gov_funds_insufficient'))
                     end
                 end)
             end
@@ -1919,10 +2027,10 @@ end)
 RegisterServerEvent('pop_management:refuseSubsidy')
 AddEventHandler('pop_management:refuseSubsidy', function(requestId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if not isGouvBoss(job) then return end
     requestId = tonumber(requestId)
 
@@ -1930,10 +2038,10 @@ AddEventHandler('pop_management:refuseSubsidy', function(requestId)
         if r.id == requestId then
             if r.status == 'pending' then
                 r.status = 'refused'
-                TriggerClientEvent('cr-laptop:notify', _source, 'Demande refusée.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('request_refused'))
                 TriggerClientEvent('cr-laptop:forceUpdate', _source)
             else
-                TriggerClientEvent('cr-laptop:notify', _source, 'Cette demande a déjà été traitée.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('request_already_done'))
             end
             return
         end
@@ -1943,24 +2051,24 @@ end)
 RegisterServerEvent('pop_management:createAndGrantSubsidy')
 AddEventHandler('pop_management:createAndGrantSubsidy', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     if not isGouvBoss(job) then return end
 
     if type(data) ~= 'table' or not data.sector or not data.entity or not data.job or not data.amount or not data.object then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Données de subvention invalides.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('subsidy_invalid_data'))
         return
     end
 
     local amount = math.floor(tonumber(data.amount) or 0)
     if amount <= 0 then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Montant de subvention invalide.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('subsidy_invalid_amount'))
         return
     end
-    if type(data.job) ~= 'string' or (ESX.DoesJobExist and not ESX.DoesJobExist(data.job, 0)) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Données de subvention invalides.')
+    if type(data.job) ~= 'string' or not Fw.JobExists(data.job, 0) then
+        TriggerClientEvent('cr-laptop:notify', _source, L('subsidy_invalid_data'))
         return
     end
     data.entity = escapeHtml(data.entity):sub(1, 100)
@@ -1992,30 +2100,30 @@ AddEventHandler('pop_management:createAndGrantSubsidy', function(data)
         -- Record transactions
         exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
             accountGouvName,
-            xPlayer.getName(),
-            'Subvention Accordée - ' .. data.entity .. ' (' .. data.object .. ')',
+            player.getName(),
+            L('tx_subsidy_granted', data.entity, data.object),
             -amount
         })
 
         exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
             accountTargetName,
-            'Administration BC',
-            'Subvention Reçue - ' .. data.object,
+            L('gov_admin_name'),
+            L('tx_subsidy_received', data.object),
             amount
         })
 
         -- Notify players
-        TriggerClientEvent('cr-laptop:notify', _source, 'Subvention de <span style="color:#2ecc71; font-weight:bold;">'..amount..'$</span> accordée à '..data.entity..'.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('subsidy_granted', amount, data.entity))
 
         -- Notify target job employees online
-        local xPlayers = ESX.GetPlayers()
-        for i=1, #xPlayers, 1 do
-            local xTarget = ESX.GetPlayerFromId(xPlayers[i])
-            if xTarget and xTarget.getJob().name == targetJob then
-                TriggerClientEvent('cr-laptop:notifyLogo', xTarget.source, {
+        local plist = Bridge.GetPlayers()
+        for i=1, #plist, 1 do
+            local target = Fw.Player(plist[i])
+            if target and target.getJob().name == targetJob then
+                TriggerClientEvent('cr-laptop:notifyLogo', target.source, {
                     logo = "gouv.png",
-                    title = "Administration BC",
-                    message = "Une subvention de <span style=\'color:#2ecc71; font-weight:bold;\'>"..amount.."$</span> a été versée à votre entreprise !",
+                    title = L('gov_admin_name'),
+                    message = L('subsidy_received', amount),
                     duration = 10000
                 })
             end
@@ -2025,8 +2133,8 @@ AddEventHandler('pop_management:createAndGrantSubsidy', function(data)
         TriggerClientEvent('cr-laptop:forceUpdate', _source)
     end
 
-    TriggerEvent('esx_addonaccount:getSharedAccount', accountGouvName, function(accountGouv)
-        TriggerEvent('esx_addonaccount:getSharedAccount', accountTargetName, function(accountTarget)
+    Fw.GetSocietyAccount(accountGouvName, function(accountGouv)
+        Fw.GetSocietyAccount(accountTargetName, function(accountTarget)
             if accountGouv and accountGouv.money >= amount then
                 accountGouv.removeMoney(amount)
                 if accountTarget then
@@ -2042,7 +2150,7 @@ AddEventHandler('pop_management:createAndGrantSubsidy', function(data)
                         exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountTargetName})
                         completeTransfer()
                     else
-                        TriggerClientEvent('cr-laptop:notify', _source, 'Fonds gouvernementaux insuffisants.')
+                        TriggerClientEvent('cr-laptop:notify', _source, L('gov_funds_insufficient'))
                     end
                 end)
             end
@@ -2053,85 +2161,81 @@ end)
 RegisterServerEvent('pop_management:changeTva')
 AddEventHandler('pop_management:changeTva', function(tva)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if not isGouvBoss(xPlayer.getJob()) then return end
+    local player = Fw.Player(_source)
+    if not player then return end
+    if not isGouvBoss(player.getJob()) then return end
 
     local newTva = tonumber(tva)
     if not newTva or newTva < 0 or newTva > 100 then
-        TriggerClientEvent('cr-laptop:notify', _source, '<span style="color:#e74c3c; font-weight:bold;">TVA Invalide.</span> Saisissez un taux entre 0 et 100.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('tva_invalid'))
         return
     end
 
     GlobalState.tva = newTva
     exports.oxmysql:execute('INSERT INTO tab_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?', {'tva', tostring(newTva), tostring(newTva)})
-    
-    TriggerClientEvent('cr-laptop:notify', _source, 'La TVA a été mise à jour à <span style="color:#3498db; font-weight:bold;">'..newTva..'%</span>.')
-    TriggerClientEvent('esx:showNotification', -1, 'Le gouvernement a modifié le taux de la TVA à ~b~'..newTva..'%~s~.')
+
+    TriggerClientEvent('cr-laptop:notify', _source, L('tva_updated', newTva))
+    Bridge.Notify(-1, L('tva_broadcast', newTva))
 end)
 
 RegisterServerEvent('pop_management:createWorkContract')
 AddEventHandler('pop_management:createWorkContract', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if not Config.DevMode and xPlayer.getJob().name ~= 'gouv' then return end
+    local player = Fw.Player(_source)
+    if not player then return end
+    if not Config.DevMode and player.getJob().name ~= 'gouv' then return end
 
     local meta = {
-        description = "Citoyen: " .. tostring(data and data.name or '?') .. " | Poste: " .. tostring(data and data.job or '?') .. " | Salaire: " .. tostring(data and data.salary or 0) .. "$",
-        type = "Contrat de Travail BC"
+        description = L('contract_item_desc', tostring(data and data.name or '?'), tostring(data and data.job or '?'), tostring(data and data.salary or 0)),
+        type = L('contract_item_type')
     }
-    
-    local success, err = pcall(function()
-        exports.pop_inventory:GiveItem(_source, 'paper', 1, meta)
-    end)
 
-    if success then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Le <span style="color:#3498db; font-weight:bold;">contrat de travail</span> a été imprimé.')
+    if Bridge.AddItem(_source, 'paper', 1, meta) then
+        TriggerClientEvent('cr-laptop:notify', _source, L('contract_printed'))
     else
-        TriggerClientEvent('cr-laptop:notify', _source, 'Erreur lors de la création du contrat. Item non trouvé.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('contract_error'))
     end
 end)
 
 RegisterServerEvent('pop_management:publishGouvNews')
 AddEventHandler('pop_management:publishGouvNews', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if not Config.DevMode and xPlayer.getJob().name ~= 'gouv' then return end
+    local player = Fw.Player(_source)
+    if not player then return end
+    if not Config.DevMode and player.getJob().name ~= 'gouv' then return end
 
     -- Announce to the server
     TriggerClientEvent('cr-laptop:notifyLogo', -1, {
         logo = "gouv.png",
-        title = "GOUVERNEMENT BC - " .. escapeHtml(data and data.type),
+        title = L('gov_news_title', escapeHtml(data and data.type)),
         message = escapeHtml(data and data.title) .. "<br><br>" .. escapeHtml(data and data.content),
         duration = 15000
     })
-    TriggerClientEvent('cr-laptop:notify', _source, 'Votre publication a été envoyée sur EyeFind.')
+    TriggerClientEvent('cr-laptop:notify', _source, L('news_sent'))
 end)
 
 RegisterServerEvent('pop_management:scheduleCouncil')
 AddEventHandler('pop_management:scheduleCouncil', function()
     local _source = source
-    TriggerClientEvent('cr-laptop:notify', _source, 'Le conseil a été <span style="color:#3498db; font-weight:bold;">programmé</span>.')
+    TriggerClientEvent('cr-laptop:notify', _source, L('council_scheduled'))
 end)
 
 RegisterServerEvent('pop_management:startCouncil')
 AddEventHandler('pop_management:startCouncil', function()
     local _source = source
-    TriggerClientEvent('cr-laptop:notify', _source, 'Le conseil <span style="color:#2ecc71; font-weight:bold;">commence</span>.')
+    TriggerClientEvent('cr-laptop:notify', _source, L('council_started'))
 end)
 
 RegisterServerEvent('pop_management:pauseCouncil')
 AddEventHandler('pop_management:pauseCouncil', function()
     local _source = source
-    TriggerClientEvent('cr-laptop:notify', _source, 'Le conseil est <span style="color:#e67e22; font-weight:bold;">en pause</span>.')
+    TriggerClientEvent('cr-laptop:notify', _source, L('council_paused'))
 end)
 
 RegisterServerEvent('pop_management:endCouncil')
 AddEventHandler('pop_management:endCouncil', function()
     local _source = source
-    TriggerClientEvent('cr-laptop:notify', _source, 'Le conseil est <span style="color:#e74c3c; font-weight:bold;">terminé</span>.')
+    TriggerClientEvent('cr-laptop:notify', _source, L('council_ended'))
 end)
 
 -- =============================================
@@ -2140,10 +2244,10 @@ end)
 RegisterServerEvent('pop_management:buyYouToolItem')
 AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity, price, coords)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
-    local job = xPlayer.getJob()
+    local job = player.getJob()
     quantity = math.floor(tonumber(quantity) or 1)
     -- Prix catalogue serveur (le prix client est ignoré)
     local def = YouToolCatalog[model]
@@ -2170,7 +2274,7 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
 
     -- Achat avec l'argent de la société : réservé au patron
     if not isUnemployed and not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
     if purchaseOnCooldown(_source) then return end
@@ -2178,7 +2282,7 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
     -- Helper to finalize the purchase
     local function completeYouToolPurchase()
         local deliverySeconds = math.floor((Config.YouToolDeliveryTime or 120000) / 1000)
-        
+
         exports.oxmysql:execute('INSERT INTO youtool_orders (society, item_model, item_label, quantity, price, status, delivery_time, user_identifier, customer_name, delivery_coords) VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND), ?, ?, ?)', {
             job.name,
             model,
@@ -2187,8 +2291,8 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
             finalPrice,
             'pending',
             deliverySeconds,
-            xPlayer.getIdentifier(),
-            xPlayer.getName(),
+            player.getIdentifier(),
+            player.getName(),
             deliveryCoords
         }, function(insertId)
             print(('[YouTool][buy] colis enregistré id=%s society=%s %sx %s'):format(tostring(insertId), tostring(job.name), tostring(quantity), tostring(label)))
@@ -2196,8 +2300,8 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
             if not isUnemployed then
                 exports.oxmysql:execute('INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())', {
                     accountName,
-                    xPlayer.getName(),
-                    'Achat YouTool - ' .. quantity .. 'x ' .. label .. ' (Incl. ' .. taxAmount .. '$ TVA)',
+                    player.getName(),
+                    L('tx_youtool_purchase', quantity, label, taxAmount),
                     -finalPrice
                 })
             end
@@ -2205,7 +2309,7 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
             -- Credit TVA to society_gouv
             if taxAmount > 0 then
                 local accountUsName = Config.GouvUSAccount or 'society_gouv'
-                TriggerEvent('esx_addonaccount:getSharedAccount', accountUsName, function(gouvAccount)
+                Fw.GetSocietyAccount(accountUsName, function(gouvAccount)
                     if gouvAccount then
                         gouvAccount.addMoney(taxAmount)
                     else
@@ -2219,16 +2323,16 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
                 TriggerClientEvent('cr-laptop:notifyLogo', _source, {
                     image = "nui://pop_management/html/a68217-7.png",
                     title = "YouTool",
-                    message = "Votre commande <span style='color:#e67e22; font-weight:bold;'>".. quantity .."x ".. label .."</span> est <span style='color:#f39c12;'>en attente de validation</span>. Récupération au Port.",
+                    message = L('yt_item_pending', quantity, label),
                     duration = 6000
                 })
             else
                 local deliveryMin = math.floor(deliverySeconds / 60)
-                local deliveryText = deliveryMin > 0 and (deliveryMin .. " min") or (deliverySeconds .. " sec")
+                local deliveryText = deliveryMin > 0 and L('time_min', deliveryMin) or L('time_sec', deliverySeconds)
                 TriggerClientEvent('cr-laptop:notifyLogo', _source, {
                     image = "nui://pop_management/html/a68217-7.png",
                     title = "YouTool B2B",
-                    message = "Votre commande de <span style='color:#e67e22; font-weight:bold;'>".. quantity .."x ".. label .."</span> est enregistrée ! Livraison sous " .. deliveryText .. ".",
+                    message = L('yt_item_registered', quantity, label, deliveryText),
                     duration = 6000
                 })
             end
@@ -2236,8 +2340,8 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
             -- Notif au job YouTool : nouvelle commande colis à traiter
             notifyYouToolStaff({
                 image = "nui://pop_management/html/ex2s5794f1uah14nfiwu38w42ht1.png",
-                title = "Livraisons YouTool",
-                message = "Nouvelle commande colis : <span style='color:#e67e22; font-weight:bold;'>".. quantity .."x ".. label .."</span> pour " .. xPlayer.getName() .. ".",
+                title = L('deliveries_youtool'),
+                message = L('new_package_order', quantity, label, player.getName()),
                 duration = 8000
             })
 
@@ -2248,12 +2352,12 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
             TriggerClientEvent('pop_management:shelfRefresh', -1)
 
             -- Force NUI refresh for society members
-            local xPlayers = ESX.GetPlayers()
-            for i=1, #xPlayers, 1 do
-                local xTarget = ESX.GetPlayerFromId(xPlayers[i])
-                if xTarget and xTarget.getJob().name == job.name then
-                    TriggerClientEvent('cr-laptop:forceUpdate', xTarget.source)
-                    TriggerClientEvent('pop_management:client:updateYouToolOrders', xTarget.source)
+            local plist = Bridge.GetPlayers()
+            for i=1, #plist, 1 do
+                local target = Fw.Player(plist[i])
+                if target and target.getJob().name == job.name then
+                    TriggerClientEvent('cr-laptop:forceUpdate', target.source)
+                    TriggerClientEvent('pop_management:client:updateYouToolOrders', target.source)
                 end
             end
         end)
@@ -2261,15 +2365,14 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
 
     if isUnemployed then
         -- Personal bank check
-        if xPlayer.getAccount('bank').money >= finalPrice then
-            xPlayer.removeAccountMoney('bank', finalPrice)
+        if Bridge.GetMoney(_source, 'bank') >= finalPrice and Bridge.RemoveMoney(_source, 'bank', finalPrice) then
             completeYouToolPurchase()
         else
-            TriggerClientEvent('cr-laptop:notify', _source, 'Fonds personnels en banque <span style="color:#C52622; font-weight:bold;">insuffisants</span>.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('bank_insufficient'))
         end
     else
         -- Company account check
-        TriggerEvent('esx_addonaccount:getSharedAccount', accountName, function(account)
+        Fw.GetSocietyAccount(accountName, function(account)
             local currentMoney = 0
             if account then currentMoney = tonumber(account.money) or 0 end
 
@@ -2283,7 +2386,7 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
                         exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {finalPrice, accountName})
                         completeYouToolPurchase()
                     else
-                        TriggerClientEvent('cr-laptop:notify', _source, 'Fonds de l\'entreprise <span style="color:#C52622; font-weight:bold;">insuffisants</span>.')
+                        TriggerClientEvent('cr-laptop:notify', _source, L('company_funds_insufficient'))
                     end
                 end)
             end
@@ -2299,8 +2402,8 @@ end)
 RegisterServerEvent('pop_management:buyYouToolCart')
 AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
 
     local deliveryCoords = nil
     if type(coords) == 'table' then
@@ -2312,13 +2415,13 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
 
     if type(items) ~= 'table' or #items == 0 then return end
 
-    local job          = xPlayer.getJob()
+    local job          = player.getJob()
     local isUnemployed = (job.name == 'unemployed')
     local accountName  = 'society_' .. job.name
 
     -- Achat avec l'argent de la société : réservé au patron
     if not isUnemployed and not isBossJob(job) then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Seul le <span style="color:#C52622; font-weight:bold;">patron</span> peut effectuer cette action.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('boss_only'))
         return
     end
     if purchaseOnCooldown(_source) then return end
@@ -2331,7 +2434,7 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
         local def = type(it) == 'table' and YouToolCatalog[it.model]
         local qty = math.floor(tonumber(type(it) == 'table' and it.quantity) or 0)
         if not def or qty < 1 or qty > 100 or #clean >= 50 then
-            TriggerClientEvent('cr-laptop:notify', _source, 'Données de panier invalides.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('cart_invalid'))
             return
         end
         local p = def.price * qty
@@ -2358,7 +2461,7 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
         end
 
         -- Label résumé affiché dans l'app job et les notifications
-        local cartLabel = 'Panier (' .. #items .. ' article' .. (#items > 1 and 's' or '') .. ')'
+        local cartLabel = #items > 1 and L('cart_label_many', #items) or L('cart_label_one', #items)
 
         -- Sérialiser les articles en JSON pour le carton multi-items
         local cartJson = json.encode(items)
@@ -2374,8 +2477,8 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                 finalPrice,
                 'pending',
                 deliverySeconds,
-                xPlayer.getIdentifier(),
-                xPlayer.getName(),
+                player.getIdentifier(),
+                player.getName(),
                 cartJson,
                 deliveryCoords
             },
@@ -2390,8 +2493,8 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                         'INSERT INTO society_transactions (society, player_name, action, amount, date) VALUES (?, ?, ?, ?, NOW())',
                         {
                             accountName,
-                            xPlayer.getName(),
-                            'Panier GoPostal — ' .. #items .. ' article(s) (Incl. ' .. taxAmount .. '$ TVA)',
+                            player.getName(),
+                            L('tx_cart', #items, taxAmount),
                             -finalPrice
                         }
                     )
@@ -2400,7 +2503,7 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                 -- Credit TVA to society_gouv
                 if taxAmount > 0 then
                     local accountUsName = Config.GouvUSAccount or 'society_gouv'
-                    TriggerEvent('esx_addonaccount:getSharedAccount', accountUsName, function(gouvAccount)
+                    Fw.GetSocietyAccount(accountUsName, function(gouvAccount)
                         if gouvAccount then
                             gouvAccount.addMoney(taxAmount)
                         else
@@ -2414,16 +2517,16 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                     TriggerClientEvent('cr-laptop:notifyLogo', _source, {
                         image   = "nui://pop_management/html/a68217-7.png",
                         title   = "GoPostal B2B",
-                        message = "Votre panier (<span style='color:#e67e22; font-weight:bold;'>" .. #items .. " article(s)</span>) est <span style='color:#f39c12;'>en attente de validation</span>. Récupération au Port.",
+                        message = L('cart_pending', #items),
                         duration = 7000
                     })
                 else
                     local deliveryMin  = math.floor(deliverySeconds / 60)
-                    local deliveryText = deliveryMin > 0 and (deliveryMin .. " min") or (deliverySeconds .. " sec")
+                    local deliveryText = deliveryMin > 0 and L('time_min', deliveryMin) or L('time_sec', deliverySeconds)
                     TriggerClientEvent('cr-laptop:notifyLogo', _source, {
                         image   = "nui://pop_management/html/a68217-7.png",
                         title   = "GoPostal B2B",
-                        message = "Panier commandé ! <span style='color:#e67e22; font-weight:bold;'>" .. #items .. " article(s)</span> — livraison sous " .. deliveryText .. ".",
+                        message = L('cart_ordered', #items, deliveryText),
                         duration = 7000
                     })
                 end
@@ -2431,20 +2534,20 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                 -- Notif employés YouTool
                 notifyYouToolStaff({
                     image   = "nui://pop_management/html/ex2s5794f1uah14nfiwu38w42ht1.png",
-                    title = "Livraisons GoPostal",
-                    message = "Nouveau panier de <span style='color:#e67e22; font-weight:bold;'>" .. #items .. " article(s)</span> commandé par " .. xPlayer.getName() .. ".",
+                    title = L('deliveries_gopostal'),
+                    message = L('new_cart_order', #items, player.getName()),
                     duration = 8000
                 })
 
                 TriggerClientEvent('pop_management:client:refreshMyOrders', _source)
                 TriggerClientEvent('pop_management:shelfRefresh', -1)
 
-                local xPlayers = ESX.GetPlayers()
-                for i = 1, #xPlayers, 1 do
-                    local xTarget = ESX.GetPlayerFromId(xPlayers[i])
-                    if xTarget and xTarget.getJob().name == job.name then
-                        TriggerClientEvent('cr-laptop:forceUpdate', xTarget.source)
-                        TriggerClientEvent('pop_management:client:updateYouToolOrders', xTarget.source)
+                local plist = Bridge.GetPlayers()
+                for i = 1, #plist, 1 do
+                    local target = Fw.Player(plist[i])
+                    if target and target.getJob().name == job.name then
+                        TriggerClientEvent('cr-laptop:forceUpdate', target.source)
+                        TriggerClientEvent('pop_management:client:updateYouToolOrders', target.source)
                     end
                 end
             end
@@ -2453,14 +2556,13 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
 
     -- Vérification et débit du compte
     if isUnemployed then
-        if xPlayer.getAccount('bank').money >= finalPrice then
-            xPlayer.removeAccountMoney('bank', finalPrice)
+        if Bridge.GetMoney(_source, 'bank') >= finalPrice and Bridge.RemoveMoney(_source, 'bank', finalPrice) then
             processCartOrder()
         else
-            TriggerClientEvent('cr-laptop:notify', _source, 'Fonds personnels en banque <span style="color:#C52622; font-weight:bold;">insuffisants</span> pour ce panier (' .. finalPrice .. '$).')
+            TriggerClientEvent('cr-laptop:notify', _source, L('bank_insufficient_cart', finalPrice))
         end
     else
-        TriggerEvent('esx_addonaccount:getSharedAccount', accountName, function(account)
+        Fw.GetSocietyAccount(accountName, function(account)
             local currentMoney = 0
             if account then currentMoney = tonumber(account.money) or 0 end
 
@@ -2473,7 +2575,7 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                         exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {finalPrice, accountName})
                         processCartOrder()
                     else
-                        TriggerClientEvent('cr-laptop:notify', _source, 'Fonds de l\'entreprise <span style="color:#C52622; font-weight:bold;">insuffisants</span> pour ce panier (' .. finalPrice .. '$).')
+                        TriggerClientEvent('cr-laptop:notify', _source, L('company_insufficient_cart', finalPrice))
                     end
                 end)
             end
@@ -2512,14 +2614,14 @@ AddEventHandler('onResourceStart', function(resourceName)
     end)
 end)
 
--- (playerSpawned est un événement client : côté serveur on utilise esx:playerLoaded)
-AddEventHandler('esx:playerLoaded', function(playerId)
+-- (playerSpawned est un événement client : côté serveur on utilise le chargement du personnage)
+Bridge.OnPlayerLoaded(function(playerId)
     TriggerClientEvent('pop_management:client:d8LoadChests', playerId, d8ChestsCache)
 end)
 
-ESX.RegisterServerCallback('pop_management:d8GetPropertyData', function(source, cb, propertyId)
-    local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer then cb(nil) return end
+registerCallback('pop_management:d8GetPropertyData', function(source, cb, propertyId)
+    local player = Fw.Player(source)
+    if not player then cb(nil) return end
     local chest = d8ChestsCache[tonumber(propertyId) or propertyId]
     cb({ chest = chest })
 end)
@@ -2527,34 +2629,33 @@ end)
 RegisterServerEvent('pop_management:d8GenerateKey')
 AddEventHandler('pop_management:d8GenerateKey', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if xPlayer.getJob().name ~= 'dynasty8' or type(data) ~= 'table' then return end
+    local player = Fw.Player(_source)
+    if not player then return end
+    if player.getJob().name ~= 'dynasty8' or type(data) ~= 'table' then return end
     local propertyId   = tonumber(data.propertyId)
-    local propertyName = tostring(data.propertyName or 'Propriete')
+    local propertyName = tostring(data.propertyName or L('d8_property'))
     if not propertyId then return end
-    local meta = { property_id = propertyId, property_name = propertyName, description = 'Cle : ' .. propertyName }
-    local ok, err = pcall(function() exports.pop_inventory:GiveItem(_source, 'key_d8', 1, meta) end)
-    if ok then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Cle generee. Remettez-la au locataire.')
+    local meta = { property_id = propertyId, property_name = propertyName, description = L('d8_key_desc', propertyName) }
+    if Bridge.AddItem(_source, 'key_d8', 1, meta) then
+        TriggerClientEvent('cr-laptop:notify', _source, L('d8_key_generated'))
     else
-        print('[D8][ERROR] GiveItem key_d8 failed: ' .. tostring(err))
+        print('[D8][ERROR] AddItem key_d8 failed for ' .. tostring(_source))
     end
 end)
 
 RegisterServerEvent('pop_management:d8PlaceChest')
 AddEventHandler('pop_management:d8PlaceChest', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if xPlayer.getJob().name ~= 'dynasty8' or type(data) ~= 'table' then return end
+    local player = Fw.Player(_source)
+    if not player then return end
+    if player.getJob().name ~= 'dynasty8' or type(data) ~= 'table' then return end
     local propertyId = tonumber(data.propertyId)
-    local name       = tostring(data.name or 'Coffre'):sub(1, 64)
+    local name       = tostring(data.name or L('chest')):sub(1, 64)
     local x, y, z   = tonumber(data.x), tonumber(data.y), tonumber(data.z)
     local heading    = tonumber(data.heading) or 0.0
     if not propertyId or not x or not y or not z then return end
     if d8ChestsCache[propertyId] then
-        TriggerClientEvent('cr-laptop:notify', _source, 'Un coffre existe deja pour cette propriete.')
+        TriggerClientEvent('cr-laptop:notify', _source, L('d8_chest_exists'))
         return
     end
     exports.oxmysql:insert(
@@ -2565,7 +2666,7 @@ AddEventHandler('pop_management:d8PlaceChest', function(data)
             local chestData = { id = insertId, property_id = propertyId, name = name, x = x, y = y, z = z, heading = heading }
             d8ChestsCache[propertyId] = chestData
             TriggerClientEvent('pop_management:client:d8SpawnChest', -1, chestData)
-            TriggerClientEvent('cr-laptop:notify', _source, 'Coffre place avec succes.')
+            TriggerClientEvent('cr-laptop:notify', _source, L('d8_chest_placed'))
         end
     )
 end)
@@ -2573,9 +2674,9 @@ end)
 RegisterServerEvent('pop_management:d8RemoveChest')
 AddEventHandler('pop_management:d8RemoveChest', function(data)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
-    if xPlayer.getJob().name ~= 'dynasty8' or type(data) ~= 'table' then return end
+    local player = Fw.Player(_source)
+    if not player then return end
+    if player.getJob().name ~= 'dynasty8' or type(data) ~= 'table' then return end
     local propertyId = tonumber(data.propertyId)
     if not propertyId then return end
     exports.oxmysql:execute(
@@ -2586,7 +2687,7 @@ AddEventHandler('pop_management:d8RemoveChest', function(data)
             if affected and affected > 0 then
                 d8ChestsCache[propertyId] = nil
                 TriggerClientEvent('pop_management:client:d8DespawnChest', -1, propertyId)
-                TriggerClientEvent('cr-laptop:notify', _source, 'Coffre supprime.')
+                TriggerClientEvent('cr-laptop:notify', _source, L('d8_chest_removed'))
             end
         end
     )
@@ -2595,28 +2696,24 @@ end)
 RegisterServerEvent('pop_management:d8OpenChest')
 AddEventHandler('pop_management:d8OpenChest', function(propertyId)
     local _source = source
-    local xPlayer = ESX.GetPlayerFromId(_source)
-    if not xPlayer then return end
+    local player = Fw.Player(_source)
+    if not player then return end
     propertyId = tonumber(propertyId)
     if not propertyId then return end
-    local isAgent = xPlayer.getJob().name == 'dynasty8'
+    local isAgent = player.getJob().name == 'dynasty8'
     local function openIt()
         -- Envoyer au client l'ordre d'ouvrir le coffre (le client trigge pop_inventory:server:openStaticChest)
-        TriggerClientEvent('pop_management:client:d8OpenChestUI', _source, 'd8_prop_' .. propertyId, 'Coffre D8 ' .. propertyId)
+        TriggerClientEvent('pop_management:client:d8OpenChestUI', _source, 'd8_prop_' .. propertyId, L('d8_chest_label', propertyId))
     end
     if isAgent then openIt() return end
     local hasKey = false
-    local okCount, keyCount = pcall(function() return exports.pop_inventory:getItemCount(_source, 'key_d8') end)
-    if okCount and (tonumber(keyCount) or 0) > 0 then
-        -- La clé doit correspondre à CETTE propriété (meta.property_id posé par d8GenerateKey)
-        local okItems, keys = pcall(function() return exports.pop_inventory:GetPlayerItems(_source, 'key_d8') end)
-        for _, item in ipairs(okItems and type(keys) == 'table' and keys or {}) do
-            local meta = item.meta or item.metadata or {}
-            if tonumber(meta.property_id) == propertyId then hasKey = true break end
-        end
+    -- La clé doit correspondre à CETTE propriété (meta.property_id posé par d8GenerateKey)
+    for _, item in ipairs(Bridge.GetItems(_source, 'key_d8')) do
+        local meta = item.metadata or {}
+        if tonumber(meta.property_id) == propertyId then hasKey = true break end
     end
     if hasKey then openIt()
-    else TriggerClientEvent('cr-laptop:notify', _source, 'Vous navez pas la cle de cette propriete.') end
+    else TriggerClientEvent('cr-laptop:notify', _source, L('d8_no_key')) end
 end)
 
 -- Contrat de travail imprimé (panneau de l'entreprise) : document remis par pop_notepad.
@@ -2625,9 +2722,9 @@ RegisterNetEvent('pop_management:server:printContract', function(title, text)
     local src = source
     if GetResourceState('pop_notepad') ~= 'started' then return end
     if type(title) ~= 'string' or type(text) ~= 'string' or #title > 120 or #text > 6000 then return end
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
-    local job = xPlayer.getJob()
+    local player = Fw.Player(src)
+    if not player then return end
+    local job = player.getJob()
     if not job or job.grade_name ~= 'boss' then return end
     local now = os.time()
     if lastContract[src] and now - lastContract[src] < 5 then return end

@@ -8,21 +8,27 @@ version '1.0.0'
 
 -- Refresh cache
 
+-- Framework, inventaire et target détectés par bridge/ (ESX, QBCore, Qbox, standalone).
+-- oxmysql (base de données) et ox_lib (zones, menu, propriétés véhicule) restent nécessaires.
 dependencies {
-  'es_extended',
   'oxmysql',
   'ox_lib',
 }
 
+shared_scripts {
+    'config.lua',
+    'shared/*.lua',
+    'locales/*.lua',
+}
+
 client_scripts {
     '@ox_lib/init.lua',
-    '@es_extended/imports.lua',
-    'config.lua',
+    'bridge/client.lua',
     'client.lua'
 }
 
 server_scripts {
-  'config.lua',
+  'bridge/server.lua',
   'server.lua'
 }
 
@@ -34,6 +40,8 @@ files {
     'html/glass.css',
   'html/*.html',
   'html/*.js',
+  'html/kit/pop.css',
+  'html/kit/pop.js',
   'html/*.png',
   'html/*.webp',
   'html/themes/*.css',
@@ -52,4 +60,11 @@ files {
   'html/entrepot.png',
   'html/b8f1f98587_sparrow.jpg',
 
+}
+
+-- Fichiers laissés lisibles si la ressource est protégée par l'escrow Cfx.
+escrow_ignore {
+    'config.lua',
+    'locales/*.lua',
+    'bridge/*.lua',
 }

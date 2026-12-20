@@ -3,6 +3,57 @@ function GetParentResourceName() {
   return 'pop_management';
 }
 
+// ─── Textes (locales/*.lua) ─────────────────────────────────────────────────
+// Le client Lua renvoie la table des textes (langue du serveur + _rtl) via le
+// callback « pop:ready » du bridge. Les éléments HTML portent data-i18n="clé".
+let LOCALE = {};
+
+// Texte traduit ; %s / %d remplacés dans l'ordre par les arguments.
+function t(key, ...args) {
+  const str = LOCALE[key];
+  if (typeof str !== 'string') return key;
+  let i = 0;
+  return str.replace(/%[sd]/g, () => (i < args.length ? String(args[i++]) : ''));
+}
+
+// Texte traduit si la clé existe, sinon la valeur d'origine (catalogues de config).
+function tOr(key, fallback) {
+  return typeof LOCALE[key] === 'string' ? LOCALE[key] : fallback;
+}
+
+// Remplit les textes [data-i18n] (seul le texte change : icônes et balises gardées).
+function applyLocale(root) {
+  if (!Object.keys(LOCALE).length) return;
+  root = root || document;
+  root.querySelectorAll('[data-i18n]').forEach(el => {
+    const txt = t(el.getAttribute('data-i18n'));
+    const nodes = Array.from(el.childNodes).filter(n => n.nodeType === 3 && n.nodeValue.trim() !== '');
+    if (nodes.length) {
+      nodes.forEach((n, i) => {
+        n.nodeValue = i === nodes.length - 1 ? n.nodeValue.replace(/\S[\s\S]*\S|\S/, () => txt) : '';
+      });
+    } else if (!el.children.length) {
+      el.textContent = txt;
+    }
+  });
+  root.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'))));
+  root.querySelectorAll('[data-i18n-title]').forEach(el => el.setAttribute('title', t(el.getAttribute('data-i18n-title'))));
+  root.querySelectorAll('[data-i18n-kbd]').forEach(el => { el.dataset.kbdTitle = t(el.getAttribute('data-i18n-kbd')); });
+  document.documentElement.dir = LOCALE._rtl ? 'rtl' : 'ltr';
+}
+
+fetch(`https://${GetParentResourceName()}/pop:ready`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({})
+}).then(resp => resp.json()).then(cfg => {
+  LOCALE = (cfg && cfg.locale) || {};
+  applyLocale();
+}).catch(() => {});
+
+// Éléments ajoutés au chargement (thème 80s) : traduits dès qu'ils existent.
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => applyLocale(), 0));
+
 let currentCategory = 'sports'; // Catégorie par défaut (PDM)
 let currentMaxPrice = 1000000; // Filtre prix par défaut
 let currentSocietyData = null; // Données société (SecuroServ)
@@ -72,7 +123,7 @@ fetch(`https://${GetParentResourceName()}/getPlayerJob`, {
       || el.getAttribute('placeholder')
       || el.getAttribute('aria-label')
       || el.getAttribute('name')
-      || 'Saisie';
+      || t('kbd_input');
     let maxLength = parseInt(el.getAttribute('maxlength'), 10);
     if (!Number.isFinite(maxLength) || maxLength <= 0) maxLength = 60;
 
@@ -515,8 +566,8 @@ function requestSocietyData() {
         // Si on reçoit le fallback "Chargement..." MAIS qu'on a déjà des données
         // réelles, on garde les vraies données (évite que le UI repasse en loading
         // à chaque cooldown serveur ou réponse en retard).
-        const isLoadingShape = data.societyData && data.societyData.societyLabel === 'Chargement...';
-        if (isLoadingShape && currentSocietyData && currentSocietyData.societyLabel && currentSocietyData.societyLabel !== 'Chargement...') {
+        const isLoadingShape = data.societyData && data.societyData.societyLabel === t('loading');
+        if (isLoadingShape && currentSocietyData && currentSocietyData.societyLabel && currentSocietyData.societyLabel !== t('loading')) {
           return;
         }
         currentSocietyData = data.societyData;
@@ -588,7 +639,7 @@ function updateEmployeeList() {
   tbody.innerHTML = '';
 
   if (!currentSocietyData.employees || currentSocietyData.employees.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Aucun employé</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">${t('ui_no_employee')}</td></tr>`;
     return;
   }
 
@@ -598,17 +649,17 @@ function updateEmployeeList() {
     const codeCasier = employee.code_casier || '-';
     row.innerHTML = `
             <td>${employee.firstname} ${employee.lastname}</td>
-            <td>Grade ${employee.job_grade} - ${employee.gradeLabel || ''}</td>
+            <td>${t('ui_grade_n', employee.job_grade)} - ${employee.gradeLabel || ''}</td>
             <td>
-                N°${matricule} - Code ${codeCasier}
-                <button class="action-btn" onclick="setEmployeeLocker('${employee.identifier}', ${employee.matricule != null ? employee.matricule : 'null'}, '${employee.code_casier || ''}')">Modifier</button>
+                ${t('ui_locker_line', matricule, codeCasier)}
+                <button class="action-btn" onclick="setEmployeeLocker('${employee.identifier}', ${employee.matricule != null ? employee.matricule : 'null'}, '${employee.code_casier || ''}')">${t('ui_edit')}</button>
             </td>
             <td>
-                <button class="action-btn" onclick="paySalary('${employee.identifier}')">Prime</button>
-                <button class="action-btn promote-btn" onclick="promoteEmployee('${employee.identifier}', ${employee.job_grade})">Promouvoir</button>
-                <button class="action-btn demote-btn" onclick="demoteEmployee('${employee.identifier}', ${employee.job_grade})">Rétrograder</button>
-                <button class="action-btn promote-btn" onclick="generateEmployeeContract('${employee.identifier}')">Contrat</button>
-                <button class="action-btn fire-btn" onclick="fireEmployee('${employee.identifier}')">Licencier</button>
+                <button class="action-btn" onclick="paySalary('${employee.identifier}')">${t('ui_bonus')}</button>
+                <button class="action-btn promote-btn" onclick="promoteEmployee('${employee.identifier}', ${employee.job_grade})">${t('ui_promote')}</button>
+                <button class="action-btn demote-btn" onclick="demoteEmployee('${employee.identifier}', ${employee.job_grade})">${t('ui_demote')}</button>
+                <button class="action-btn promote-btn" onclick="generateEmployeeContract('${employee.identifier}')">${t('ui_contract')}</button>
+                <button class="action-btn fire-btn" onclick="fireEmployee('${employee.identifier}')">${t('ui_fire')}</button>
             </td>
         `;
     tbody.appendChild(row);
@@ -618,8 +669,8 @@ function updateEmployeeList() {
 // Casier (pop_inventory) : matricule = numéro de casier de l'employé pour ce job,
 // code_casier = code à 4 chiffres demandé pour ouvrir le casier d'un collègue.
 function setEmployeeLocker(identifier, currentMatricule, currentCode) {
-  showInputModal('Numéro de casier (matricule)', currentMatricule != null ? currentMatricule : '', (matricule) => {
-    showInputModal('Code du casier (4 chiffres)', currentCode || '', (code) => {
+  showInputModal(t('ui_locker_number'), currentMatricule != null ? currentMatricule : '', (matricule) => {
+    showInputModal(t('ui_locker_code'), currentCode || '', (code) => {
       fetch(`https://${GetParentResourceName()}/setEmployeeLocker`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -676,7 +727,7 @@ function updateTransactionHistory() {
   tbody.innerHTML = '';
 
   if (!currentSocietyData.transactions || currentSocietyData.transactions.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Aucune transaction</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;">${t('ui_no_transaction')}</td></tr>`;
     return;
   }
 
@@ -685,7 +736,7 @@ function updateTransactionHistory() {
     const row = document.createElement('tr');
     const amountClass = transaction.amount > 0 ? 'positive' : 'negative';
     row.innerHTML = `
-            <td>${transaction.player_name || 'Système'}</td>
+            <td>${transaction.player_name || t('ui_system')}</td>
             <td>${transaction.action}</td>
             <td class="${amountClass}">${transaction.amount > 0 ? '+' : ''}${formatMoney(transaction.amount)}</td>
         `;
@@ -699,7 +750,7 @@ function updateSocietyVehicleList() {
   tbody.innerHTML = '';
 
   if (!currentSocietyData.vehicles || currentSocietyData.vehicles.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--text-dim);">Aucun véhicule assigné à cette société pour le moment.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-dim);">${t('ui_no_vehicle_assigned')}</td></tr>`;
     return;
   }
 
@@ -713,10 +764,10 @@ function updateSocietyVehicleList() {
 
     const row = document.createElement('tr');
     row.innerHTML = `
-            <td>${label || 'Inconnu'}</td>
+            <td>${label || t('ui_unknown')}</td>
             <td>${vehicle.plate || '...'}</td>
-            <td>${vehicle.driver || 'Garage'}</td>
-            <td><span style="color:#2ecc71">Disponible</span></td>
+            <td>${vehicle.driver || t('ui_garage')}</td>
+            <td><span style="color:#2ecc71">${t('ui_available')}</span></td>
         `;
     tbody.appendChild(row);
   });
@@ -729,7 +780,7 @@ function updateFullTransactionHistory() {
   tbodyFull.innerHTML = '';
 
   if (!currentSocietyData.transactions || currentSocietyData.transactions.length === 0) {
-    tbodyFull.innerHTML = '<tr><td colspan="3" style="text-align:center;">Aucune transaction</td></tr>';
+    tbodyFull.innerHTML = `<tr><td colspan="3" style="text-align:center;">${t('ui_no_transaction')}</td></tr>`;
   } else {
     // Afficher les transactions les plus récentes en premier
     const transactions = [...currentSocietyData.transactions].reverse();
@@ -738,7 +789,7 @@ function updateFullTransactionHistory() {
       const row = document.createElement('tr');
       const amountClass = transaction.amount > 0 ? 'positive' : 'negative';
       row.innerHTML = `
-          <td>${transaction.player_name || 'Système'}</td>
+          <td>${transaction.player_name || t('ui_system')}</td>
           <td>${transaction.action}</td>
           <td class="${amountClass}" style="text-align: right;">${transaction.amount > 0 ? '+' : ''}${formatMoney(transaction.amount)}</td>
         `;
@@ -852,7 +903,7 @@ function showConfirmModal(title, message, onConfirm) {
 }
 
 function showDepositModal() {
-  showInputModal('Montant à déposer', 1000, (amount) => {
+  showInputModal(t('ui_amount_deposit'), 1000, (amount) => {
     fetch(`https://${GetParentResourceName()}/depositMoney`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -862,7 +913,7 @@ function showDepositModal() {
 }
 
 function showWithdrawModal() {
-  showInputModal('Montant à retirer', 1000, (amount) => {
+  showInputModal(t('ui_amount_withdraw'), 1000, (amount) => {
     fetch(`https://${GetParentResourceName()}/withdrawMoney`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -872,7 +923,7 @@ function showWithdrawModal() {
 }
 
 function orderCompanyCheckbook() {
-  showConfirmModal("Commander un chéquier", "Commander un chéquier d'entreprise pour 1500$ ?", () => {
+  showConfirmModal(t('ui_checkbook_title'), t('ui_checkbook_confirm'), () => {
     fetch(`https://${GetParentResourceName()}/orderCompanyCheckbook`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
@@ -881,7 +932,7 @@ function orderCompanyCheckbook() {
 }
 
 function paySalary(identifier) {
-  showInputModal('Montant de la prime', 500, (amount) => {
+  showInputModal(t('ui_bonus_amount'), 500, (amount) => {
     fetch(`https://${GetParentResourceName()}/paySalary`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -970,14 +1021,14 @@ function renderCategories() {
   container.innerHTML = '';
 
   if (typeof carConfig === 'undefined') {
-    container.innerHTML = '<div style="color:#0145D8; padding:20px;">Config manquante</div>';
+    container.innerHTML = `<div style="color:#0145D8; padding:20px;">${t('ui_config_missing')}</div>`;
     return;
   }
 
   carConfig.categories.forEach(cat => {
     const item = document.createElement('div');
     item.className = `nav-item ${cat.id === currentCategory ? 'active' : ''}`;
-    item.textContent = cat.label;
+    item.textContent = tOr('ui_car_cat_' + cat.id, cat.label);
     item.onclick = () => {
       currentCategory = cat.id;
       renderCategories(); // Re-render pour mettre à jour la classe active
@@ -1001,7 +1052,7 @@ function renderCars(categoryId) {
 
   if (title && carConfig && carConfig.categories) {
     const cat = carConfig.categories.find(c => c.id === categoryId);
-    if (cat) title.textContent = `CATALOGUE - ${cat.label.toUpperCase()}`;
+    if (cat) title.textContent = t('ui_catalog_cat', tOr('ui_car_cat_' + cat.id, cat.label).toUpperCase());
   }
 
   container.innerHTML = '';
@@ -1009,7 +1060,7 @@ function renderCars(categoryId) {
   const cars = carConfig.cars.filter(c => c.category === categoryId && c.price <= currentMaxPrice);
 
   if (cars.length === 0) {
-    container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#888; margin-top:50px;">Aucun véhicule dans cette catégorie</div>';
+    container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:#888; margin-top:50px;">${t('ui_no_vehicle_cat')}</div>`;
     return;
   }
 
@@ -1033,28 +1084,28 @@ function renderCars(categoryId) {
             </div>
             <div style="padding: 15px; flex:1; display:flex; flex-direction:column;">
                 <div style="color: white; font-weight:600; font-size:16px; margin-bottom:5px;">${car.label}</div>
-                <div style="color: var(--text-dim); font-size:12px; margin-bottom:10px;">Modèle: ${car.model}</div>
+                <div style="color: var(--text-dim); font-size:12px; margin-bottom:10px;">${t('ui_model_label', car.model)}</div>
                 
                 <div style="margin-bottom:15px;">
-                    <label style="color:var(--text-dim); font-size:10px; font-weight:600; letter-spacing:1px; display:block; margin-bottom:6px;">COULEUR</label>
+                    <label style="color:var(--text-dim); font-size:10px; font-weight:600; letter-spacing:1px; display:block; margin-bottom:6px;">${t('ui_color')}</label>
                     <select id="${uniqueId}" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:white; padding:8px; border-radius:6px; outline:none; font-family:'Inter'; font-size:12px; cursor:pointer;">
-                        <option value="black" style="color:black; background-color: #000;">Noir</option>
-                        <option value="matteblack" style="color:white; background-color: #1c1c1c;">Noir Mat</option>
-                        <option value="white" style="color:black; background-color: #fff;">Blanc</option>
-                        <option value="grey" style="color:black; background-color: #888;">Gris</option>
-                        <option value="silver" style="color:black; background-color: #C0C0C0;">Argent</option>
-                        <option value="red" style="color:black; background-color: #c0392b;">Rouge</option>
-                        <option value="blue" style="color:black; background-color: #2980b9;">Bleu</option>
-                        <option value="green" style="color:black; background-color: #27ae60;">Vert</option>
-                        <option value="yellow" style="color:black; background-color: #f1c40f;">Jaune</option>
-                        <option value="orange" style="color:black; background-color: #e67e22;">Orange</option>
-                        <option value="pink" style="color:black; background-color: #fd79a8;">Rose</option>
-                        <option value="purple" style="color:black; background-color: #8e44ad;">Violet</option>
-                        <option value="brown" style="color:white; background-color: #795548;">Marron</option>
+                        <option value="black" style="color:black; background-color: #000;">${t('ui_color_black')}</option>
+                        <option value="matteblack" style="color:white; background-color: #1c1c1c;">${t('ui_color_matteblack')}</option>
+                        <option value="white" style="color:black; background-color: #fff;">${t('ui_color_white')}</option>
+                        <option value="grey" style="color:black; background-color: #888;">${t('ui_color_grey')}</option>
+                        <option value="silver" style="color:black; background-color: #C0C0C0;">${t('ui_color_silver')}</option>
+                        <option value="red" style="color:black; background-color: #c0392b;">${t('ui_color_red')}</option>
+                        <option value="blue" style="color:black; background-color: #2980b9;">${t('ui_color_blue')}</option>
+                        <option value="green" style="color:black; background-color: #27ae60;">${t('ui_color_green')}</option>
+                        <option value="yellow" style="color:black; background-color: #f1c40f;">${t('ui_color_yellow')}</option>
+                        <option value="orange" style="color:black; background-color: #e67e22;">${t('ui_color_orange')}</option>
+                        <option value="pink" style="color:black; background-color: #fd79a8;">${t('ui_color_pink')}</option>
+                        <option value="purple" style="color:black; background-color: #8e44ad;">${t('ui_color_purple')}</option>
+                        <option value="brown" style="color:white; background-color: #795548;">${t('ui_color_brown')}</option>
                     </select>
                 </div>
 
-                <button class="action-btn" style="width:100%; margin-top:auto;" onclick="buyCar('${car.model}', ${car.price}, '${uniqueId}')">COMMANDER</button>
+                <button class="action-btn" style="width:100%; margin-top:auto;" onclick="buyCar('${car.model}', ${car.price}, '${uniqueId}')">${t('ui_order_btn')}</button>
             </div>
         `;
     container.appendChild(card);
@@ -1213,7 +1264,7 @@ function renderOrders() {
   const hasYouToolOrders = currentSocietyData.youtoolOrders && currentSocietyData.youtoolOrders.length > 0;
 
   if (!hasDealershipOrders && !hasYouToolOrders) {
-    container.innerHTML = '<div style="text-align:center; color:var(--text-dim); margin-top:50px;">Aucune commande en cours</div>';
+    container.innerHTML = `<div style="text-align:center; color:var(--text-dim); margin-top:50px;">${t('ui_no_order')}</div>`;
     return;
   }
 
@@ -1232,7 +1283,7 @@ function renderOrders() {
     header.style.opacity = '0.9';
     header.style.borderBottom = '1px solid rgba(230, 126, 34, 0.2)';
     header.style.paddingBottom = '4px';
-    header.textContent = 'Importations Véhicules';
+    header.textContent = t('ui_vehicle_imports');
     container.appendChild(header);
 
     const totalDuration = (currentSocietyData.deliveryTime || 3600000) / 1000;
@@ -1249,14 +1300,14 @@ function renderOrders() {
       if (progress < 0) progress = 0;
       if (progress > 100) progress = 100;
 
-      let statusLabel = 'EN TRANSIT';
+      let statusLabel = t('ui_in_transit');
       let statusColor = '#f39c12';
       let barColor = '#f39c12';
 
       if (order.status === 'ready' || progress >= 100) {
         if (order.status !== 'delivered') {
           progress = 100;
-          statusLabel = 'ARRIVÉ AU PORT';
+          statusLabel = t('ui_arrived_port');
           statusColor = '#2ecc71';
           barColor = '#2ecc71';
         }
@@ -1264,7 +1315,7 @@ function renderOrders() {
 
       if (order.status === 'delivered') {
         progress = 100;
-        statusLabel = 'LIVRÉ';
+        statusLabel = t('ui_delivered');
         statusColor = '#3498db';
         barColor = '#3498db';
       }
@@ -1283,7 +1334,7 @@ function renderOrders() {
               <div style="font-size:9px; background:${statusColor}; color:#1e1e1e; padding:2px 6px; border-radius:4px; font-weight:800; letter-spacing:0.5px;">${statusLabel}</div>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-dim); margin-bottom:6px;">
-              <span>Cmd #${order.id} • ${new Date(order.ordered_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>${t('ui_order_short', order.id)} • ${new Date(order.ordered_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               <span>${Math.round(progress)}%</span>
           </div>
           <div style="background:rgba(255,255,255,0.08); height:5px; border-radius:3px; overflow:hidden;">
@@ -1308,7 +1359,7 @@ function renderOrders() {
     header.style.opacity = '0.9';
     header.style.borderBottom = '1px solid rgba(52, 152, 219, 0.2)';
     header.style.paddingBottom = '4px';
-    header.textContent = 'Livraisons GoPostal';
+    header.textContent = t('ui_gopostal_deliveries_title');
     container.appendChild(header);
 
     currentSocietyData.youtoolOrders.forEach(order => {
@@ -1319,14 +1370,14 @@ function renderOrders() {
       if (progress < 0) progress = 0;
       if (progress > 100) progress = 100;
 
-      let statusLabel = 'EXPÉDIÉ';
+      let statusLabel = t('ui_shipped');
       let statusColor = '#e67e22'; // Orange
       let barColor = '#e67e22';
 
       if (order.status === 'ready' || progress >= 100) {
         if (order.status !== 'delivered' && order.status !== 'completed') {
           progress = 100;
-          statusLabel = 'DISPONIBLE';
+          statusLabel = t('ui_available_caps');
           statusColor = '#2ecc71'; // Green
           barColor = '#2ecc71';
         }
@@ -1334,7 +1385,7 @@ function renderOrders() {
 
       if (order.status === 'delivered' || order.status === 'completed') {
         progress = 100;
-        statusLabel = 'LIVRÉ';
+        statusLabel = t('ui_delivered');
         statusColor = '#9b59b6'; // Purple for claimed/delivered
         barColor = '#9b59b6';
       }
@@ -1353,7 +1404,7 @@ function renderOrders() {
               <div style="font-size:9px; background:${statusColor}; color:#1e1e1e; padding:2px 6px; border-radius:4px; font-weight:800; letter-spacing:0.5px;">${statusLabel}</div>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-dim); margin-bottom:6px;">
-              <span>Cmd #${order.id} • ${new Date(order.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>${t('ui_order_short', order.id)} • ${new Date(order.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               <span>${Math.round(progress)}%</span>
           </div>
           <div style="background:rgba(255,255,255,0.08); height:5px; border-radius:3px; overflow:hidden;">
@@ -1378,7 +1429,7 @@ function handleD8Search(value) {
     }
 
     // Afficher un état de chargement
-    suggestions.innerHTML = '<div style="padding:10px; color:#888; font-size:12px;">Recherche en cours...</div>';
+    suggestions.innerHTML = `<div style="padding:10px; color:#888; font-size:12px;">${t('ui_searching')}</div>`;
     suggestions.style.display = 'block';
 
     const resourceName = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'pop_management';
@@ -1394,7 +1445,7 @@ function handleD8Search(value) {
     })
     .catch(err => {
         console.error('D8 Search Error:', err);
-        suggestions.innerHTML = '<div style="padding:10px; color:#ff5555; font-size:12px;">Erreur de connexion</div>';
+        suggestions.innerHTML = `<div style="padding:10px; color:#ff5555; font-size:12px;">${t('ui_connection_error')}</div>`;
     });
 }
 
@@ -1528,7 +1579,7 @@ function renderD8Categories() {
             item.style.background = 'transparent';
         }
 
-        item.innerHTML = `<i class="fa-solid ${cat.icon}"></i> <span>${cat.label.toUpperCase()}</span>`;
+        item.innerHTML = `<i class="fa-solid ${cat.icon}"></i> <span>${tOr('ui_d8_cat_' + cat.id, cat.label).toUpperCase()}</span>`;
         item.onclick = () => {
             d8CurrentCategory = cat.id;
             document.getElementById('d8-property-detail').style.display = 'none';
@@ -1546,7 +1597,7 @@ function renderD8Properties() {
     if (!grid) return;
 
     const cat = d8Categories.find(c => c.id === d8CurrentCategory);
-    title.textContent = `CATALOGUE - ${cat.label.toUpperCase()}`;
+    title.textContent = t('ui_catalog_cat', tOr('ui_d8_cat_' + cat.id, cat.label).toUpperCase());
 
     grid.innerHTML = '';
     
@@ -1554,7 +1605,7 @@ function renderD8Properties() {
     const props = d8Properties.filter(p => p.cat === d8CurrentCategory);
     
     if (props.length === 0) {
-        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#888; margin-top:50px;">Aucun bien dans cette catégorie</div>';
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:#888; margin-top:50px;">${t('ui_no_property_cat')}</div>`;
         return;
     }
 
@@ -1570,7 +1621,7 @@ function renderD8Properties() {
         
         let statusHtml = '';
         if (prop.status === 'LOUÉ') {
-            statusHtml = `<div style="position:absolute; top:12px; right:-12px; background:#c52622; color:white; padding:4px 20px; transform:rotate(15deg); font-weight:bold; font-size:10px; box-shadow:0 2px 5px rgba(0,0,0,0.5); z-index:10;">LOUÉ</div>`;
+            statusHtml = `<div style="position:absolute; top:12px; right:-12px; background:#c52622; color:white; padding:4px 20px; transform:rotate(15deg); font-weight:bold; font-size:10px; box-shadow:0 2px 5px rgba(0,0,0,0.5); z-index:10;">${t('ui_rented')}</div>`;
         }
 
         card.innerHTML = `
@@ -1584,7 +1635,7 @@ function renderD8Properties() {
             <div style="padding:15px;">
                 <div style="color:white; font-size:13px; font-weight:600;">${prop.name}</div>
                 <div style="color:#888; font-size:10px; margin-bottom:15px;">${prop.address}</div>
-                <button class="action-btn" style="width:100%; background:#0d5c2a; color:white; font-weight:bold; letter-spacing:1px; border-radius:4px;" onclick="showD8Detail(${prop.id})">INFOS</button>
+                <button class="action-btn" style="width:100%; background:#0d5c2a; color:white; font-weight:bold; letter-spacing:1px; border-radius:4px;" onclick="showD8Detail(${prop.id})">${t('ui_info')}</button>
             </div>
         `;
         grid.appendChild(card);
@@ -1602,7 +1653,7 @@ function showD8Detail(propId) {
     grid.style.display = 'none';
     detail.style.display = 'block';
     
-    title.textContent = `DÉTAILS DU BIEN - ${prop.name.toUpperCase()}`;
+    title.textContent = t('ui_property_details', prop.name.toUpperCase());
     
     // Reset state
     selectedTenantIdentifier = null;
@@ -1614,12 +1665,12 @@ function showD8Detail(propId) {
                 
                 <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:flex-start;">
                     <div>
-                        <div style="color:#888; font-size:12px; margin-bottom:5px;">VALEUR DU BIEN : <span style="color:white; font-weight:700; font-size:16px; margin-left:10px;">${formatMoney(prop.valeur)}</span></div>
-                        <div style="color:#888; font-size:12px;">MONTANT LOYER : <span style="color:white; font-weight:700; font-size:16px; margin-left:10px;">${formatMoney(prop.loyer)} / Semaine</span></div>
+                        <div style="color:#888; font-size:12px; margin-bottom:5px;">${t('ui_property_value')} <span style="color:white; font-weight:700; font-size:16px; margin-left:10px;">${formatMoney(prop.valeur)}</span></div>
+                        <div style="color:#888; font-size:12px;">${t('ui_rent_amount')} <span style="color:white; font-weight:700; font-size:16px; margin-left:10px;">${formatMoney(prop.loyer)} ${t('ui_per_week')}</span></div>
                     </div>
                     
                     <div style="background:rgba(0,0,0,0.2); padding:12px 20px; border-radius:8px; display:flex; align-items:center; gap:15px; border:1px solid rgba(255,255,255,0.05);">
-                        <span style="color:white; font-size:12px; font-weight:600;">Alerte Loyer Impayé</span>
+                        <span style="color:white; font-size:12px; font-weight:600;">${t('ui_unpaid_rent_alert')}</span>
                         <div style="background:#e67e22; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; box-shadow:0 0 10px rgba(230, 126, 34, 0.5);">
                             <i class="fa-solid fa-check" style="font-size:14px;"></i>
                         </div>
@@ -1627,9 +1678,9 @@ function showD8Detail(propId) {
                 </div>
 
                 <div style="margin-top:25px; display:flex; align-items:center; gap:15px; position:relative;">
-                    <div style="color:#888; font-size:12px; font-weight:600; white-space:nowrap;">LOCATAIRE :</div>
+                    <div style="color:#888; font-size:12px; font-weight:600; white-space:nowrap;">${t('ui_tenant')}</div>
                     <div style="flex:1; background:rgba(0,0,0,0.3); padding:10px 15px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); color:#888; font-size:13px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openD8Keyboard(${prop.id})">
-                        <span id="d8-tenant-name">Rechercher...</span>
+                        <span id="d8-tenant-name">${t('ui_search')}</span>
                         <i class="fa-solid fa-keyboard" style="font-size:12px;"></i>
                     </div>
                     <div id="d8-suggestions" style="display:none; position:absolute; top:100%; left:0; right:0; background:#222; border:1px solid #444; border-radius:0 0 8px 8px; z-index:1000; max-height:150px; overflow-y:auto; box-shadow:0 10px 20px rgba(0,0,0,0.5);">
@@ -1641,7 +1692,7 @@ function showD8Detail(propId) {
                 </div>
 
                 <div style="margin-top:40px; background:rgba(0,0,0,0.3); padding:12px; color:#444; font-size:14px; font-family:monospace; border-radius:4px;">
-                    N° ${prop.phone}
+                    ${t('ui_phone_no', prop.phone)}
                 </div>
             </div>
 
@@ -1651,32 +1702,32 @@ function showD8Detail(propId) {
                 
                 <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:20px; background:rgba(255,255,255,0.02); padding:20px; border-radius:10px;">
                     <div>
-                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">CHAMBRE</div>
+                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">${t('ui_bedroom')}</div>
                         <div style="color:white; font-size:16px; font-weight:600;">: ${prop.chambres}</div>
                     </div>
                     <div>
-                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">SURFACE</div>
+                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">${t('ui_surface')}</div>
                         <div style="color:white; font-size:16px; font-weight:600;">: ${prop.surface} m²</div>
                     </div>
                     <div>
-                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">SALLE D'EAU</div>
+                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">${t('ui_bathroom')}</div>
                         <div style="color:white; font-size:16px; font-weight:600;">: ${prop.salleEau}</div>
                     </div>
                     <div>
-                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">VIE À VIE</div>
+                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">${t('ui_overlooked')}</div>
                         <div style="color:white; font-size:16px; font-weight:600;">: ${prop.vieAVie}</div>
                     </div>
                     <div>
-                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">EXTÉRIEUR</div>
+                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">${t('ui_outdoor')}</div>
                         <div style="color:white; font-size:16px; font-weight:600;">: ${prop.exterieur}</div>
                     </div>
                     <div>
-                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">STOCKAGE</div>
+                        <div style="color:#555; font-size:11px; font-weight:700; margin-bottom:5px;">${t('ui_storage')}</div>
                         <div style="color:white; font-size:16px; font-weight:600;">: ${prop.stockage}</div>
                     </div>
                 </div>
 
-                <button class="action-btn" style="margin-top:40px; width:100%; background:#444; padding:12px; font-weight:700;" onclick="document.getElementById('d8-property-detail').style.display='none'; document.getElementById('d8-property-grid').style.display='grid'; renderD8Properties();">RETOUR AU CATALOGUE</button>
+                <button class="action-btn" style="margin-top:40px; width:100%; background:#444; padding:12px; font-weight:700;" onclick="document.getElementById('d8-property-detail').style.display='none'; document.getElementById('d8-property-grid').style.display='grid'; renderD8Properties();">${t('ui_back_catalog')}</button>
             </div>
         </div>
 
@@ -1803,7 +1854,7 @@ function renderYouToolCart() {
   const models = Object.keys(youToolCart);
 
   if (models.length === 0) {
-    list.innerHTML = '<div class="yt-cart-empty"><i class="fa-solid fa-cart-shopping" style="font-size:28px;opacity:0.3;margin-bottom:10px;"></i><div>Panier vide</div></div>';
+    list.innerHTML = `<div class="yt-cart-empty"><i class="fa-solid fa-cart-shopping" style="font-size:28px;opacity:0.3;margin-bottom:10px;"></i><div>${t('ui_cart_empty')}</div></div>`;
     totalEl.textContent = '0 $';
     return;
   }
@@ -1828,7 +1879,7 @@ function renderYouToolCart() {
       <div class="yt-cart-item-icon">${iconHtml}</div>
       <div class="yt-cart-item-info">
         <div class="yt-cart-item-name" title="${entry.item.label}">${entry.item.label}</div>
-        <div class="yt-cart-item-price">${formatMoney(entry.item.price)} / ut</div>
+        <div class="yt-cart-item-price">${formatMoney(entry.item.price)} ${t('ui_per_unit')}</div>
       </div>
       <div class="yt-cart-item-controls">
         <button class="youtool-qty-btn" onclick="cartAdjustQty('${model}', -1)">−</button>
@@ -1836,7 +1887,7 @@ function renderYouToolCart() {
         <button class="youtool-qty-btn" onclick="cartAdjustQty('${model}', 1)">+</button>
       </div>
       <div class="yt-cart-item-total">${formatMoney(lineTotal)}</div>
-      <button class="yt-cart-remove" onclick="removeFromYouToolCart('${model}')" title="Retirer"><i class="fa-solid fa-xmark"></i></button>
+      <button class="yt-cart-remove" onclick="removeFromYouToolCart('${model}')" title="${t('ui_remove')}"><i class="fa-solid fa-xmark"></i></button>
     `;
     list.appendChild(row);
   });
@@ -1975,7 +2026,7 @@ function renderYouToolCategories() {
       item.style.background = 'transparent';
     }
 
-    item.innerHTML = `<i class="fa-solid ${cat.icon}"></i> <span>${cat.label}</span>`;
+    item.innerHTML = `<i class="fa-solid ${cat.icon}"></i> <span>${tOr('ui_yt_cat_' + cat.id, cat.label)}</span>`;
     item.onclick = (event) => {
       youToolCurrentCategory = cat.id;
       
@@ -2006,7 +2057,7 @@ function renderYouToolItems() {
   // Mettre à jour le titre
   const cat = youToolConfig.categories.find(c => c.id === youToolCurrentCategory);
   if (title && cat) {
-    title.textContent = `GOPOSTAL - ${cat.label.toUpperCase()}`;
+    title.textContent = t('ui_gopostal_cat', tOr('ui_yt_cat_' + cat.id, cat.label).toUpperCase());
   }
 
   container.innerHTML = '';
@@ -2023,7 +2074,7 @@ function renderYouToolItems() {
   }
 
   if (filteredItems.length === 0) {
-    container.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#888; margin-top:50px;"><i class="fa-solid fa-circle-info" style="font-size:24px; margin-bottom:10px; display:block;"></i> Aucun article disponible</div>';
+    container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:#888; margin-top:50px;"><i class="fa-solid fa-circle-info" style="font-size:24px; margin-bottom:10px; display:block;"></i> ${t('ui_no_item')}</div>`;
     return;
   }
 
@@ -2067,13 +2118,13 @@ function renderYouToolItems() {
             <button class="youtool-qty-btn" onclick="adjustYouToolQty('${item.model}', 1)">+</button>
           </div>
           <div style="text-align: right;">
-            <span style="font-size: 8px; color: var(--text-dim); display: block; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">TOTAL</span>
+            <span style="font-size: 8px; color: var(--text-dim); display: block; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">${t('ui_total')}</span>
             <span id="total-${item.model}" style="color: #2ecc71; font-weight: 800; font-size: 12px;">${formatMoney(totalCost)}</span>
           </div>
         </div>
 
         <button class="youtool-order-btn" style="margin-top: 6px; background: #27ae60 !important; box-shadow: 0 4px 10px rgba(39,174,96,0.25);" onclick="addToYouToolCart('${item.model}')">
-          <i class="fa-solid fa-basket-shopping"></i> AJOUTER AU PANIER
+          <i class="fa-solid fa-basket-shopping"></i> ${t('ui_add_cart')}
         </button>
       </div>
     `;
@@ -2158,7 +2209,7 @@ function updateGouvDashboardUI() {
   if (!currentGouvData) return;
 
   const gradeEl = document.getElementById('player-grade-gouv');
-  if (gradeEl) gradeEl.textContent = currentGouvData.playerGradeLabel || 'Agent';
+  if (gradeEl) gradeEl.textContent = currentGouvData.playerGradeLabel || t('ui_agent');
 
   // Toggle Mayor Menus
   const isMayor = currentGouvData.isBoss;
@@ -2183,18 +2234,18 @@ function updateGouvDashboardUI() {
         empList.innerHTML += `
           <tr>
             <td>${emp.firstname} ${emp.lastname}</td>
-            <td>${emp.gradeLabel || 'Grade ' + emp.job_grade}</td>
+            <td>${emp.gradeLabel || t('ui_grade_n', emp.job_grade)}</td>
             <td>
-                <button class="action-btn" onclick="paySalary('${emp.identifier}')">Prime</button>
-                <button class="action-btn promote-btn" onclick="promoteEmployee('${emp.identifier}', ${emp.job_grade})">Promouvoir</button>
-                <button class="action-btn demote-btn" onclick="demoteEmployee('${emp.identifier}', ${emp.job_grade})">Rétrograder</button>
-                <button class="action-btn fire-btn" onclick="fireEmployee('${emp.identifier}')">Virer</button>
+                <button class="action-btn" onclick="paySalary('${emp.identifier}')">${t('ui_bonus')}</button>
+                <button class="action-btn promote-btn" onclick="promoteEmployee('${emp.identifier}', ${emp.job_grade})">${t('ui_promote')}</button>
+                <button class="action-btn demote-btn" onclick="demoteEmployee('${emp.identifier}', ${emp.job_grade})">${t('ui_demote')}</button>
+                <button class="action-btn fire-btn" onclick="fireEmployee('${emp.identifier}')">${t('ui_fire_gov')}</button>
             </td>
           </tr>
         `;
       });
     } else {
-      empList.innerHTML = '<tr><td colspan="3" style="text-align:center;">Aucun employé</td></tr>';
+      empList.innerHTML = `<tr><td colspan="3" style="text-align:center;">${t('ui_no_employee')}</td></tr>`;
     }
   }
 
@@ -2206,15 +2257,15 @@ function updateGouvDashboardUI() {
       currentGouvData.vehicles.forEach(veh => {
         vehList.innerHTML += `
           <tr>
-            <td>${veh.model || 'Inconnu'}</td>
+            <td>${veh.model || t('ui_unknown')}</td>
             <td>${veh.plate}</td>
-            <td>${veh.driver || 'Garage'}</td>
-            <td><span style="color:#2ecc71">Disponible</span></td>
+            <td>${veh.driver || t('ui_garage')}</td>
+            <td><span style="color:#2ecc71">${t('ui_available')}</span></td>
           </tr>
         `;
       });
     } else {
-      vehList.innerHTML = '<tr><td colspan="4" style="text-align:center;">Aucun véhicule.</td></tr>';
+      vehList.innerHTML = `<tr><td colspan="4" style="text-align:center;">${t('ui_no_vehicle')}</td></tr>`;
     }
   }
 
@@ -2253,7 +2304,7 @@ function updateGouvDashboardUI() {
 }
 
 function promptGouvRecruit() {
-  showInputModal('ID du joueur à recruter', '', (val) => {
+  showInputModal(t('ui_recruit_prompt'), '', (val) => {
     fetch(`https://${GetParentResourceName()}/recruitEmployee`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2265,7 +2316,7 @@ function promptGouvRecruit() {
 function promptGouvAddGrade() {
   fetch(`https://${GetParentResourceName()}/notify`, {
       method: 'POST',
-      body: JSON.stringify({ message: "La gestion des grades se fait via le F6 ou menu admin." })
+      body: JSON.stringify({ message: t('ui_grades_hint') })
   });
 }
 
@@ -2273,7 +2324,7 @@ function showGouvDepositModal() { showDepositModal(); }
 function showGouvWithdrawModal() { showWithdrawModal(); }
 function promptChangeTva() {
   const currentTva = (currentGouvData && currentGouvData.tva !== undefined) ? currentGouvData.tva : 20;
-  showInputModal('Nouvelle TVA (%)', currentTva, (val) => {
+  showInputModal(t('ui_new_vat'), currentTva, (val) => {
     fetch(`https://${GetParentResourceName()}/changeTva`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2300,7 +2351,8 @@ function createWorkContract() {
 }
 
 function publishGouvNews() {
-  const type = document.getElementById('publish-type').value;
+  const typeSelect = document.getElementById('publish-type');
+  const type = typeSelect.options[typeSelect.selectedIndex] ? typeSelect.options[typeSelect.selectedIndex].text : typeSelect.value;
   const title = document.getElementById('publish-title').value;
   const content = document.getElementById('publish-content').value;
   if(!title || !content) return;
@@ -2332,7 +2384,7 @@ function endCurrentCouncil() {
 function promptProposeOrdinance() {
     fetch(`https://${GetParentResourceName()}/notify`, {
         method: 'POST',
-        body: JSON.stringify({ message: "Proposition d'ordonnance envoyée au Maire." })
+        body: JSON.stringify({ message: t('ui_ordinance_sent') })
     });
 }
 function loadSectorRequests(sector) {
@@ -2350,7 +2402,7 @@ function loadSectorRequests(sector) {
 
     if(!sector) {
         document.getElementById('sector-requests-container').style.display = 'none';
-        document.getElementById('gouv-my-sector').textContent = "Sélectionnez votre secteur";
+        document.getElementById('gouv-my-sector').textContent = t('ui_select_sector');
         return;
     }
     document.getElementById('sector-requests-container').style.display = 'block';
@@ -2367,17 +2419,17 @@ function loadSectorRequests(sector) {
             toggleIcon.className = 'fa-solid fa-plus';
         }
         if (toggleText) {
-            toggleText.textContent = 'Créer une subvention';
+            toggleText.textContent = t('ui_create_subsidy');
         }
     }
     
     const sectorLabels = {
-        economie: 'Économie',
-        services_publics: 'Services Publics',
-        justice: 'Justice',
-        culture: 'Culture & Événementiel',
-        sante: 'Santé',
-        social: 'Affaires Sociales'
+        economie: t('ui_sector_economie'),
+        services_publics: t('ui_sector_services_publics'),
+        justice: t('ui_sector_justice'),
+        culture: t('ui_sector_culture_long'),
+        sante: t('ui_sector_sante'),
+        social: t('ui_sector_social')
     };
     document.getElementById('gouv-my-sector').textContent = sectorLabels[sector] || sector.toUpperCase();
 
@@ -2389,7 +2441,7 @@ function loadSectorRequests(sector) {
     const requests = (currentGouvData && currentGouvData.sectorRequests) ? currentGouvData.sectorRequests.filter(r => r.sector === sector) : [];
 
     if (requests.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--text-dim);">Aucune demande pour ce secteur.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color: var(--text-dim);">${t('ui_no_sector_request')}</td></tr>`;
         return;
     }
 
@@ -2397,13 +2449,13 @@ function loadSectorRequests(sector) {
         let actionHtml = '';
         if (req.status === 'pending') {
             actionHtml = `
-                <button class="action-btn promote-btn" onclick="grantSectorRequest(${req.id})"><i class="fa-solid fa-check"></i> Accorder</button>
-                <button class="action-btn fire-btn" onclick="refuseSectorRequest(${req.id})"><i class="fa-solid fa-xmark"></i> Refuser</button>
+                <button class="action-btn promote-btn" onclick="grantSectorRequest(${req.id})"><i class="fa-solid fa-check"></i> ${t('ui_grant')}</button>
+                <button class="action-btn fire-btn" onclick="refuseSectorRequest(${req.id})"><i class="fa-solid fa-xmark"></i> ${t('ui_refuse')}</button>
             `;
         } else if (req.status === 'granted') {
-            actionHtml = `<span style="color:#2ecc71; font-weight:700;"><i class="fa-solid fa-check"></i> ACCORDÉ</span>`;
+            actionHtml = `<span style="color:#2ecc71; font-weight:700;"><i class="fa-solid fa-check"></i> ${t('ui_granted')}</span>`;
         } else if (req.status === 'refused') {
-            actionHtml = `<span style="color:#e74c3c; font-weight:700;"><i class="fa-solid fa-xmark"></i> REFUSÉ</span>`;
+            actionHtml = `<span style="color:#e74c3c; font-weight:700;"><i class="fa-solid fa-xmark"></i> ${t('ui_refused')}</span>`;
         }
 
         const tr = document.createElement('tr');
@@ -2438,7 +2490,7 @@ function refuseSectorRequest(requestId) {
 function addGouvProperty() {
     fetch(`https://${GetParentResourceName()}/notify`, {
         method: 'POST',
-        body: JSON.stringify({ message: "Système de propriété en cours de développement." })
+        body: JSON.stringify({ message: t('ui_property_wip') })
     });
 }
 
@@ -2450,12 +2502,12 @@ function submitCustomSubsidy() {
     const sector = currentSectorSelected;
 
     if (!sector) {
-        showGouvNotify("Veuillez sélectionner un secteur d'activité ci-dessus avant de verser.");
+        showGouvNotify(t('ui_select_sector_first'));
         return;
     }
 
     if (!entity || !job || isNaN(amount) || amount <= 0 || !object) {
-        showGouvNotify("Veuillez remplir correctement tous les champs du formulaire.");
+        showGouvNotify(t('ui_fill_fields'));
         return;
     }
 
@@ -2478,7 +2530,7 @@ function submitCustomSubsidy() {
         
         const selectLabel = document.getElementById('selected-company-label');
         if (selectLabel) {
-            selectLabel.textContent = 'Choisir une entreprise...';
+            selectLabel.textContent = t('ui_choose_company');
             selectLabel.style.color = '#888';
         }
         
@@ -2492,7 +2544,7 @@ function submitCustomSubsidy() {
             toggleIcon.className = 'fa-solid fa-plus';
         }
         if (toggleText) {
-            toggleText.textContent = 'Créer une subvention';
+            toggleText.textContent = t('ui_create_subsidy');
         }
     });
 }
@@ -2508,7 +2560,7 @@ function toggleCustomSubsidyForm() {
             toggleIcon.className = 'fa-solid fa-minus';
         }
         if (toggleText) {
-            toggleText.textContent = 'Masquer le formulaire';
+            toggleText.textContent = t('ui_hide_form');
         }
     } else {
         form.style.display = 'none';
@@ -2516,7 +2568,7 @@ function toggleCustomSubsidyForm() {
             toggleIcon.className = 'fa-solid fa-plus';
         }
         if (toggleText) {
-            toggleText.textContent = 'Créer une subvention';
+            toggleText.textContent = t('ui_create_subsidy');
         }
     }
 }
@@ -2580,7 +2632,7 @@ function renderYTJobOrders(orders) {
   if (!tbody) return;
 
   if (!orders.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-dim);">Aucune commande en cours</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-dim);">${t('ui_no_order')}</td></tr>`;
     return;
   }
 
@@ -2588,15 +2640,15 @@ function renderYTJobOrders(orders) {
   orders.sort((a, b) => (a.status === b.status) ? 0 : (a.status === 'pending' ? -1 : 1));
 
   tbody.innerHTML = orders.map(o => {
-    const typeLabel = o.type === 'vehicle' ? '🚗 Véhicule' : '📦 Colis';
+    const typeLabel = o.type === 'vehicle' ? '🚗 ' + t('ui_type_vehicle') : '📦 ' + t('ui_type_package');
     const article = (o.qty > 1 ? o.qty + 'x ' : '') + o.label;
     let statusHtml, actionHtml;
     if (o.status === 'pending') {
-      statusHtml = '<span style="color:#f39c12; font-weight:600;">À valider</span>';
-      actionHtml = `<button class="action-btn promote-btn" onclick="validateYTOrder('${o.type}', ${o.id})">Valider</button>`;
+      statusHtml = `<span style="color:#f39c12; font-weight:600;">${t('ui_to_validate')}</span>`;
+      actionHtml = `<button class="action-btn promote-btn" onclick="validateYTOrder('${o.type}', ${o.id})">${t('ui_validate')}</button>`;
     } else {
-      statusHtml = '<span style="color:#2ecc71; font-weight:600;">Validée — en livraison</span>';
-      actionHtml = '<span style="color:var(--text-dim); font-size:11px;">Attente retrait client</span>';
+      statusHtml = `<span style="color:#2ecc71; font-weight:600;">${t('ui_validated_delivering')}</span>`;
+      actionHtml = `<span style="color:var(--text-dim); font-size:11px;">${t('ui_awaiting_pickup')}</span>`;
     }
     return `<tr>
       <td>${typeLabel}</td>
@@ -2649,12 +2701,12 @@ function renderD8ChestSection(propId, propName, chestData) {
     const hasChest     = chestData && chestData.chest;
 
     let html = `<div style="margin-top:30px; border-top:1px solid rgba(255,255,255,0.07); padding-top:20px;">`;
-    html += `<div style="color:#888; font-size:11px; font-weight:700; letter-spacing:1px; margin-bottom:12px;">GESTION DU BIEN</div>`;
+    html += `<div style="color:#888; font-size:11px; font-weight:700; letter-spacing:1px; margin-bottom:12px;">${t('ui_property_management')}</div>`;
 
     // --- CLÉ ---
     html += `<div style="display:flex; gap:10px; margin-bottom:12px; align-items:center;">
         <button class="action-btn" style="flex:1; background:#1a3a4a; color:#4fc3f7; font-weight:700; border:1px solid #4fc3f7; border-radius:4px; padding:10px;" onclick="d8GenerateKey(${propId}, '${propName.replace(/'/g,"\\'")}')">
-            <i class="fa-solid fa-key" style="margin-right:6px;"></i>GÉNÉRER UNE CLÉ
+            <i class="fa-solid fa-key" style="margin-right:6px;"></i>${t('ui_generate_key')}
         </button>
     </div>`;
 
@@ -2673,11 +2725,11 @@ function renderD8ChestSection(propId, propName, chestData) {
     } else {
         if (isInThisZone) {
             html += `<button class="action-btn" id="d8-place-chest-btn" style="width:100%; background:#0d5c2a; color:white; font-weight:700; border-radius:4px; padding:11px;" onclick="d8OpenPlaceChestModal(${propId})">
-                <i class="fa-solid fa-box" style="margin-right:6px;"></i>PLACER UN COFFRE ICI
+                <i class="fa-solid fa-box" style="margin-right:6px;"></i>${t('ui_place_chest')}
             </button>`;
         } else {
             html += `<div style="color:#444; font-size:12px; text-align:center; padding:10px; border:1px dashed #333; border-radius:4px;">
-                <i class="fa-solid fa-location-dot" style="margin-right:6px;"></i>Entrez dans le MLO pour placer un coffre
+                <i class="fa-solid fa-location-dot" style="margin-right:6px;"></i>${t('ui_enter_mlo')}
             </div>`;
         }
     }
@@ -2691,12 +2743,12 @@ function renderD8ChestSection(propId, propName, chestData) {
         modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9000; align-items:center; justify-content:center;';
         modal.innerHTML = `
             <div style="background:#1e1e1e; border:1px solid #333; border-radius:10px; padding:30px; width:320px;">
-                <div style="color:white; font-size:16px; font-weight:700; margin-bottom:20px;">Nommer le coffre</div>
-                <input id="d8-chest-name-input" type="text" placeholder="Ex: Rangement salon" data-kbd-title="Nom du coffre"
+                <div style="color:white; font-size:16px; font-weight:700; margin-bottom:20px;">${t('ui_name_chest')}</div>
+                <input id="d8-chest-name-input" type="text" placeholder="${t('ui_chest_ph')}" data-kbd-title="${t('ui_chest_name')}"
                     style="width:100%; padding:10px; background:#111; border:1px solid #444; border-radius:6px; color:white; font-size:14px; box-sizing:border-box; margin-bottom:20px;">
                 <div style="display:flex; gap:10px;">
-                    <button class="action-btn" style="flex:1; background:#444;" onclick="document.getElementById('d8-chest-modal').style.display='none'">ANNULER</button>
-                    <button class="action-btn" id="d8-chest-confirm-btn" style="flex:1; background:#0d5c2a; font-weight:700;">CONFIRMER</button>
+                    <button class="action-btn" style="flex:1; background:#444;" onclick="document.getElementById('d8-chest-modal').style.display='none'">${t('ui_cancel_caps')}</button>
+                    <button class="action-btn" id="d8-chest-confirm-btn" style="flex:1; background:#0d5c2a; font-weight:700;">${t('ui_confirm_caps')}</button>
                 </div>
             </div>`;
         document.body.appendChild(modal);
@@ -2720,7 +2772,7 @@ function d8OpenPlaceChestModal(propId) {
 }
 
 function d8ConfirmPlaceChest() {
-    const name  = (document.getElementById('d8-chest-name-input')?.value || 'Coffre').trim() || 'Coffre';
+    const name  = (document.getElementById('d8-chest-name-input')?.value || t('chest')).trim() || t('chest');
     const modal = document.getElementById('d8-chest-modal');
     if (modal) modal.style.display = 'none';
     fetch(`https://${GetParentResourceName()}/d8PlaceChest`, {
@@ -2735,7 +2787,7 @@ function d8ConfirmPlaceChest() {
 }
 
 function d8RemoveChest(propId) {
-    showConfirmModal('Supprimer le coffre', 'Supprimer le coffre de cette propriété ?', () => {
+    showConfirmModal(t('ui_delete_chest'), t('ui_delete_chest_confirm'), () => {
         fetch(`https://${GetParentResourceName()}/d8RemoveChest`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2782,7 +2834,7 @@ window.addEventListener('message', (event) => {
             event.data.labels.forEach(l => {
                 if (l.onScreen) {
                     html += `<div class="yt-label" style="left: ${l.x * 100}vw; top: ${l.y * 100}vh;">
-                                <i class="fas fa-box"></i> VOTRE COMMANDE
+                                <i class="fas fa-box"></i> ${t('your_order')}
                              </div>`;
                 }
             });

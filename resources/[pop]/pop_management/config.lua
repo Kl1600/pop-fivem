@@ -1,5 +1,26 @@
 Config = {}
 
+------------------------------------------------------------------------
+-- Common POP settings (Réglages communs POP, ne pas supprimer)
+------------------------------------------------------------------------
+Config.Locale = 'fr'            -- fr, en, es, de, ar (missing key falls back to en)
+Config.Debug = false            -- console logs (messages de diagnostic)
+Config.Framework = 'auto'       -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
+Config.Inventory = 'auto'       -- 'pop_inventory' | 'ox_inventory' | 'qs-inventory' | 'qb-inventory' | 'ps-inventory' | 'framework' | 'none'
+Config.Target    = 'auto'       -- 'ox_target' | 'qb-target' | 'prompt'
+Config.Notify    = 'auto'       -- 'framework' | 'ox_lib' | 'pop' | 'native'
+Config.AccentColor = '#ffffff'  -- web kit accent (the laptop UI keeps its own colors)
+Config.CashItem = 'cash'        -- cash item when pop_inventory is running (objet argent liquide)
+Config.Keys = {
+    Interact = { control = 38, label = 'E' },
+    Cancel   = { control = 73, label = 'X' },
+}
+Config.CallbackRateLimit = 10   -- calls per second, per player and per callback (0 = unlimited)
+
+------------------------------------------------------------------------
+-- pop_management
+------------------------------------------------------------------------
+
 Config.GouvUSAccount = 'society_gouv'
 Config.GouvMXAccount = 'society_gouv2'
 
@@ -137,13 +158,13 @@ Config.CameraTransform = {
 }
 
 -- Choix du système de notification (Messages textuels)
--- 'custom' = Notification perso (export: exports["pop_notify"]:ShowNotify)
--- 'esx' = Notification ESX de base (ESX.ShowNotification)
+-- 'custom' = notification avec titre/logo (pop_notify si lancé, sinon celle du framework via le Bridge)
+-- 'esx'    = notification simple du framework (Bridge.Notify, texte seul)
 Config.NotificationType = 'custom'
 
 -- Choix du système de Help Notification (Instruction "Appuyez sur E...")
--- 'pop_v3dui' = Utilise l'export 3D personnalisée pop_v3dui
--- 'esx' = Utilise l'instruction haut à gauche classique (ESX.ShowHelpNotification)
+-- 'pop_v3dui' = Utilise l'export 3D personnalisée pop_v3dui (aide native si pop_v3dui n'est pas lancé)
+-- 'esx' = Utilise l'instruction native haut à gauche (« Appuyez sur E »)
 Config.HelpNotificationType = 'pop_v3dui'
 
 -- Choix du système de clés
@@ -207,7 +228,7 @@ Config.Laptops = {
             heading = 229.510
         },
 
-        
+
                     {
             pos = vector3(1768.0421, 3641.3420, 34.7329), -- NARedCross
             heading =  158.4413

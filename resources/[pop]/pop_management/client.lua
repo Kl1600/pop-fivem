@@ -124,7 +124,7 @@ local function notify(msg, opts)
     opts = opts or {}
     msg = stripGtaColors(msg)
     if Config.NotificationType == 'esx' then
-        ESX.ShowNotification(msg)
+        Bridge.Notify(msg)
     else
         local payload = {
             title    = opts.title,
@@ -133,8 +133,42 @@ local function notify(msg, opts)
             icon     = opts.icon or (not opts.image and "fas fa-info" or nil),
             duration = opts.duration or 3000,
         }
-        exports["pop_notify"]:ShowNotify(payload)
+        -- pop_notify en priorité (même style), sinon notification du framework (Bridge)
+        Bridge.Notify(payload)
     end
+end
+
+-- Aide native en haut à gauche (« Appuyez sur E... »).
+local function showHelp(msg)
+    BeginTextCommandDisplayHelp('STRING')
+    AddTextComponentSubstringPlayerName(msg)
+    EndTextCommandDisplayHelp(0, false, true, -1)
+end
+
+-- Prompt 3D pop_v3dui si choisi et lancé, sinon aide native.
+local function useV3d()
+    return Config.HelpNotificationType ~= 'esx' and GetResourceState('pop_v3dui') == 'started'
+end
+
+-- Interactions sur entité via le Bridge (ox_target, qb-target ou prompt natif).
+local entityTargets = {}
+local function addEntityTarget(entity, options)
+    entityTargets[entity] = Bridge.Target.AddLocalEntity(entity, options)
+end
+local function removeEntityTarget(entity)
+    local id = entityTargets[entity]
+    if id then
+        Bridge.Target.Remove(id)
+        entityTargets[entity] = nil
+    end
+end
+
+-- Patron : le Bridge ne donne pas le nom du grade -> donnée brute du framework
+-- (grade_name 'boss' sur ESX, isboss sur QBCore/Qbox).
+local function isBossClient()
+    local j = Bridge.GetPlayerData().job
+    if type(j) ~= 'table' then return false end
+    return j.grade_name == 'boss' or j.isboss == true
 end
 
 
@@ -432,8 +466,8 @@ local function ensurePanel(entry, entityOverride)
     resH = duiResH,
     width = testWidth,
     height = testHeight,
-    offset = testOffset, 
-    localNormal = testNormal, 
+    offset = testOffset,
+    localNormal = testNormal,
     localUp = testUp,
     depthCompensation = "screen",
   })
@@ -473,8 +507,8 @@ local function ensurePanelOnDummy(ent)
     resH = duiResH,
     width = testWidth,
     height = testHeight,
-    offset = vector3(0.0, 0.0, 0.0), 
-    localNormal = vector3(0.0, -1.0, 0.0), 
+    offset = vector3(0.0, 0.0, 0.0),
+    localNormal = vector3(0.0, -1.0, 0.0),
     localUp = vector3(0.0, 0.0, 1.0),
     depthCompensation = "screen",
   })
@@ -484,7 +518,7 @@ CreateThread(function()
   while true do
     if editingGizmo then
       Wait(0)
-      
+
       -- Disable WASD movement so that the player doesn't move when pressing W to Translate
       DisableControlAction(0, 32, true) -- W
       DisableControlAction(0, 33, true) -- S
@@ -565,7 +599,7 @@ local function startCornerEditor()
 
   if not monitorEnt then
     print(('[lapcorners] Aucun PC trouvé à proximité (5m). Modèles cherchés : OPEN=%s CLOSED=%s'):format(OPEN_MODEL, CLOSED_MODEL))
-    notify('Aucun PC à proximité (5m).')
+    notify(L('dev_no_pc'))
     return
   end
 
@@ -591,7 +625,7 @@ local function startCornerEditor()
   local normalFlipped = false -- toggle pour retourner localNormal si auto-derivé pointe à l'envers
 
   cornerEditorActive = true
-  notify('Corner Editor ON — Tab cycle, flèches/PgUp-Dn move, Shift=fin, Space=flip, ENTER=save, ESC=cancel.')
+  notify(L('dev_corner_on'))
   print('[lapcorners] Corner editor démarré. Le repère est entity-local du PC.')
 
   CreateThread(function()
@@ -721,7 +755,7 @@ local function startCornerEditor()
         print('-- Si tu utilises screenPitch/Yaw/Roll, repars de 0 — la nouvelle')
         print('-- base localNormal/localUp est déjà alignée sur tes coins.')
         print('----------------------------------------')
-        notify('Coords printées en F8.')
+        notify(L('dev_coords_printed'))
         cornerEditorActive = false
         break
       end
@@ -737,7 +771,7 @@ local function startCornerEditor()
         if focused and activeLaptop then
           ensurePanel(activeLaptop)
         end
-        notify('Édition coins annulée.')
+        notify(L('dev_corner_cancelled'))
         cornerEditorActive = false
         break
       end
@@ -868,7 +902,7 @@ RegisterCommand('lapedity', function()
 
     if not monitorEnt then
       print(('No laptop/PC entity found nearby! (looked for OPEN=%s CLOSED=%s within 5m)'):format(OPEN_MODEL, CLOSED_MODEL))
-      notify('Aucun laptop/PC trouvé à proximité (5m).')
+      notify(L('dev_no_laptop'))
       return
     end
 
@@ -885,19 +919,19 @@ RegisterCommand('lapedity', function()
     if not HasModelLoaded(dummyModel) then
       if not reqModel(dummyModel) then
         print(('Failed to load dummy model %s for gizmo editor.'):format(dummyModel))
-        notify('Échec chargement modèle dummy.')
+        notify(L('dev_dummy_failed'))
         editingGizmo = false
         return
       end
     end
 
     editingGizmo = true
-    notify('Starting Gizmo Editor. Use mouse handles, Num+/- for size, ENTER to save.')
+    notify(L('dev_gizmo_start'))
 
     -- Spawn dummy entity exactly at the current screen's position in world space
     dummyEnt = CreateObject(dummyModel, posWorld.x, posWorld.y, posWorld.z, false, false, false)
     SetEntityRotation(dummyEnt, monitorRot.x, monitorRot.y, monitorRot.z, 2, true)
-    
+
     -- Crucial: disable collision and gravity, make invisible, do NOT freeze so matrix/coordinates updates run natively
     SetEntityCollision(dummyEnt, false, false)
     SetEntityHasGravity(dummyEnt, false)
@@ -922,7 +956,7 @@ RegisterCommand('lapedity', function()
     if not ok then
       print(('^1[lapedity] object_gizmo:useGizmo failed: %s^7'):format(tostring(data)))
       print('^3[lapedity] Vérifie : (1) `ensure object_gizmo` est dans server.cfg ; (2) ox_lib démarre AVANT object_gizmo ; (3) version object_gizmo récente.^7')
-      notify('Gizmo HS — fallback clavier (voir F8).')
+      notify(L('dev_gizmo_fallback'))
 
       editingGizmo = false
 
@@ -977,7 +1011,7 @@ RegisterCommand('lapedity', function()
     print(string.format('height = %.4f,', testHeight))
     print('----------------------------------------')
 
-    notify('Layout saved! Coordinates printed to F8.')
+    notify(L('dev_layout_saved'))
 
     -- Cleanup
     if panelId then
@@ -994,7 +1028,7 @@ RegisterCommand('lapedity', function()
     end
   else
     print('WARNING: object_gizmo resource is not started — using keyboard editor fallback.')
-    notify('object_gizmo non démarré — fallback clavier.')
+    notify(L('dev_gizmo_missing_fallback'))
     startKeyboardEditor()
   end
 end)
@@ -1029,11 +1063,11 @@ RegisterCommand('laptest', function()
     local ped = PlayerPedId()
     local pPos = GetEntityCoords(ped)
     local forward = GetEntityForwardVector(ped)
-    
+
     -- Position it 1.5 meters in front of the player, elevated to eye/chest level (1.2 instead of 0.2)
     testPanelPos = pPos + (forward * 1.5) + vector3(0.0, 0.0, 1.2)
     testPanelNormal = -forward -- face the player
-    
+
     local theme = (Config and Config.Style) or '2026'
 
     panelId = exports['pop_duiengine']:CreatePanel({
@@ -1047,9 +1081,9 @@ RegisterCommand('laptest', function()
       height = testHeight,
     })
 
-    notify('Test panel spawned. Focusing...')
+    notify(L('dev_test_spawned'))
     print('Test panel spawned at: ' .. tostring(testPanelPos))
-    
+
     -- Focus input and zoom camera onto it
     Wait(200)
     beginFocus(nil, true)
@@ -1063,7 +1097,7 @@ RegisterCommand('laptest', function()
     SetNuiFocus(false, false)
     SetNuiFocusKeepInput(false)
     LocalPlayer.state:set('laptopOpen', false, false)
-    notify('Test panel removed.')
+    notify(L('dev_test_removed'))
   end
 end)
 
@@ -1399,7 +1433,7 @@ beginFocus = function(entry, isTestMode)
           SetNuiFocus(false, false)
           SetNuiFocusKeepInput(false)
           setLaptopOpen(false, 25)
-          notify('Test panel removed.')
+          notify(L('dev_test_removed'))
           break
         else
           -- closeActive bloque déjà Échap/pause quelques frames (boucle bornée)
@@ -1503,7 +1537,7 @@ beginFocus = function(entry, isTestMode)
           SetNuiFocus(false, false)
           SetNuiFocusKeepInput(false)
           setLaptopOpen(false)
-          notify('Test panel removed (walked away).')
+          notify(L('dev_test_removed_away'))
           break
         end
       end
@@ -1552,8 +1586,8 @@ CreateThread(function()
 
             -- Créer le prompt s'il n'existe pas
             -- Utilisation de pop_v3dui prompt ou ESX
-            if Config.HelpNotificationType == 'esx' then
-                ESX.ShowHelpNotification('Appuyez sur ~INPUT_CONTEXT~ pour gérer l\'organisation')
+            if not useV3d() then
+                showHelp(L('help_manage'))
             else
                 if not currentPromptId then
                      currentPromptId = exports['pop_v3dui']:Create({
@@ -1561,7 +1595,7 @@ CreateThread(function()
                         type = "prompt",
                         content = {
                             key = "E",
-                            label = "Gérer Organisation",
+                            label = L('prompt_manage'),
                             icon = Config.Style == '80s' and "fas fa-desktop" or "fas fa-laptop"
                         },
                         drawDistance = 5.0
@@ -1586,7 +1620,7 @@ CreateThread(function()
           end
         end
       end
-      
+
       -- Nettoyage du prompt si on s'éloigne ou si le laptop n'est plus valide
       if not foundLaptop and currentPromptId then
           exports['pop_v3dui']:Remove(currentPromptId)
@@ -1639,12 +1673,12 @@ end)
 -- =============================
 -- Touches par défaut choisies pour ne pas entrer en conflit avec les autres scripts
 -- (F5 emotes, F6 admin, F7 noclip, F10 police). Outils de placement : sans touche.
-RegisterKeyMapping('lapedity',  'Editeur position écran DUI (laptop/PC)', 'KEYBOARD', '')
-RegisterKeyMapping('lapclose',  'Fermer le laptop / PC', 'KEYBOARD', 'F3')
-RegisterKeyMapping('lapplace',  'Placer un laptop / PC devant le joueur', 'KEYBOARD', '')
-RegisterKeyMapping('lapnext',   'Cycle texture cible (debug)', 'KEYBOARD', '')
-RegisterKeyMapping('lapside',   'Inverser le côté écran (debug)', 'KEYBOARD', '')
-RegisterKeyMapping('lapcorners','Editeur 3D par 4 coins (snap)', 'KEYBOARD', '')
+RegisterKeyMapping('lapedity',  L('keymap_editor'), 'KEYBOARD', '')
+RegisterKeyMapping('lapclose',  L('keymap_close'), 'KEYBOARD', 'F3')
+RegisterKeyMapping('lapplace',  L('keymap_place'), 'KEYBOARD', '')
+RegisterKeyMapping('lapnext',   L('keymap_next'), 'KEYBOARD', '')
+RegisterKeyMapping('lapside',   L('keymap_side'), 'KEYBOARD', '')
+RegisterKeyMapping('lapcorners', L('keymap_corners'), 'KEYBOARD', '')
 
 RegisterCommand('lapcorners', function()
   startCornerEditor()
@@ -1675,39 +1709,8 @@ CreateThread(function()
 end)
 
 -- =============================
--- ESX INTEGRATION
+-- FRAMEWORK : données joueur via le Bridge (bridge/client.lua)
 -- =============================
-ESX = nil
-
--- Méthode 1 : exports (ESX Legacy)
-local success, result = pcall(function()
-    return exports["es_extended"]:getSharedObject()
-end)
-
-if success and result then
-    ESX = result
-    print('^2[LAPTOP] ESX chargé via exports^0')
-else
-    -- Méthode 2 : TriggerEvent (ESX ancien)
-    print('^3[LAPTOP] Tentative de chargement ESX via TriggerEvent...^0')
-    CreateThread(function()
-        while ESX == nil do
-            TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
-            Wait(100)
-        end
-        print('^2[LAPTOP] ESX chargé via TriggerEvent^0')
-    end)
-end
-
-RegisterNetEvent('esx:playerLoaded')
-AddEventHandler('esx:playerLoaded', function(xPlayer)
-  ESX.PlayerData = xPlayer
-end)
-
-RegisterNetEvent('esx:setJob')
-AddEventHandler('esx:setJob', function(job)
-  ESX.PlayerData.job = job
-end)
 
 -- Callback NUI: Demander les données de la société
 RegisterNUICallback('requestSocietyData', function(data, cb)
@@ -1715,14 +1718,14 @@ RegisterNUICallback('requestSocietyData', function(data, cb)
   -- On ne se fie pas au cache client ESX qui peut être lent
   storedLaptopData = nil -- évite de renvoyer les données d'une requête précédente
   TriggerServerEvent('cr-laptop:getSocietyData')
-  
+
   -- Attendre un peu pour que le serveur réponde et que storedLaptopData soit mis à jour
   local ClientWaitTime = 0
   while storedLaptopData == nil and ClientWaitTime < 40 do
       Citizen.Wait(50)
       ClientWaitTime = ClientWaitTime + 1
   end
-  
+
   -- Renvoyer les données stockées
   if storedLaptopData then
     cb(storedLaptopData)
@@ -1736,8 +1739,8 @@ RegisterNUICallback('requestSocietyData', function(data, cb)
         employees = {},
         transactions = {},
         playerGrade = 0,
-        playerGradeLabel = 'Chargement...',
-        societyLabel = 'Chargement...'
+        playerGradeLabel = L('loading'),
+        societyLabel = L('loading')
       },
       societyName = 'loading'
     })
@@ -1746,7 +1749,7 @@ end)
 
 -- Callback NUI: Déposer de l'argent
 RegisterNUICallback('depositMoney', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('cr-laptop:depositMoney', playerData.job.name, data.amount)
   end
@@ -1755,7 +1758,7 @@ end)
 
 -- Callback NUI: Retirer de l'argent
 RegisterNUICallback('withdrawMoney', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('cr-laptop:withdrawMoney', playerData.job.name, data.amount)
   end
@@ -1764,7 +1767,7 @@ end)
 
 -- Callback NUI: Commander un chéquier d'entreprise (livré au patron via pop_inventory)
 RegisterNUICallback('orderCompanyCheckbook', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('pop_management:orderCompanyCheckbook', playerData.job.name)
   end
@@ -1773,7 +1776,7 @@ end)
 
 -- Callback NUI: Payer un salaire
 RegisterNUICallback('paySalary', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('cr-laptop:paySalary', playerData.job.name, data.identifier, data.amount)
   end
@@ -1782,7 +1785,7 @@ end)
 
 -- Callback NUI: Virer un employé
 RegisterNUICallback('fireEmployee', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('cr-laptop:fireEmployee', playerData.job.name, data.identifier)
   end
@@ -1800,14 +1803,14 @@ print('^2[contract] script loaded — RegisterNUICallback generateEmployeeContra
 -- pas de logique. Si ça répond → on rajoute la logique progressivement.
 RegisterNUICallback('generateEmployeeContract', function(data, cb)
   print('[contract] CALLBACK HIT')
-  
+
   local ped = PlayerPedId()
   local coords = GetEntityCoords(ped)
   local printerObject = GetClosestObjectOfType(coords.x, coords.y, coords.z, 3.0, GetHashKey('prop_printer_01'), false, false, false)
 
   if not DoesEntityExist(printerObject) then
-    notify("Aucune imprimante posée à moins de 3 mètres !", {
-      title = 'Imprimante',
+    notify(L('printer_none_near'), {
+      title = L('printer_title'),
       icon  = "fas fa-exclamation-triangle",
       duration = 5000
     })
@@ -1824,21 +1827,22 @@ RegisterNUICallback('generateEmployeeContract', function(data, cb)
   local firstname = data.firstname or ''
   local lastname  = data.lastname  or ''
   local fullName  = (firstname .. ' ' .. lastname):gsub('^%s+', ''):gsub('%s+$', '')
-  if fullName == '' then fullName = 'Employé inconnu' end
+  if fullName == '' then fullName = L('contract_unknown_employee') end
 
   local gradeLabel = (data.gradeLabel ~= nil and data.gradeLabel ~= '') and data.gradeLabel
-                     or ('Grade ' .. tostring(data.job_grade or 0))
+                     or L('contract_grade', tostring(data.job_grade or 0))
   local jobGrade   = tostring(data.job_grade or 0)
   local society    = (data.societyLabel ~= nil and data.societyLabel ~= '') and data.societyLabel
-                     or "l'entreprise"
-  local date       = data.date or 'date inconnue'
+                     or L('contract_the_company')
+  local date       = data.date or L('contract_unknown_date')
 
   -- Nom du patron (signataire) = le joueur qui imprime.
-  local playerData = ESX and ESX.GetPlayerData() or nil
-  local bossName = 'Représentant légal'
+  local playerData = Bridge.GetPlayerData()
+  local bossName = L('contract_legal_rep')
   if playerData then
-    local fn = (playerData.firstName or playerData.firstname or '')
-    local ln = (playerData.lastName  or playerData.lastname  or '')
+    local ci = type(playerData.charinfo) == 'table' and playerData.charinfo or {}
+    local fn = (playerData.firstName or playerData.firstname or ci.firstname or '')
+    local ln = (playerData.lastName  or playerData.lastname  or ci.lastname or '')
     local concat = (fn .. ' ' .. ln):gsub('^%s+', ''):gsub('%s+$', '')
     if concat ~= '' then bossName = concat end
   end
@@ -1853,123 +1857,8 @@ RegisterNUICallback('generateEmployeeContract', function(data, cb)
   local year   = (#date >= 4) and date:sub(-4) or '0000'
   local refNum = string.format('LSE-%s-%06d', year, refHash)
 
-  local contractText = string.format([[
-===========================================
-      REPUBLIQUE DE LOS SANTOS
-   MINISTERE DU TRAVAIL ET DE L'EMPLOI
-===========================================
-
-         CONTRAT DE TRAVAIL
-       A DUREE INDETERMINEE (CDI)
-
-  Reference : %s
-  Date      : %s
-
--------------------------------------------
-       ENTRE LES SOUSSIGNES
--------------------------------------------
-
-L'EMPLOYEUR :
-  Raison sociale : %s
-  Represente par : %s
-  Qualite        : Dirigeant
-
-ci-apres denomme " L'EMPLOYEUR ",
-              D'UNE PART,
-
-ET
-
-L'EMPLOYE(E) :
-  Nom complet  : %s
-  Identifiant  : %s
-  Poste        : %s
-  Grade        : %s
-
-ci-apres denomme " L'EMPLOYE ",
-              D'AUTRE PART.
-
--------------------------------------------
-    IL A ETE CONVENU CE QUI SUIT
--------------------------------------------
-
-ARTICLE 1 — OBJET DU CONTRAT
-Le present contrat a pour objet de definir
-les conditions d'emploi de l'employe au sein
-de la societe.
-
-ARTICLE 2 — ENGAGEMENT
-L'employe est engage en qualite de %s,
-a compter du %s, pour une duree indeterminee.
-
-ARTICLE 3 — PERIODE D'ESSAI
-Une periode d'essai de quinze (15) jours est
-prevue, renouvelable une fois par accord
-mutuel des deux parties.
-
-ARTICLE 4 — LIEU DE TRAVAIL
-L'employe exercera ses fonctions au siege
-social de la societe ou en tout autre lieu
-defini par l'employeur dans le cadre du
-service.
-
-ARTICLE 5 — REMUNERATION
-L'employe percevra un salaire conforme a la
-grille des grades en vigueur, verse sur son
-compte bancaire a intervalles reguliers.
-
-ARTICLE 6 — DUREE DU TRAVAIL
-La duree hebdomadaire de travail est definie
-selon les besoins du service, dans le respect
-de la legislation en vigueur sur le
-territoire de Los Santos.
-
-ARTICLE 7 — CONGES PAYES
-L'employe beneficiera des conges payes selon
-les dispositions legales applicables.
-
-ARTICLE 8 — OBLIGATIONS DE L'EMPLOYE
-L'employe s'engage a :
- - Executer consciencieusement ses fonctions
- - Respecter le reglement interieur
- - Faire preuve de loyaute envers l'entreprise
- - Respecter la confidentialite des informations
-
-ARTICLE 9 — RESILIATION
-Le present contrat peut etre resilie par
-chacune des parties, dans le respect des
-procedures legales en vigueur.
-
-ARTICLE 10 — JURIDICTION COMPETENTE
-En cas de litige relatif a l'execution ou a
-l'interpretation du present contrat, les
-parties s'engagent a saisir les tribunaux
-competents de Los Santos.
-
--------------------------------------------
-
-Fait a Los Santos, le %s,
-en deux (2) exemplaires originaux,
-chacune des parties reconnaissant en avoir
-recu un exemplaire.
-
-
-L'EMPLOYEUR :                L'EMPLOYE :
-
-%s
-
-%s
-
-_______________              _______________
-    Signature                    Signature
-
-
-===========================================
-  Document genere electroniquement
-  Reference systeme : %s
-  Certifie conforme par la Republique
-  de Los Santos — Ministere du Travail
-===========================================
-]],
+  local contractText = L('contract_text',
+    -- (texte : clé contract_text dans locales/*.lua)
     refNum, date,
     society, bossName,
     fullName, data.identifier or '?', gradeLabel, jobGrade,
@@ -1979,11 +1868,11 @@ _______________              _______________
     refNum
   )
 
-  local title = 'Contrat de travail - ' .. fullName
+  local title = L('contract_title', fullName)
 
   if GetResourceState('pop_notepad') ~= 'started' then
-    notify("Aucune imprimante disponible sur ce serveur.", {
-        title    = 'Imprimante',
+    notify(L('printer_unavailable'), {
+        title    = L('printer_title'),
         image    = NOTIF_IMG.print,
         duration = 5000,
     })
@@ -1994,8 +1883,8 @@ _______________              _______________
   -- Le serveur vérifie que tu es patron, puis pop_notepad te remet le document imprimé.
   TriggerServerEvent('pop_management:server:printContract', title, contractText)
 
-  notify("Contrat de travail certifié envoyé à l'imprimante…", {
-      title    = 'Imprimante',
+  notify(L('contract_sent'), {
+      title    = L('printer_title'),
       image    = NOTIF_IMG.print,
       duration = 5000,
   })
@@ -2004,7 +1893,7 @@ end)
 
 -- Callback NUI: Changer le grade d'un employé
 RegisterNUICallback('setGrade', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('cr-laptop:setGrade', playerData.job.name, data.identifier, data.grade)
   end
@@ -2013,7 +1902,7 @@ end)
 
 -- Callback NUI: Définir le matricule / code casier d'un employé (pop_inventory)
 RegisterNUICallback('setEmployeeLocker', function(data, cb)
-  local playerData = ESX.GetPlayerData()
+  local playerData = { job = Bridge.GetJob() }
   if playerData.job and playerData.job.name then
     TriggerServerEvent('cr-laptop:setEmployeeLocker', playerData.job.name, data.identifier, data.matricule, data.code)
   end
@@ -2022,7 +1911,7 @@ end)
 
 -- Callback NUI: Obtenir le job du joueur
 RegisterNUICallback('getPlayerJob', function(data, cb)
-    local playerData = ESX.GetPlayerData()
+    local playerData = { job = Bridge.GetJob() }
     if playerData and playerData.job then
          cb({job = playerData.job.name})
     else
@@ -2047,7 +1936,7 @@ end)
 RegisterNUICallback('buyYouToolCart', function(data, cb)
     local items = data and data.items
     if not items or type(items) ~= 'table' or #items == 0 then
-        cb({ ok = false, reason = 'Panier vide ou données invalides.' })
+        cb({ ok = false, reason = L('cart_empty_invalid') })
         return
     end
     local pCoords = GetEntityCoords(PlayerPedId())
@@ -2057,7 +1946,7 @@ end)
 
 -- Callback NUI (app job YouTool) : liste des commandes à traiter (véhicules + colis)
 RegisterNUICallback('getYTJobOrders', function(data, cb)
-    ESX.TriggerServerCallback('pop_management:getYouToolJobOrders', function(orders)
+    Callback.Trigger('pop_management:getYouToolJobOrders', function(orders)
         cb(orders or {})
     end)
 end)
@@ -2076,7 +1965,7 @@ end)
 
 -- Callback NUI: Recherche de joueurs pour suggestions (Dynasty 8)
 RegisterNUICallback('getPlayersForSuggestion', function(data, cb)
-    ESX.TriggerServerCallback('pop_management:getPlayersForSuggestion', function(players)
+    Callback.Trigger('pop_management:getPlayersForSuggestion', function(players)
         cb(players)
     end, data.search)
 end)
@@ -2118,7 +2007,7 @@ RegisterNUICallback('openKeyboard', function(data, cb)
     end
 
     data = data or {}
-    local title       = data.title and tostring(data.title) or 'Saisie'
+    local title       = data.title and tostring(data.title) or L('kbd_input')
     local defaultText = data.defaultValue and tostring(data.defaultValue) or ''
     local maxLength   = tonumber(data.maxLength) or 60
     if maxLength < 1 then maxLength = 1 end
@@ -2186,13 +2075,13 @@ end)
 RegisterNUICallback('requestGouvData', function(data, cb)
     storedGouvData = nil -- évite de renvoyer les données d'une requête précédente
     TriggerServerEvent('pop_management:requestGouvData')
-    
+
     local ClientWaitTime = 0
     while storedGouvData == nil and ClientWaitTime < 40 do
         Citizen.Wait(50)
         ClientWaitTime = ClientWaitTime + 1
     end
-    
+
     if storedGouvData then
         cb(storedGouvData)
     else
@@ -2202,7 +2091,7 @@ RegisterNUICallback('requestGouvData', function(data, cb)
                 money = 0,
                 employees = {},
                 vehicles = {},
-                playerGradeLabel = 'Chargement...',
+                playerGradeLabel = L('loading'),
                 isBoss = false
             }
         })
@@ -2280,7 +2169,7 @@ AddEventHandler('cr-laptop:receiveSocietyData', function(societyData)
   print('[LAPTOP CLIENT] Données reçues du serveur!')
   print('[LAPTOP CLIENT] Argent:', societyData.money)
   print('[LAPTOP CLIENT] Nombre d\'employés:', #societyData.employees)
-  
+
   -- Résoudre les hashs de modèles de véhicules
   if societyData.vehicles then
       for _, v in ipairs(societyData.vehicles) do
@@ -2297,12 +2186,12 @@ AddEventHandler('cr-laptop:receiveSocietyData', function(societyData)
           end
       end
   end
-  
+
   -- Utiliser le societyName envoyé par le serveur (fresh via xPlayer.getJob)
   -- plutot que le cache client ESX.PlayerData.job.name qui peut etre stale apres setJob.
   local resolvedSocietyName = societyData.societyName
   if not resolvedSocietyName or resolvedSocietyName == '' then
-    local playerData = ESX.GetPlayerData()
+    local playerData = { job = Bridge.GetJob() }
     resolvedSocietyName = playerData and playerData.job and playerData.job.name or 'unknown'
   end
 
@@ -2320,9 +2209,9 @@ RegisterNetEvent('cr-laptop:notify')
 AddEventHandler('cr-laptop:notify', function(msg)
     msg = stripGtaColors(msg)
     if Config.NotificationType == 'esx' then
-        ESX.ShowNotification(msg)
+        Bridge.Notify(msg)
     else
-        exports["pop_notify"]:ShowNotify({
+        Bridge.Notify({
             title    = "Laptop",
             message  = msg,
             image    = NOTIF_IMG.laptop,
@@ -2334,9 +2223,9 @@ end)
 RegisterNetEvent('cr-laptop:notifyLogo')
 AddEventHandler('cr-laptop:notifyLogo', function(data)
     if Config.NotificationType == 'esx' then
-        ESX.ShowNotification(data.message)
+        Bridge.Notify(data.message)
     else
-        exports["pop_notify"]:ShowNotify(data)
+        Bridge.Notify(data)
     end
 end)
 RegisterNetEvent('cr-laptop:forceUpdate')
@@ -2369,7 +2258,7 @@ CreateThread(function()
                 SetBlipRotation(areaBlip, math.ceil(area.heading))
                 SetBlipColour(areaBlip, zone.color)
                 SetBlipAlpha(areaBlip, zone.alpha or 128)
-                
+
                 -- Créer le blip avec le texte centré sur la zone
                 local textBlip = AddBlipForCoord(area.coords.x, area.coords.y, area.coords.z)
                 SetBlipSprite(textBlip, 119) -- Transparent marker ou point
@@ -2392,12 +2281,12 @@ local portPed = nil
 
 CreateThread(function()
     if not Config.EnableDeliverySystem then return end
-    
+
     -- Spawn PNJ
     local pedModel = Config.Port.Ped.model
     RequestModel(pedModel)
     while not HasModelLoaded(pedModel) do Wait(10) end
-    
+
     if not portPed then
         portPed = CreatePed(4, pedModel, Config.Port.Ped.coords, false, false)
         SetEntityHeading(portPed, Config.Port.Ped.coords.w)
@@ -2405,7 +2294,7 @@ CreateThread(function()
         SetEntityInvincible(portPed, true)
         SetBlockingOfNonTemporaryEvents(portPed, true)
     end
-    
+
 
 
     -- Interaction
@@ -2424,14 +2313,14 @@ CreateThread(function()
                 sleep = 250
                 if dist < 2.5 then
                     sleep = 0
-                    local pJob = ESX.GetPlayerData().job
+                    local pJob = Bridge.GetJob()
                     local isYouTool = (pJob and pJob.name == (Config.YouToolJob or 'youtool'))
-                    
-                    if Config.HelpNotificationType == 'esx' then
+
+                    if not useV3d() then
                         if isYouTool then
-                            ESX.ShowHelpNotification('Appuyez sur ~INPUT_CONTEXT~ pour réceptionner votre commande\nAppuyez sur ~INPUT_DETONATE~ (G) pour préparer toutes les commandes clients')
+                            showHelp(L('help_port_staff'))
                         else
-                            ESX.ShowHelpNotification('Appuyez sur ~INPUT_CONTEXT~ pour réceptionner votre commande')
+                            showHelp(L('help_port'))
                         end
                     else
                         if not portPromptId then
@@ -2440,7 +2329,7 @@ CreateThread(function()
                                 type = "prompt",
                                 content = {
                                     key = "E",
-                                    label = "Réceptionner ma commande",
+                                    label = L('prompt_receive_order'),
                                     icon = "fas fa-box-open"
                                 },
                                 drawDistance = 5.0
@@ -2452,7 +2341,7 @@ CreateThread(function()
                                 type = "prompt",
                                 content = {
                                     key = "G",
-                                    label = "Préparer les commandes GoPostal",
+                                    label = L('prompt_prepare_orders'),
                                     icon = "fas fa-truck-fast"
                                 },
                                 drawDistance = 5.0
@@ -2500,7 +2389,7 @@ end)
 RegisterNetEvent('pop_management:openClaimMenu')
 AddEventHandler('pop_management:openClaimMenu', function(orders)
     if not orders or #orders == 0 then
-        notify('Aucune commande prête à récupérer.')
+        notify(L('no_order_ready'))
         return
     end
 
@@ -2512,21 +2401,21 @@ AddEventHandler('pop_management:openClaimMenu', function(orders)
         })
     end
 
-    -- S'assurer que le menu UI est dispo, sinon fallback
-    if ESX.UI and ESX.UI.Menu then
-        ESX.UI.Menu.CloseAll()
-        ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'claim_vehicle', {
-            title = 'Véhicules Arrivés',
-            align = 'top-left',
-            elements = elements
-        }, function(data, menu)
-            menu.close()
-            TriggerServerEvent('pop_management:claimVehicle', data.current.value)
-        end, function(data, menu)
-            menu.close()
-        end)
+    -- Menu ox_lib (dépendance du script)
+    if lib and lib.registerContext then
+        local options = {}
+        for _, el in ipairs(elements) do
+            options[#options + 1] = {
+                title = el.label,
+                onSelect = function()
+                    TriggerServerEvent('pop_management:claimVehicle', el.value)
+                end,
+            }
+        end
+        lib.registerContext({ id = 'pop_management_claim_vehicle', title = L('claim_menu_title'), options = options })
+        lib.showContext('pop_management_claim_vehicle')
     else
-        print('ESX Menu non disponible')
+        print('ox_lib menu non disponible')
     end
 end)
 
@@ -2556,40 +2445,38 @@ local function PlayYouToolCameraSequence(packages)
     cameraActive = true
 
     local cfg = Config.YouToolShelf
-    if not cfg or not cfg.enabled then 
+    if not cfg or not cfg.enabled then
         for _, order in ipairs(packages) do
             TriggerServerEvent('pop_management:claimYouToolOrder', order.id)
         end
         cameraActive = false
-        return 
+        return
     end
 
     for _, obj in pairs(clientPickupCartons) do
-        if DoesEntityExist(obj) then 
-            if GetResourceState('ox_target') == 'started' then
-                exports.ox_target:removeLocalEntity(obj)
-            end
-            DeleteEntity(obj) 
+        if DoesEntityExist(obj) then
+            removeEntityTarget(obj)
+            DeleteEntity(obj)
         end
     end
     clientPickupCartons = {}
 
     local myShelfObj = GetClosestObjectOfType(cfg.coords.x, cfg.coords.y, cfg.coords.z, 2.0, cfg.model, false, false, false)
-    if not myShelfObj or not DoesEntityExist(myShelfObj) then 
+    if not myShelfObj or not DoesEntityExist(myShelfObj) then
         for _, order in ipairs(packages) do
             TriggerServerEvent('pop_management:claimYouToolOrder', order.id)
         end
         cameraActive = false
-        return 
+        return
     end
 
     local slots = cfg.cartons and cfg.cartons.list or {}
     local model = cfg.cartons and cfg.cartons.model or GetHashKey('prop_cs_cardbox_01')
-    
+
     CreateThread(function()
         RequestModel(model)
         local timer = 0
-        while not HasModelLoaded(model) and timer < 200 do 
+        while not HasModelLoaded(model) and timer < 200 do
             Wait(10)
             timer = timer + 1
         end
@@ -2601,19 +2488,19 @@ local function PlayYouToolCameraSequence(packages)
                 local box = CreateObject(model, 0.0, 0.0, 0.0, false, false, false)
                 AttachEntityToEntity(box, myShelfObj, 0, off.x, off.y, off.z, 0.0, 0.0, off.w or 0.0, false, false, true, false, 2, true)
                 SetEntityCollision(box, true, true)
-                
-                if GetResourceState('ox_target') == 'started' then
-                    exports.ox_target:addLocalEntity(box, {
+
+                do
+                    addEntityTarget(box, {
                         {
                             name = 'pickup_client_order_' .. order.id,
                             icon = 'fas fa-box-open',
-                            label = 'Récupérer ma commande',
+                            label = L('target_get_order'),
                             onSelect = function()
                                 TriggerServerEvent('pop_management:claimYouToolOrder', order.id)
-                                exports.ox_target:removeLocalEntity(box)
+                                removeEntityTarget(box)
                                 DeleteEntity(box)
                                 clientPickupCartons[order.id] = nil
-                                
+
                                 RequestAnimDict('anim@heists@box_carry@')
                                 local animTimer = 0
                                 while not HasAnimDictLoaded('anim@heists@box_carry@') and animTimer < 100 do Wait(10) animTimer = animTimer + 1 end
@@ -2639,7 +2526,7 @@ local function PlayYouToolCameraSequence(packages)
         end
         SetCamActive(cam, true)
         RenderScriptCams(true, true, 1000, true, false)
-        
+
         local startTime = GetGameTimer()
         while GetGameTimer() - startTime < 5000 do
             Wait(0)
@@ -2649,18 +2536,18 @@ local function PlayYouToolCameraSequence(packages)
                     local bc = GetEntityCoords(box)
                     local onScreen, sx, sy = World3dToScreen2d(bc.x, bc.y, bc.z + 0.15)
                     if onScreen then
-                        table.insert(labels, { id = id, onScreen = true, x = sx, y = sy })
+                        table.insert(labels, { id = id, onScreen = true, x = sx, y = sy, text = L('your_order') })
                     end
                 end
             end
             SendNUIMessage({ action = 'ytDraw3DLabels', labels = labels })
         end
-        
+
         SendNUIMessage({ action = 'ytDraw3DLabels', labels = {} })
         RenderScriptCams(false, true, 1000, true, false)
         DestroyCam(cam, false)
         cameraActive = false
-        notify("Allez récupérer votre commande sur l'étagère !")
+        notify(L('go_get_order_shelf'))
     end)
 end
 
@@ -2669,15 +2556,15 @@ function PlayEmployeeCameraSequence()
     cameraActive = true
 
     local cfg = Config.YouToolShelf
-    if not cfg or not cfg.enabled then 
+    if not cfg or not cfg.enabled then
         cameraActive = false
-        return 
+        return
     end
 
     local myShelfObj = GetClosestObjectOfType(cfg.coords.x, cfg.coords.y, cfg.coords.z, 2.0, cfg.model, false, false, false)
-    if not myShelfObj or not DoesEntityExist(myShelfObj) then 
+    if not myShelfObj or not DoesEntityExist(myShelfObj) then
         cameraActive = false
-        return 
+        return
     end
 
     local cam = CreateCam("DEFAULT_SCRIPTED_CAMERA", true)
@@ -2693,7 +2580,7 @@ function PlayEmployeeCameraSequence()
     end
     SetCamActive(cam, true)
     RenderScriptCams(true, true, 1000, true, false)
-    
+
     local startTime = GetGameTimer()
     CreateThread(function()
         while GetGameTimer() - startTime < 5000 do
@@ -2704,7 +2591,7 @@ function PlayEmployeeCameraSequence()
                     local bc = GetEntityCoords(box)
                     local onScreen, sx, sy = World3dToScreen2d(bc.x, bc.y, bc.z + 0.15)
                     if onScreen then
-                        table.insert(labels, { id = id, onScreen = true, x = sx, y = sy })
+                        table.insert(labels, { id = id, onScreen = true, x = sx, y = sy, text = L('your_order') })
                     end
                 end
             end
@@ -2715,8 +2602,8 @@ function PlayEmployeeCameraSequence()
         RenderScriptCams(false, true, 1000, true, false)
         DestroyCam(cam, false)
         cameraActive = false
-        
-        notify("Allez préparer les commandes sur l'étagère !")
+
+        notify(L('go_prepare_shelf'))
     end)
 end
 
@@ -2731,9 +2618,9 @@ AddEventHandler('pop_management:openPortMenu', function(vehicles, packages, hasP
 
     if #vehicles == 0 and #packages == 0 then
         if hasPending then
-            notify('Votre commande est en cours de préparation par GoPostal.')
+            notify(L('order_being_prepared'))
         else
-            notify('Aucune commande prête à récupérer.')
+            notify(L('no_order_ready'))
         end
         return
     end
@@ -2747,15 +2634,33 @@ AddEventHandler('pop_management:openPortMenu', function(vehicles, packages, hasP
     if #vehicles > 0 then
         TriggerServerEvent('pop_management:claimVehicle', vehicles[1].id)
         if #vehicles > 1 then
-            notify(('%d autre(s) véhicule(s) à récupérer — réappuyez sur E.'):format(#vehicles - 1))
+            notify(L('more_vehicles', #vehicles - 1))
         end
     end
 end)
 
+-- Véhicule réseau posé au point de retrait, puis cb(vehicle).
+local function spawnVehicle(model, coords, heading, cb)
+    local hash = type(model) == 'number' and model or GetHashKey(model)
+    if not reqModel(hash) then return end
+    local veh = CreateVehicle(hash, coords.x, coords.y, coords.z, heading, true, false)
+    if not veh or veh == 0 then return end
+    SetNetworkIdCanMigrate(NetworkGetNetworkIdFromEntity(veh), true)
+    SetEntityAsMissionEntity(veh, true, true)
+    SetVehicleHasBeenOwnedByPlayer(veh, true)
+    SetVehicleNeedsToBeHotwired(veh, false)
+    SetModelAsNoLongerNeeded(hash)
+    RequestCollisionAtCoord(coords.x, coords.y, coords.z)
+    local t0 = GetGameTimer()
+    while not HasCollisionLoadedAroundEntity(veh) and GetGameTimer() - t0 < 2000 do Wait(0) end
+    SetVehRadioStation(veh, 'OFF')
+    cb(veh)
+end
+
 RegisterNetEvent('pop_management:spawnClaimedVehicle')
 AddEventHandler('pop_management:spawnClaimedVehicle', function(model, color, society, serverPlate)
     local spawnPoint = Config.Port.SpawnPoint
-    ESX.Game.SpawnVehicle(model, spawnPoint, spawnPoint.w, function(vehicle)
+    spawnVehicle(model, spawnPoint, spawnPoint.w, function(vehicle)
         if DoesEntityExist(vehicle) then
             -- Générer une plaque aléatoire (3 Lettres 3 Chiffres)
             local function GenerateRandomPlate()
@@ -2767,14 +2672,14 @@ AddEventHandler('pop_management:spawnClaimedVehicle', function(model, color, soc
                 end
                 return plate
             end
-            
+
             -- Plaque générée et validée par le serveur (fallback local si absente)
             SetVehicleNumberPlateText(vehicle, serverPlate or GenerateRandomPlate())
             local plate = GetVehicleNumberPlateText(vehicle)
 
             -- Appliquer couleur (basique - mapping simple ou ID direct)
             local colorId = tonumber(color)
-            
+
             if not colorId then
                 local colorMap = {
                     black = 0, white = 111, grey = 4, silver = 1,
@@ -2785,24 +2690,24 @@ AddEventHandler('pop_management:spawnClaimedVehicle', function(model, color, soc
                     colorId = colorMap[color]
                 end
             end
-            
+
             if colorId then
                 SetVehicleColours(vehicle, colorId, colorId)
             else
                 SetVehicleColours(vehicle, 0, 0) -- Noir par défaut
             end
-            
+
             TaskWarpPedIntoVehicle(PlayerPedId(), vehicle, -1)
 
             -- Enregistrer le véhicule en BDD pour persistence (owned_vehicles)
-            local vehicleProps = ESX.Game.GetVehicleProperties(vehicle)
+            local vehicleProps = lib.getVehicleProperties(vehicle)
             TriggerServerEvent('pop_management:registerVehicle', plate, model, society, vehicleProps)
 
             -- Demander la clé au serveur (pop_inventory) après l'enregistrement de la plaque
             TriggerServerEvent('pop_management:giveVehicleKey', plate)
-            
-            notify('Véhicule sorti. Plaque : <b>' .. plate .. '</b>', {
-                title    = 'Concessionnaire',
+
+            notify(L('vehicle_out_plate', plate), {
+                title    = L('dealer_title'),
                 image    = NOTIF_IMG.car,
                 duration = 6000,
             })
@@ -2824,9 +2729,7 @@ end
 local function clearOrderCartons()
     for _, ent in pairs(orderCartons) do
         if ent and DoesEntityExist(ent) then
-            if GetResourceState('ox_target') == 'started' then
-                exports.ox_target:removeLocalEntity(ent)
-            end
+            removeEntityTarget(ent)
             DeleteEntity(ent)
         end
     end
@@ -2883,14 +2786,14 @@ local shelfEditing = false
 RegisterCommand('ytshelf', function()
     if shelfEditing then return end
     if GetResourceState('object_gizmo') ~= 'started' then
-        notify("object_gizmo non démarré (ensure object_gizmo).")
+        notify(L('dev_gizmo_not_started'))
         return
     end
     if not shelfObj or not DoesEntityExist(shelfObj) then
         spawnShelf()
     end
     if not shelfObj or not DoesEntityExist(shelfObj) then
-        notify("Aucune étagère (Config.YouToolShelf.enabled = false ?).")
+        notify(L('dev_no_shelf'))
         return
     end
 
@@ -2900,7 +2803,7 @@ RegisterCommand('ytshelf', function()
         local ok = pcall(function() return exports.object_gizmo:useGizmo(shelfObj) end)
         FreezeEntityPosition(shelfObj, true)
         shelfEditing = false
-        if not ok then notify('Gizmo HS — voir F8.'); return end
+        if not ok then notify(L('dev_gizmo_broken')); return end
 
         local co = GetEntityCoords(shelfObj)
         local h  = GetEntityHeading(shelfObj)
@@ -2909,7 +2812,7 @@ RegisterCommand('ytshelf', function()
         print('[ytshelf] ----- Config.YouToolShelf -----')
         print(line)
         print('[ytshelf] -------------------------------')
-        notify('Position étagère enregistrée. Bloc copiable en F8.')
+        notify(L('dev_shelf_saved'))
     end)
 end, false)
 
@@ -2926,7 +2829,7 @@ local cartonFinish  = false
 
 RegisterCommand('ytcartonfin', function()
     if not cartonEditing then
-        notify("Aucune édition de cartons en cours.")
+        notify(L('dev_no_carton_edit'))
         return
     end
     cartonFinish = true
@@ -2944,24 +2847,24 @@ end
 
 RegisterCommand('ytcarton', function()
     if cartonEditing then
-        notify('Édition cartons déjà en cours.')
+        notify(L('dev_carton_edit_running'))
         return
     end
     if GetResourceState('object_gizmo') ~= 'started' then
-        notify("object_gizmo non démarré (ensure object_gizmo).")
+        notify(L('dev_gizmo_not_started'))
         return
     end
     if not shelfObj or not DoesEntityExist(shelfObj) then
         spawnShelf()
     end
     if not shelfObj or not DoesEntityExist(shelfObj) then
-        notify("Aucune étagère (Config.YouToolShelf.enabled = false ?).")
+        notify(L('dev_no_shelf'))
         return
     end
 
     local cartonCfg = Config.YouToolShelf.cartons
     if not reqModel(cartonCfg.model) then
-        notify('Modèle carton introuvable.')
+        notify(L('dev_carton_model_missing'))
         return
     end
 
@@ -2995,7 +2898,7 @@ RegisterCommand('ytcarton', function()
             -- gizmo bloquant (poignées souris + ENTRÉE pour valider)
             local ok = pcall(function() return exports.object_gizmo:useGizmo(box) end)
             if not ok then
-                notify('Gizmo HS — voir F8.')
+                notify(L('dev_gizmo_broken'))
                 if DoesEntityExist(box) then DeleteEntity(box) end
                 cartonEditing = false
                 break
@@ -3014,7 +2917,7 @@ RegisterCommand('ytcarton', function()
             AttachEntityToEntity(box, shelfObj, 0, off.x, off.y, off.z, 0.0, 0.0, off.w,
                 false, false, false, false, 2, true)
             table.insert(shelfCartons, box)
-            notify(('Carton #%d placé. ~b~Entrée~s~=nouveau  ~b~Retour~s~=annuler  ~b~/ytcartonfin~s~=terminer'):format(#saved))
+            notify(L('dev_carton_placed', #saved))
 
             -- mini-prompt entre deux cartons
             local decided = nil
@@ -3025,8 +2928,7 @@ RegisterCommand('ytcarton', function()
                 SetTextDropshadow(2, 0,0,0,255); SetTextOutline()
                 BeginTextCommandDisplayText('STRING')
                 AddTextComponentSubstringPlayerName(
-                    ('~y~CARTONS GOPOSTAL~s~ (%d placés)\n'):format(#saved)
-                    .. '~b~Entrée~s~ nouveau carton   ~b~Retour~s~ annuler le dernier   ~b~/ytcartonfin~s~ terminer'
+                    L('dev_carton_hud', #saved)
                 )
                 EndTextCommandDisplayText(0.5, 0.04)
 
@@ -3042,7 +2944,7 @@ RegisterCommand('ytcarton', function()
                 local last = shelfCartons[#shelfCartons]
                 if last and DoesEntityExist(last) then DeleteEntity(last) end
                 shelfCartons[#shelfCartons] = nil
-                notify('Dernier carton annulé.')
+                notify(L('dev_carton_undone'))
             elseif decided == 'done' then
                 cartonEditing = false
             end
@@ -3056,7 +2958,7 @@ RegisterCommand('ytcarton', function()
             cartonCfg.list[#cartonCfg.list + 1] = vector4(o.x, o.y, o.z, o.w)
         end
         ytcartonDump(saved)
-        notify(('Édition terminée : %d slot(s). Bloc copiable en F8.'):format(#saved))
+        notify(L('dev_carton_done', #saved))
         -- on retire l'aperçu DEV : l'étagère reste vide tant qu'aucune commande.
         clearShelfCartons()
     end)
@@ -3093,9 +2995,7 @@ local function syncOrderCartons(pkgs)
     for id, ent in pairs(orderCartons) do
         if not desired[id] then
             if ent and DoesEntityExist(ent) then
-                if GetResourceState('ox_target') == 'started' then
-                    exports.ox_target:removeLocalEntity(ent)
-                end
+                removeEntityTarget(ent)
                 DeleteEntity(ent)
             end
             orderCartons[id] = nil
@@ -3135,7 +3035,7 @@ local function refreshShelfCartons()
         if next(orderCartons) then clearOrderCartons() end
         return
     end
-    ESX.TriggerServerCallback('pop_management:getShelfColis', function(orders)
+    Callback.Trigger('pop_management:getShelfColis', function(orders)
         syncOrderCartons(orders or {})
     end)
 end
@@ -3177,30 +3077,43 @@ AddEventHandler('onResourceStop', function(res)
     end
 end)
 
--- Ajout fonctionnalité ox_target pour recrutement boss
+-- Recrutement par le patron sur un autre joueur.
+-- NOTE: option « tous les joueurs » : pas d'équivalent dans le Bridge, ox_target / qb-target direct.
 CreateThread(function()
-    exports.ox_target:addGlobalPlayer({
-        {
-            name = 'recruter_employe_boss',
-            icon = 'fas fa-file-signature',
-            label = 'Recruter dans l\'entreprise',
-            canInteract = function(entity, distance, coords, name, bone)
-                local playerData = ESX.GetPlayerData()
-                if playerData and playerData.job and playerData.job.grade_name == 'boss' and playerData.job.name ~= 'unemployed' then
-                    return true
-                end
-                return false
-            end,
-            onSelect = function(data)
-                local targetId = GetPlayerServerId(NetworkGetPlayerIndexFromPed(data.entity))
-                if targetId > 0 then
-                    TriggerServerEvent('pop_management:recruitEmployee', targetId)
-                else
-                    notify('Erreur: Joueur introuvable.')
-                end
-            end
-        }
-    })
+    local function canRecruit()
+        return isBossClient() and Bridge.GetJob().name ~= 'unemployed'
+    end
+    local function recruit(entity)
+        local targetId = GetPlayerServerId(NetworkGetPlayerIndexFromPed(entity))
+        if targetId > 0 then
+            TriggerServerEvent('pop_management:recruitEmployee', targetId)
+        else
+            notify(L('player_not_found'))
+        end
+    end
+    if GetResourceState('ox_target') == 'started' then
+        exports.ox_target:addGlobalPlayer({
+            {
+                name = 'recruter_employe_boss',
+                icon = 'fas fa-file-signature',
+                label = L('target_recruit'),
+                canInteract = function() return canRecruit() end,
+                onSelect = function(data) recruit(data.entity) end
+            }
+        })
+    elseif GetResourceState('qb-target') == 'started' then
+        exports['qb-target']:AddGlobalPlayer({
+            options = {
+                {
+                    icon = 'fas fa-file-signature',
+                    label = L('target_recruit'),
+                    canInteract = function() return canRecruit() end,
+                    action = function(entity) recruit(entity) end,
+                },
+            },
+            distance = 2.5,
+        })
+    end
 end)
 
 -- =============================================
@@ -3255,7 +3168,7 @@ end)
 
 local function getYouToolDeliveryConfig()
     if not Config.YouToolDeliveries then return nil end
-    local playerData = ESX.GetPlayerData()
+    local playerData = { job = Bridge.GetJob() }
     local job = playerData and playerData.job
     local jobName = job and job.name or 'default'
     return Config.YouToolDeliveries[jobName] or Config.YouToolDeliveries['default']
@@ -3273,33 +3186,33 @@ CreateThread(function()
 
         if deliveryConfig then
             local now = GetGameTimer()
-            
+
             -- Check for active/ready orders globally every 10 seconds or when forced
             if now - lastQueryTime > 10000 or lastQueryTime == 0 then
                 lastQueryTime = now
-                ESX.TriggerServerCallback('pop_management:getReadyYouToolOrders', function(orders)
+                Callback.Trigger('pop_management:getReadyYouToolOrders', function(orders)
                     local safeOrders = orders or {}
                     local hadOrders = (activeYouToolOrders and #activeYouToolOrders > 0)
                     activeYouToolOrders = safeOrders
-                    
+
                     if #activeYouToolOrders > 0 and not hadOrders then
                         local pedCoords = deliveryConfig.Ped.coords
                         SetNewWaypoint(pedCoords.x, pedCoords.y)
-                        notify('GPS mis à jour vers la zone de livraison.', {
-                            title    = 'Livraison YouTool',
+                        notify(L('gps_updated'), {
+                            title    = L('yt_delivery_title'),
                             image    = NOTIF_IMG.youtool,
                             duration = 6000,
                         })
                     end
                 end)
             end
-            
+
             if activeYouToolOrders and #activeYouToolOrders > 0 then
                 local pedCoords = deliveryConfig.Ped.coords
                 local vanCoords = deliveryConfig.Van.coords
                 local pCoords = GetEntityCoords(PlayerPedId())
                 local dist = #(pCoords - vector3(pedCoords.x, pedCoords.y, pedCoords.z))
-                
+
                 -- Global Blip
                 if not spawnedBlip then
                     spawnedBlip = AddBlipForCoord(pedCoords.x, pedCoords.y, pedCoords.z)
@@ -3308,42 +3221,42 @@ CreateThread(function()
                     SetBlipScale(spawnedBlip, 0.8)
                     SetBlipAsShortRange(spawnedBlip, false)
                     BeginTextCommandSetBlipName("STRING")
-                    AddTextComponentString("Livraison YouTool")
+                    AddTextComponentString(L('yt_delivery_title'))
                     EndTextCommandSetBlipName(spawnedBlip)
                 end
-                
+
                 if dist < 100.0 then
                     sleep = 500
-                    
+
                     -- Spawns
                     if not spawnedVan or not DoesEntityExist(spawnedVan) then
                         local vanModel = deliveryConfig.Van.model or GetHashKey('speedo')
                         RequestModel(vanModel)
                         while not HasModelLoaded(vanModel) do Wait(10) end
-                        
+
                         spawnedVan = CreateVehicle(vanModel, vanCoords.x, vanCoords.y, vanCoords.z, vanCoords.w, false, false)
                         SetEntityAsMissionEntity(spawnedVan, true, true)
                         SetVehicleOnGroundProperly(spawnedVan)
                         FreezeEntityPosition(spawnedVan, true)
                         SetVehicleDoorsLocked(spawnedVan, 2)
                     end
-                    
+
                     if not spawnedPed or not DoesEntityExist(spawnedPed) then
                         local pedModel = deliveryConfig.Ped.model or GetHashKey('s_m_m_dockwork_01')
                         RequestModel(pedModel)
                         while not HasModelLoaded(pedModel) do Wait(10) end
-                        
+
                         spawnedPed = CreatePed(4, pedModel, pedCoords.x, pedCoords.y, pedCoords.z, pedCoords.w, false, false)
                         SetEntityAsMissionEntity(spawnedPed, true, true)
                         FreezeEntityPosition(spawnedPed, true)
                         SetEntityInvincible(spawnedPed, true)
                         SetBlockingOfNonTemporaryEvents(spawnedPed, true)
-                        
+
                         -- Carry box animation
                         RequestAnimDict('anim@heists@box_carry@')
                         while not HasAnimDictLoaded('anim@heists@box_carry@') do Wait(10) end
                         TaskPlayAnim(spawnedPed, 'anim@heists@box_carry@', 'idle', 8.0, -8.0, -1, 49, 0, false, false, false)
-                        
+
                         -- Attached Cardboard Box Prop
                         local propModel = GetHashKey('prop_cs_cardbox_01')
                         RequestModel(propModel)
@@ -3351,27 +3264,27 @@ CreateThread(function()
                         spawnedBoxProp = CreateObject(propModel, pedCoords.x, pedCoords.y, pedCoords.z, false, false, false)
                         AttachEntityToEntity(spawnedBoxProp, spawnedPed, GetPedBoneIndex(spawnedPed, 28422), 0.0, 0.1, -0.08, 100.0, 0.0, 150.0, true, true, false, true, 1, true)
                     end
-                    
+
                     -- Interaction
                     if dist < 2.5 then
                         sleep = 0
                         if not currentPromptId then
-                            if Config.HelpNotificationType == 'esx' then
-                                ESX.ShowHelpNotification('Appuyez sur ~INPUT_CONTEXT~ pour prendre le carton')
+                            if not useV3d() then
+                                showHelp(L('help_take_box'))
                             else
                                 currentPromptId = exports['pop_v3dui']:Create({
                                     coords = vector3(pedCoords.x, pedCoords.y, pedCoords.z + 1.2),
                                     type = "prompt",
                                     content = {
                                         key = "E",
-                                        label = "Prendre le carton",
+                                        label = L('prompt_take_box'),
                                         icon = "fas fa-box"
                                     },
                                     drawDistance = 5.0
                                 })
                             end
                         end
-                        
+
                         if IsControlJustPressed(0, 38) then
                             local order = activeYouToolOrders[1]
                             if order then
@@ -3452,7 +3365,7 @@ CreateThread(function()
         if forceMyOrdersCheck or (now - lastCheck) > 15000 then
             forceMyOrdersCheck = false
             lastCheck = now
-            ESX.TriggerServerCallback('pop_management:getMyActiveOrders', function(count)
+            Callback.Trigger('pop_management:getMyActiveOrders', function(count)
                 count = tonumber(count) or 0
                 if count > 0 then
                     if not myOrderBlip then
@@ -3464,7 +3377,7 @@ CreateThread(function()
                         SetBlipRoute(myOrderBlip, true)
                         SetBlipRouteColour(myOrderBlip, 47)
                         BeginTextCommandSetBlipName("STRING")
-                        AddTextComponentString("Ma commande (Port)")
+                        AddTextComponentString(L('blip_my_order'))
                         EndTextCommandSetBlipName(myOrderBlip)
                     end
                 else
@@ -3523,10 +3436,10 @@ RegisterNetEvent('pop_management:client:startDelivery', function(data)
     }
 
     nuiDelivery({ type = 'reset' })
-    nuiDelivery({ type = 'show', visible = true, title = 'LIVRAISON GOPOSTAL' })
-    nuiDelivery({ type = 'step', step = 1, done = true, label = 'Carton récupéré' })
-    nuiDelivery({ type = 'step', step = 2, done = false, label = activeDelivery.isBot and 'Se rendre au point de livraison' or 'Se rendre chez le client' })
-    nuiDelivery({ type = 'step', step = 3, done = false, label = 'Remettre le colis' })
+    nuiDelivery({ type = 'show', visible = true, title = L('delivery_checklist_title') })
+    nuiDelivery({ type = 'step', step = 1, done = true, label = L('step_box_collected') })
+    nuiDelivery({ type = 'step', step = 2, done = false, label = activeDelivery.isBot and L('step_go_point') or L('step_go_client') })
+    nuiDelivery({ type = 'step', step = 3, done = false, label = L('step_hand_over') })
 
     deliveryBlip = AddBlipForCoord(activeDelivery.coords.x, activeDelivery.coords.y, activeDelivery.coords.z)
     SetBlipSprite(deliveryBlip, 478)
@@ -3536,10 +3449,10 @@ RegisterNetEvent('pop_management:client:startDelivery', function(data)
     SetBlipRoute(deliveryBlip, true)
     SetBlipRouteColour(deliveryBlip, 5)
     BeginTextCommandSetBlipName("STRING")
-    AddTextComponentString(activeDelivery.isBot and "Livraison GoPostal (client)" or "Livraison GoPostal")
+    AddTextComponentString(activeDelivery.isBot and L('blip_delivery_bot') or L('blip_delivery'))
     EndTextCommandSetBlipName(deliveryBlip)
 
-    notify('Livraison en cours : rendez-vous au point indiqué par le blip.', {
+    notify(L('delivery_in_progress'), {
         title = 'GoPostal', image = NOTIF_IMG.youtool, duration = 6000,
     })
 end)
@@ -3573,7 +3486,7 @@ CreateThread(function()
                         deliveryPromptId = exports['pop_v3dui']:Create({
                             coords = vector3(activeDelivery.coords.x, activeDelivery.coords.y, activeDelivery.coords.z + 1.0),
                             type = "prompt",
-                            content = { key = "E", label = "Remettre le colis", icon = "fas fa-box" },
+                            content = { key = "E", label = L('step_hand_over'), icon = "fas fa-box" },
                             drawDistance = 5.0
                         })
                     end
@@ -3637,19 +3550,16 @@ local function d8SpawnChestProp(chest)
         PlaceObjectOnGroundProperly(prop)
         d8ChestProps[chest.property_id] = prop
 
-        -- ox_target sur le prop (interaction coffre)
-        if GetResourceState('ox_target') == 'started' then
-            local options = {
-                {
-                    label = chest.name or 'Coffre',
-                    icon  = 'fas fa-box-open',
-                    onSelect = function()
-                        TriggerServerEvent('pop_management:d8OpenChest', chest.property_id)
-                    end
-                }
+        -- Interaction coffre (Bridge : ox_target, qb-target ou prompt natif)
+        addEntityTarget(prop, {
+            {
+                label = chest.name or L('chest'),
+                icon  = 'fas fa-box-open',
+                onSelect = function()
+                    TriggerServerEvent('pop_management:d8OpenChest', chest.property_id)
+                end
             }
-            exports.ox_target:addLocalEntity(prop, options)
-        end
+        })
     end
 end
 
@@ -3657,9 +3567,7 @@ end
 local function d8DespawnChestProp(propertyId)
     local prop = d8ChestProps[propertyId]
     if prop and DoesEntityExist(prop) then
-        if GetResourceState('ox_target') == 'started' then
-            exports.ox_target:removeLocalEntity(prop)
-        end
+        removeEntityTarget(prop)
         DeleteEntity(prop)
     end
     d8ChestProps[propertyId] = nil
@@ -3722,12 +3630,12 @@ RegisterNUICallback('d8PlaceChest', function(data, cb)
     local coords = GetEntityCoords(ped)
     local head   = GetEntityHeading(ped)
     if not d8ActiveZone then
-        cb({ ok = false, reason = 'Vous n\'etes pas dans une zone D8.' })
+        cb({ ok = false, reason = L('d8_not_in_zone') })
         return
     end
     TriggerServerEvent('pop_management:d8PlaceChest', {
         propertyId = d8ActiveZone.id,
-        name       = data.name or 'Coffre',
+        name       = data.name or L('chest'),
         x          = coords.x,
         y          = coords.y,
         z          = coords.z,
@@ -3750,7 +3658,7 @@ end)
 
 -- NUI callback : récupérer les données coffre d'une propriété
 RegisterNUICallback('d8GetPropertyData', function(data, cb)
-    ESX.TriggerServerCallback('pop_management:d8GetPropertyData', function(result)
+    Callback.Trigger('pop_management:d8GetPropertyData', function(result)
         cb(result or {})
     end, tonumber(data.propertyId))
 end)
@@ -3764,6 +3672,8 @@ end, false)
 -- Réception du signal serveur : ouvrir l'inventaire du coffre D8
 RegisterNetEvent('pop_management:client:d8OpenChestUI')
 AddEventHandler('pop_management:client:d8OpenChestUI', function(chestId, label)
+    -- NOTE: coffre statique de pop_inventory (pas d'équivalent dans le Bridge).
+    if GetResourceState('pop_inventory') ~= 'started' then return end
     TriggerServerEvent('pop_inventory:server:openStaticChest', chestId, label, 30, 150.0)
 end)
 -- Panneau du gouvernement : recrutement par ID et messages affichés par la page.
@@ -3772,7 +3682,7 @@ RegisterNUICallback('recruitEmployee', function(data, cb)
     if targetId and targetId > 0 then
         TriggerServerEvent('pop_management:recruitEmployee', math.floor(targetId))
     else
-        notify('ID de joueur invalide.')
+        notify(L('invalid_player_id'))
     end
     cb('ok')
 end)

@@ -32,10 +32,10 @@
                 '<span class="mac-menu-ifruit" aria-label="iFruit">' +
                 '<img src="ifruit.png" alt="" height="12">' +
                 '</span>' +
-                '<span class="mac-menu-item">Fichier</span>' +
-                '<span class="mac-menu-item">Édition</span>' +
-                '<span class="mac-menu-item">Présentation</span>' +
-                '<span class="mac-menu-item">Spécial</span>';
+                '<span class="mac-menu-item" data-i18n="ui_mac_file">Fichier</span>' +
+                '<span class="mac-menu-item" data-i18n="ui_mac_edit">Édition</span>' +
+                '<span class="mac-menu-item" data-i18n="ui_mac_view">Présentation</span>' +
+                '<span class="mac-menu-item" data-i18n="ui_mac_special">Spécial</span>';
               document.body.insertBefore(bar, document.body.firstChild);
             }
 
@@ -69,9 +69,9 @@
                 { id: 'securoserv', label: 'SecuroServ',     svg: folderSvg },
                 { id: 'pdm',        label: 'Premium Deluxe', svg: folderSvg },
                 { id: 'd8',         label: 'Dynasty 8',      svg: diskSvg   },
-                { id: 'gouv',       label: 'Administration', svg: docSvg    },
+                { id: 'gouv',       label: 'Administration', svg: docSvg,    key: 'ui_mac_admin' },
                 { id: 'youtool',    label: 'GoPostal B2B',   svg: folderSvg },
-                { id: 'ytjob',      label: 'Livraisons GP',  svg: docSvg    }
+                { id: 'ytjob',      label: 'Livraisons GP',  svg: docSvg,    key: 'ui_mac_ytjob' }
               ];
               var desktop = document.createElement('div');
               desktop.id = 'mac-desktop-icons';
@@ -81,7 +81,7 @@
                 icon.dataset.app = app.id;
                 icon.innerHTML =
                   '<div class="mac-desktop-icon-img">' + app.svg + '</div>' +
-                  '<div class="mac-desktop-icon-label">' + app.label + '</div>';
+                  '<div class="mac-desktop-icon-label"' + (app.key ? ' data-i18n="' + app.key + '"' : '') + '>' + app.label + '</div>';
                 // Sélection (clic) puis ouverture (re-clic) — proche du Finder
                 icon.addEventListener('click', function () {
                   if (icon.classList.contains('selected')) {
@@ -122,8 +122,8 @@
                     '<img src="sickmac.png" alt="Sick Mac" style="position: static; width: 120px; height: auto; image-rendering: pixelated;">' +
                   '</div>' +
                   '<div class="mac-broken-text" style="font-family: \'DotGothic16\', sans-serif; font-size: 20px; color: #000; text-align: center; margin-top: 25px; line-height: 1.6; padding: 0 20px;">' +
-                    'L\'ordinateur est en panne.<br>' +
-                    'Veuillez contacter le revendeur :<br>' +
+                    '<span data-i18n="ui_mac_broken1">L\'ordinateur est en panne.</span><br>' +
+                    '<span data-i18n="ui_mac_broken2">Veuillez contacter le revendeur :</span><br>' +
                     '<span style="font-weight: bold; font-size: 22px; text-decoration: underline;">VegaTech CO. LTD</span>' +
                   '</div>';
                 document.body.appendChild(overlay);
@@ -164,7 +164,7 @@
                 '<line x1="12" y1="10" x2="12" y2="22" stroke="black" stroke-width="1.5"/>' +
                 '<line x1="17" y1="10" x2="17" y2="22" stroke="black" stroke-width="1.5"/>' +
                 '</svg></div>' +
-                '<div class="mac-desktop-icon-label">Corbeille</div>';
+                '<div class="mac-desktop-icon-label" data-i18n="ui_mac_trash">Corbeille</div>';
               document.body.appendChild(trash);
             }
           });
@@ -1493,29 +1493,29 @@
     <!-- Barre des tâches -->
     <div class="taskbar">
         <div class="taskbar-icons">
-            <img src="log.png" class="taskbar-icon" data-app="securoserv" onclick="openApp('securoserv')" title="Gestion Entreprise">
+            <img data-i18n-title="ui_app_company" src="log.png" class="taskbar-icon" data-app="securoserv" onclick="openApp('securoserv')" title="Gestion Entreprise">
             <img src="log2.png" class="taskbar-icon" data-app="pdm" onclick="openApp('pdm')" title="Premium Deluxe Motorsport">
             <img src="d8.png" class="taskbar-icon" data-app="d8" onclick="openApp('d8')" title="Dynasty 8">
-            <img src="gouv.png" class="taskbar-icon" data-app="gouv" onclick="openApp('gouv')" title="Administration BC">
+            <img data-i18n-title="ui_app_gov" src="gouv.png" class="taskbar-icon" data-app="gouv" onclick="openApp('gouv')" title="Administration BC">
             <img src="gopostal.png" class="taskbar-icon" data-app="youtool" onclick="openApp('youtool')" title="GoPostal B2B">
-            <img src="entrepot.png" class="taskbar-icon" data-app="ytjob" onclick="openApp('ytjob')" title="Livraisons GoPostal (Job)">
+            <img data-i18n-title="ui_app_ytjob" src="entrepot.png" class="taskbar-icon" data-app="ytjob" onclick="openApp('ytjob')" title="Livraisons GoPostal (Job)">
         </div>
         <div class="taskbar-time" id="taskbar-time">12:00</div>
     </div>
 
     <div id="login-screen">
         <img class="login-logo" src="securoserv.png" />
-        <div class="title-connexion">CONNEXION</div>
+        <div data-i18n="ui_login" class="title-connexion">CONNEXION</div>
 
         <div class="input-group">
-            <input type="text" class="input-bg" id="user-input" value="skibidi14" placeholder="Utilisateur" readonly>
+            <input data-i18n-placeholder="ui_user" type="text" class="input-bg" id="user-input" value="skibidi14" placeholder="Utilisateur" readonly>
         </div>
 
         <div class="input-group">
-            <input type="password" class="input-bg" id="pass-input" value="" placeholder="Mot de passe">
+            <input data-i18n-placeholder="ui_password" type="password" class="input-bg" id="pass-input" value="" placeholder="Mot de passe">
         </div>
 
-        <button class="btn-enter" id="enter-btn" onclick="autoTypePassword()">Entrer</button>
+        <button data-i18n="ui_enter" class="btn-enter" id="enter-btn" onclick="autoTypePassword()">Entrer</button>
         <div class="version-text">VERSION 1.3.0</div>
     </div>
 
@@ -1523,9 +1523,9 @@
         <!-- En-tête style navigateur -->
         <div class="window-header">
             <div class="window-controls">
-                <div class="traffic-light traffic-red"    onclick="closeWindow('securoserv')"   title="Fermer"></div>
-                <div class="traffic-light traffic-yellow" onclick="minimizeWindow('securoserv')" title="Réduire"></div>
-                <div class="traffic-light traffic-green"  onclick="toggleMaximize('securoserv')" title="Plein écran"></div>
+                <div data-i18n-title="close" class="traffic-light traffic-red"    onclick="closeWindow('securoserv')"   title="Fermer"></div>
+                <div data-i18n-title="ui_minimize" class="traffic-light traffic-yellow" onclick="minimizeWindow('securoserv')" title="Réduire"></div>
+                <div data-i18n-title="ui_fullscreen" class="traffic-light traffic-green"  onclick="toggleMaximize('securoserv')" title="Plein écran"></div>
             </div>
             <div class="browser-address-bar">
                 <span style="color: #666; margin-right: 10px;">🔒</span>
@@ -1546,61 +1546,61 @@
 
                 <div class="nav-item active" onclick="switchTab('overview')">
                     <i class="fa-solid fa-chart-pie"></i>
-                    <span>TABLEAU DE BORD</span>
+                    <span data-i18n="ui_dashboard">TABLEAU DE BORD</span>
                 </div>
                 <div class="nav-item" onclick="switchTab('employees')">
                     <i class="fa-solid fa-users"></i>
-                    <span>EMPLOYÉS</span>
+                    <span data-i18n="ui_employees">EMPLOYÉS</span>
                 </div>
                 <div class="nav-item" onclick="switchTab('finances')">
                     <i class="fa-solid fa-wallet"></i>
-                    <span>FINANCES</span>
+                    <span data-i18n="ui_finances">FINANCES</span>
                 </div>
                 <div class="nav-item" id="nav-vehicles" onclick="switchTab('vehicles')">
                     <i class="fa-solid fa-car"></i>
-                    <span>VÉHICULES</span>
+                    <span data-i18n="ui_vehicles">VÉHICULES</span>
                 </div>
 
                 <div class="nav-item" onclick="switchTab('orders')">
                     <i class="fa-solid fa-box-open"></i>
-                    <span>COMMANDES</span>
+                    <span data-i18n="ui_orders">COMMANDES</span>
                 </div>
 
                 <div style="flex: 1;"></div>
 
                 <div class="nav-item" onclick="closeLaptop()" style="color: #ff5555; margin-bottom: 20px;">
                     <i class="fa-solid fa-power-off"></i>
-                    <span>DÉCONNEXION</span>
+                    <span data-i18n="ui_logout">DÉCONNEXION</span>
                 </div>
             </div>
             <div class="content">
-                <h1 style="color: white; letter-spacing: 2px; margin-top: 0;" id="society-name">GESTION ENTREPRISE</h1>
+                <h1 data-i18n="ui_company_management" style="color: white; letter-spacing: 2px; margin-top: 0;" id="society-name">GESTION ENTREPRISE</h1>
 
                 <!-- Onglet Tableau de bord -->
                 <div class="tab-content active" id="overview-tab">
                     <div class="stats-grid">
-                        <div class="stat-card"><small style="color:var(--text-dim)">BANQUE</small>
+                        <div class="stat-card"><small data-i18n="ui_bank" style="color:var(--text-dim)">BANQUE</small>
                             <div class="stat-value" id="society-money">0$</div>
                         </div>
-                        <div class="stat-card"><small style="color:var(--text-dim)">EFFECTIFS</small>
+                        <div class="stat-card"><small data-i18n="ui_staff" style="color:var(--text-dim)">EFFECTIFS</small>
                             <div class="stat-value" id="employee-count">0</div>
                         </div>
-                        <div class="stat-card"><small style="color:var(--text-dim)">STATUT</small>
-                            <div class="stat-value" style="color:#2ecc71">OUVERT</div>
+                        <div class="stat-card"><small data-i18n="ui_status" style="color:var(--text-dim)">STATUT</small>
+                            <div data-i18n="ui_open" class="stat-value" style="color:#2ecc71">OUVERT</div>
                         </div>
                     </div>
-                    <h3>Dernières transactions</h3>
+                    <h3 data-i18n="ui_last_transactions">Dernières transactions</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>MEMBRE</th>
-                                <th>ACTION</th>
-                                <th>MONTANT</th>
+                                <th data-i18n="ui_member">MEMBRE</th>
+                                <th data-i18n="ui_action">ACTION</th>
+                                <th data-i18n="ui_amount">MONTANT</th>
                             </tr>
                         </thead>
                         <tbody id="transaction-list">
                             <tr>
-                                <td colspan="3" style="text-align:center;">Chargement...</td>
+                                <td data-i18n="loading" colspan="3" style="text-align:center;">Chargement...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1608,19 +1608,19 @@
 
                 <!-- Onglet Employés -->
                 <div class="tab-content" id="employees-tab">
-                    <h3>Liste des employés</h3>
+                    <h3 data-i18n="ui_employee_list">Liste des employés</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>NOM</th>
-                                <th>GRADE</th>
-                                <th>CASIER</th>
-                                <th>ACTIONS</th>
+                                <th data-i18n="ui_name">NOM</th>
+                                <th data-i18n="ui_grade">GRADE</th>
+                                <th data-i18n="ui_locker">CASIER</th>
+                                <th data-i18n="ui_actions">ACTIONS</th>
                             </tr>
                         </thead>
                         <tbody id="employee-list">
                             <tr>
-                                <td colspan="4" style="text-align:center;">Chargement...</td>
+                                <td data-i18n="loading" colspan="4" style="text-align:center;">Chargement...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1630,31 +1630,31 @@
                 <div class="tab-content" id="finances-tab">
                     <div class="stats-grid" style="grid-template-columns: 1fr;">
                         <div class="stat-card">
-                            <small style="color:var(--text-dim)">SOLDE ACTUEL</small>
+                            <small data-i18n="ui_current_balance" style="color:var(--text-dim)">SOLDE ACTUEL</small>
                             <div class="stat-value" id="society-money-2">0$</div>
                             <div style="margin-top: 10px;">
-                                <small style="color:var(--text-dim)">ORDRE BANCAIRE (à inscrire sur un chèque pour payer l'entreprise)</small>
+                                <small data-i18n="ui_bank_order" style="color:var(--text-dim)">ORDRE BANCAIRE (à inscrire sur un chèque pour payer l'entreprise)</small>
                                 <div class="stat-value" id="society-order-label" style="font-size: 1.1em;">-</div>
                             </div>
                             <div style="margin-top: 20px; display: flex; gap: 10px;">
-                                <button class="action-btn deposit-btn" onclick="showDepositModal()">Déposer</button>
-                                <button class="action-btn withdraw-btn" onclick="showWithdrawModal()">Retirer</button>
-                                <button class="action-btn withdraw-btn" onclick="orderCompanyCheckbook()">Commander un chéquier (1500$)</button>
+                                <button data-i18n="ui_deposit" class="action-btn deposit-btn" onclick="showDepositModal()">Déposer</button>
+                                <button data-i18n="ui_withdraw" class="action-btn withdraw-btn" onclick="showWithdrawModal()">Retirer</button>
+                                <button data-i18n="ui_order_checkbook" class="action-btn withdraw-btn" onclick="orderCompanyCheckbook()">Commander un chéquier (1500$)</button>
                             </div>
                         </div>
                     </div>
-                    <h3>Historique complet</h3>
+                    <h3 data-i18n="ui_full_history">Historique complet</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>MEMBRE</th>
-                                <th>ACTION</th>
-                                <th>MONTANT</th>
+                                <th data-i18n="ui_member">MEMBRE</th>
+                                <th data-i18n="ui_action">ACTION</th>
+                                <th data-i18n="ui_amount">MONTANT</th>
                             </tr>
                         </thead>
                         <tbody id="transaction-list-full">
                             <tr>
-                                <td colspan="3" style="text-align:center;">Chargement...</td>
+                                <td data-i18n="loading" colspan="3" style="text-align:center;">Chargement...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1662,19 +1662,19 @@
 
                 <!-- Onglet Véhicules -->
                 <div class="tab-content" id="vehicles-tab">
-                    <h3>Flotte de véhicules</h3>
+                    <h3 data-i18n="ui_fleet">Flotte de véhicules</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>MODÈLE</th>
-                                <th>PLAQUE</th>
-                                <th>CONDUCTEUR</th>
-                                <th>ETAT</th>
+                                <th data-i18n="ui_model">MODÈLE</th>
+                                <th data-i18n="ui_plate">PLAQUE</th>
+                                <th data-i18n="ui_driver">CONDUCTEUR</th>
+                                <th data-i18n="ui_state">ETAT</th>
                             </tr>
                         </thead>
                         <tbody id="vehicle-list">
                             <tr>
-                                <td colspan="4" style="text-align:center; color: var(--text-dim);">Aucun véhicule
+                                <td data-i18n="ui_no_vehicle_assigned" colspan="4" style="text-align:center; color: var(--text-dim);">Aucun véhicule
                                     assigné à cette société pour le moment.</td>
                             </tr>
                         </tbody>
@@ -1683,9 +1683,9 @@
 
                 <!-- Onglet Commandes -->
                 <div class="tab-content" id="orders-tab">
-                    <h3 style="color:white; margin-bottom: 20px; font-weight:600;">SUIVI DES IMPORTATIONS</h3>
+                    <h3 data-i18n="ui_import_tracking" style="color:white; margin-bottom: 20px; font-weight:600;">SUIVI DES IMPORTATIONS</h3>
                     <div id="orders-list" style="display: flex; flex-direction: column; gap: 15px;">
-                        <div style="text-align:center; color: var(--text-dim); margin-top: 50px;">Chargement des
+                        <div data-i18n="ui_loading_orders" style="text-align:center; color: var(--text-dim); margin-top: 50px;">Chargement des
                             commandes...</div>
                     </div>
                 </div>
@@ -1698,9 +1698,9 @@
     <div id="dashboard-pdm" data-app="pdm">
         <div class="window-header">
             <div class="window-controls">
-                <div class="traffic-light traffic-red"    onclick="closeWindow('pdm')"   title="Fermer"></div>
-                <div class="traffic-light traffic-yellow" onclick="minimizeWindow('pdm')" title="Réduire"></div>
-                <div class="traffic-light traffic-green"  onclick="toggleMaximize('pdm')" title="Plein écran"></div>
+                <div data-i18n-title="close" class="traffic-light traffic-red"    onclick="closeWindow('pdm')"   title="Fermer"></div>
+                <div data-i18n-title="ui_minimize" class="traffic-light traffic-yellow" onclick="minimizeWindow('pdm')" title="Réduire"></div>
+                <div data-i18n-title="ui_fullscreen" class="traffic-light traffic-green"  onclick="toggleMaximize('pdm')" title="Plein écran"></div>
             </div>
             <div class="browser-address-bar">
                 <span style="color: #666; margin-right: 10px;">🔒</span>
@@ -1720,17 +1720,17 @@
                 <div id="category-list">
                     <!-- Catégories dynamiques -->
                 </div>
-                <div class="nav-item" onclick="closeLaptop()" style="margin-top: auto; color: #0145D8;">QUITTER</div>
+                <div data-i18n="ui_quit" class="nav-item" onclick="closeLaptop()" style="margin-top: auto; color: #0145D8;">QUITTER</div>
             </div>
             <div class="content">
-                <h1 style="color: white; letter-spacing: 2px; margin-top: 0; margin-bottom: 20px;" id="page-title">
+                <h1 data-i18n="ui_vehicle_catalog" style="color: white; letter-spacing: 2px; margin-top: 0; margin-bottom: 20px;" id="page-title">
                     CATALOGUE VÉHICULES</h1>
 
                 <div class="price-filter"
                     style="margin-bottom: 25px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05);">
                     <div
                         style="display: flex; justify-content: space-between; margin-bottom: 12px; align-items: center;">
-                        <span
+                        <span data-i18n="ui_max_budget"
                             style="color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;">Budget
                             Maximum</span>
                         <span id="price-filter-value"
@@ -1751,9 +1751,9 @@
     <div id="dashboard-d8" data-app="d8">
         <div class="window-header">
             <div class="window-controls">
-                <div class="traffic-light traffic-red"    onclick="closeWindow('d8')"   title="Fermer"></div>
-                <div class="traffic-light traffic-yellow" onclick="minimizeWindow('d8')" title="Réduire"></div>
-                <div class="traffic-light traffic-green"  onclick="toggleMaximize('d8')" title="Plein écran"></div>
+                <div data-i18n-title="close" class="traffic-light traffic-red"    onclick="closeWindow('d8')"   title="Fermer"></div>
+                <div data-i18n-title="ui_minimize" class="traffic-light traffic-yellow" onclick="minimizeWindow('d8')" title="Réduire"></div>
+                <div data-i18n-title="ui_fullscreen" class="traffic-light traffic-green"  onclick="toggleMaximize('d8')" title="Plein écran"></div>
             </div>
             <div class="browser-address-bar">
                 <span style="color: #666; margin-right: 10px;">🔒</span>
@@ -1786,9 +1786,9 @@
     <div id="dashboard-gouv" data-app="gouv">
         <div class="window-header">
             <div class="window-controls">
-                <div class="traffic-light traffic-red"    onclick="closeWindow('gouv')"   title="Fermer"></div>
-                <div class="traffic-light traffic-yellow" onclick="minimizeWindow('gouv')" title="Réduire"></div>
-                <div class="traffic-light traffic-green"  onclick="toggleMaximize('gouv')" title="Plein écran"></div>
+                <div data-i18n-title="close" class="traffic-light traffic-red"    onclick="closeWindow('gouv')"   title="Fermer"></div>
+                <div data-i18n-title="ui_minimize" class="traffic-light traffic-yellow" onclick="minimizeWindow('gouv')" title="Réduire"></div>
+                <div data-i18n-title="ui_fullscreen" class="traffic-light traffic-green"  onclick="toggleMaximize('gouv')" title="Plein écran"></div>
             </div>
             <div class="browser-address-bar">
                 <span style="color: #666; margin-right: 10px;">🔒</span>
@@ -1806,101 +1806,101 @@
                 <!-- Menus Hauts Placés -->
                 <div class="nav-item active" onclick="switchGouvTab('overview')">
                     <i class="fa-solid fa-landmark"></i>
-                    <span>ACCUEIL</span>
+                    <span data-i18n="ui_home">ACCUEIL</span>
                 </div>
                 
                 <div id="gouv-mayor-menus" style="display: none;">
                     <div class="nav-item" onclick="switchGouvTab('employees')">
                         <i class="fa-solid fa-users"></i>
-                        <span>EMPLOYÉS</span>
+                        <span data-i18n="ui_employees">EMPLOYÉS</span>
                     </div>
                     <div class="nav-item" onclick="switchGouvTab('finances')">
                         <i class="fa-solid fa-wallet"></i>
-                        <span>FINANCES & TVA</span>
+                        <span data-i18n="ui_finances_vat">FINANCES & TVA</span>
                     </div>
                     <div class="nav-item" onclick="switchGouvTab('vehicles')">
                         <i class="fa-solid fa-car"></i>
-                        <span>VÉHICULES</span>
+                        <span data-i18n="ui_vehicles">VÉHICULES</span>
                     </div>
                     <div class="nav-item" onclick="switchGouvTab('properties')">
                         <i class="fa-solid fa-building"></i>
-                        <span>PROPRIÉTÉS</span>
+                        <span data-i18n="ui_properties">PROPRIÉTÉS</span>
                     </div>
                     <div class="nav-item" onclick="switchGouvTab('contracts')">
                         <i class="fa-solid fa-file-contract"></i>
-                        <span>CONTRATS</span>
+                        <span data-i18n="ui_contracts">CONTRATS</span>
                     </div>
                     <div class="nav-item" onclick="switchGouvTab('publish')">
                         <i class="fa-solid fa-bullhorn"></i>
-                        <span>PUBLICATIONS</span>
+                        <span data-i18n="ui_publications">PUBLICATIONS</span>
                     </div>
                 </div>
 
                 <div class="nav-item" onclick="switchGouvTab('councils')">
                     <i class="fa-solid fa-gavel"></i>
-                    <span>CONSEILS & ORDONNANCES</span>
+                    <span data-i18n="ui_councils">CONSEILS & ORDONNANCES</span>
                 </div>
                 
                 <div class="nav-item" onclick="switchGouvTab('sectors')">
                     <i class="fa-solid fa-briefcase"></i>
-                    <span>SECTEURS & DEMANDES</span>
+                    <span data-i18n="ui_sectors">SECTEURS & DEMANDES</span>
                 </div>
 
                 <div style="flex: 1;"></div>
 
                 <div class="nav-item" onclick="closeLaptop()" style="color: #ff5555; margin-bottom: 20px;">
                     <i class="fa-solid fa-power-off"></i>
-                    <span>DÉCONNEXION</span>
+                    <span data-i18n="ui_logout">DÉCONNEXION</span>
                 </div>
             </div>
             <div class="content" style="background: #1e1e1e;">
-                <h1 style="color: white; font-weight: 700; font-size: 24px; margin-bottom: 20px;">ADMINISTRATION BC</h1>
+                <h1 data-i18n="ui_gov_admin" style="color: white; font-weight: 700; font-size: 24px; margin-bottom: 20px;">ADMINISTRATION BC</h1>
 
                 <!-- Accueil -->
                 <div class="tab-content active gouv-tab" id="gouv-overview-tab">
                     <div class="stats-grid">
-                        <div class="stat-card"><small style="color:var(--text-dim)">BUDGET DU COMTÉ</small>
+                        <div class="stat-card"><small data-i18n="ui_county_budget" style="color:var(--text-dim)">BUDGET DU COMTÉ</small>
                             <div class="stat-value" id="gouv-money">0$</div>
                         </div>
-                        <div class="stat-card"><small style="color:var(--text-dim)">EMPLOYÉS ACTIFS</small>
+                        <div class="stat-card"><small data-i18n="ui_active_employees" style="color:var(--text-dim)">EMPLOYÉS ACTIFS</small>
                             <div class="stat-value" id="gouv-employee-count">0</div>
                         </div>
-                        <div class="stat-card"><small style="color:var(--text-dim)">TVA ACTUELLE</small>
+                        <div class="stat-card"><small data-i18n="ui_current_vat" style="color:var(--text-dim)">TVA ACTUELLE</small>
                             <div class="stat-value" id="gouv-tva-rate" style="color:#3498db">20%</div>
                         </div>
                     </div>
-                    <h3>Dernières actions gouvernementales</h3>
+                    <h3 data-i18n="ui_last_gov_actions">Dernières actions gouvernementales</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>DATE</th>
-                                <th>AUTEUR</th>
-                                <th>ACTION</th>
+                                <th data-i18n="ui_date">DATE</th>
+                                <th data-i18n="ui_author">AUTEUR</th>
+                                <th data-i18n="ui_action">ACTION</th>
                             </tr>
                         </thead>
                         <tbody id="gouv-action-list">
-                            <tr><td colspan="3" style="text-align:center;">Chargement...</td></tr>
+                            <tr><td data-i18n="loading" colspan="3" style="text-align:center;">Chargement...</td></tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Employés -->
                 <div class="tab-content gouv-tab" id="gouv-employees-tab">
-                    <h3>Gestion des employés</h3>
+                    <h3 data-i18n="ui_manage_employees">Gestion des employés</h3>
                     <div style="margin-bottom: 15px;">
-                        <button class="action-btn promote-btn" onclick="promptGouvRecruit()">Recruter (ID)</button>
-                        <button class="action-btn" style="background:#3498db;" onclick="promptGouvAddGrade()">Gérer les grades</button>
+                        <button data-i18n="ui_recruit_id" class="action-btn promote-btn" onclick="promptGouvRecruit()">Recruter (ID)</button>
+                        <button data-i18n="ui_manage_grades" class="action-btn" style="background:#3498db;" onclick="promptGouvAddGrade()">Gérer les grades</button>
                     </div>
                     <table>
                         <thead>
                             <tr>
-                                <th>NOM</th>
-                                <th>GRADE</th>
-                                <th>ACTIONS</th>
+                                <th data-i18n="ui_name">NOM</th>
+                                <th data-i18n="ui_grade">GRADE</th>
+                                <th data-i18n="ui_actions">ACTIONS</th>
                             </tr>
                         </thead>
                         <tbody id="gouv-employee-list">
-                            <tr><td colspan="3" style="text-align:center;">Chargement...</td></tr>
+                            <tr><td data-i18n="loading" colspan="3" style="text-align:center;">Chargement...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1909,176 +1909,176 @@
                 <div class="tab-content gouv-tab" id="gouv-finances-tab">
                     <div class="stats-grid">
                         <div class="stat-card">
-                            <small style="color:var(--text-dim)">TVA ACTUELLE</small>
+                            <small data-i18n="ui_current_vat" style="color:var(--text-dim)">TVA ACTUELLE</small>
                             <div class="stat-value" id="gouv-tva-display">20%</div>
-                            <button class="action-btn" style="margin-top:10px; background:#3498db;" onclick="promptChangeTva()">Modifier la TVA</button>
+                            <button data-i18n="ui_change_vat" class="action-btn" style="margin-top:10px; background:#3498db;" onclick="promptChangeTva()">Modifier la TVA</button>
                         </div>
                         <div class="stat-card">
-                            <small style="color:var(--text-dim)">FONDS</small>
+                            <small data-i18n="ui_funds" style="color:var(--text-dim)">FONDS</small>
                             <div class="stat-value" id="gouv-money-2">0$</div>
                             <div style="margin-top: 10px; display: flex; gap: 5px;">
-                                <button class="action-btn deposit-btn" onclick="showGouvDepositModal()">Déposer</button>
-                                <button class="action-btn withdraw-btn" onclick="showGouvWithdrawModal()">Retirer</button>
+                                <button data-i18n="ui_deposit" class="action-btn deposit-btn" onclick="showGouvDepositModal()">Déposer</button>
+                                <button data-i18n="ui_withdraw" class="action-btn withdraw-btn" onclick="showGouvWithdrawModal()">Retirer</button>
                             </div>
                         </div>
                     </div>
-                    <h3>Historique Financier</h3>
+                    <h3 data-i18n="ui_financial_history">Historique Financier</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>MEMBRE</th>
-                                <th>ACTION</th>
-                                <th>MONTANT</th>
+                                <th data-i18n="ui_member">MEMBRE</th>
+                                <th data-i18n="ui_action">ACTION</th>
+                                <th data-i18n="ui_amount">MONTANT</th>
                             </tr>
                         </thead>
                         <tbody id="gouv-transaction-list-full">
-                            <tr><td colspan="3" style="text-align:center;">Chargement...</td></tr>
+                            <tr><td data-i18n="loading" colspan="3" style="text-align:center;">Chargement...</td></tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Véhicules -->
                 <div class="tab-content gouv-tab" id="gouv-vehicles-tab">
-                    <h3>Flotte Gouvernementale</h3>
+                    <h3 data-i18n="ui_gov_fleet">Flotte Gouvernementale</h3>
                     <table>
                         <thead>
                             <tr>
-                                <th>MODÈLE</th>
-                                <th>PLAQUE</th>
-                                <th>CONDUCTEUR</th>
-                                <th>ETAT</th>
+                                <th data-i18n="ui_model">MODÈLE</th>
+                                <th data-i18n="ui_plate">PLAQUE</th>
+                                <th data-i18n="ui_driver">CONDUCTEUR</th>
+                                <th data-i18n="ui_state">ETAT</th>
                             </tr>
                         </thead>
                         <tbody id="gouv-vehicle-list">
-                            <tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>
+                            <tr><td data-i18n="loading" colspan="4" style="text-align:center;">Chargement...</td></tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Propriétés -->
                 <div class="tab-content gouv-tab" id="gouv-properties-tab">
-                    <h3>Gestion des propriétés publiques</h3>
-                    <button class="action-btn promote-btn" style="margin-bottom:15px;" onclick="addGouvProperty()">Nouvelle Propriété</button>
+                    <h3 data-i18n="ui_public_properties">Gestion des propriétés publiques</h3>
+                    <button data-i18n="ui_new_property" class="action-btn promote-btn" style="margin-bottom:15px;" onclick="addGouvProperty()">Nouvelle Propriété</button>
                     <table>
                         <thead>
                             <tr>
-                                <th>NOM</th>
-                                <th>ADRESSE</th>
-                                <th>TYPE</th>
-                                <th>ACTIONS</th>
+                                <th data-i18n="ui_name">NOM</th>
+                                <th data-i18n="ui_address">ADRESSE</th>
+                                <th data-i18n="ui_type">TYPE</th>
+                                <th data-i18n="ui_actions">ACTIONS</th>
                             </tr>
                         </thead>
                         <tbody id="gouv-property-list">
-                            <tr><td colspan="4" style="text-align:center;">Aucune propriété enregistrée.</td></tr>
+                            <tr><td data-i18n="ui_no_property" colspan="4" style="text-align:center;">Aucune propriété enregistrée.</td></tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Contrats -->
                 <div class="tab-content gouv-tab" id="gouv-contracts-tab">
-                    <h3>Contrats de travail</h3>
+                    <h3 data-i18n="ui_work_contracts">Contrats de travail</h3>
                     <div style="display:flex; flex-direction:column; gap:15px; width: 400px;">
-                        <input type="text" id="contract-name" class="input-bg" placeholder="Nom du citoyen">
-                        <input type="text" id="contract-job" class="input-bg" placeholder="Poste attribué">
-                        <input type="number" id="contract-salary" class="input-bg" placeholder="Salaire proposé">
-                        <button class="action-btn promote-btn" onclick="createWorkContract()">Générer le contrat (Item)</button>
+                        <input data-i18n-placeholder="ui_citizen_name" type="text" id="contract-name" class="input-bg" placeholder="Nom du citoyen">
+                        <input data-i18n-placeholder="ui_assigned_job" type="text" id="contract-job" class="input-bg" placeholder="Poste attribué">
+                        <input data-i18n-placeholder="ui_offered_salary" type="number" id="contract-salary" class="input-bg" placeholder="Salaire proposé">
+                        <button data-i18n="ui_generate_contract" class="action-btn promote-btn" onclick="createWorkContract()">Générer le contrat (Item)</button>
                     </div>
                 </div>
 
                 <!-- Publications -->
                 <div class="tab-content gouv-tab" id="gouv-publish-tab">
-                    <h3>Publier sur EyeFind</h3>
+                    <h3 data-i18n="ui_publish_eyefind">Publier sur EyeFind</h3>
                     <div style="display:flex; flex-direction:column; gap:15px; width: 100%; max-width: 600px;">
                         <select id="publish-type" style="padding:10px; background:rgba(255,255,255,0.05); color:white; border:1px solid rgba(255,255,255,0.1); border-radius:4px;">
-                            <option value="ARRETE" style="color:black">ARRÊTÉ</option>
-                            <option value="NOMINATION" style="color:black">NOMINATION</option>
-                            <option value="ORDONNANCE" style="color:black">ORDONNANCE</option>
-                            <option value="CESSION" style="color:black">CESSION ENTREPRISE</option>
-                            <option value="URGENCE" style="color:black">ÉTAT D'URGENCE</option>
-                            <option value="AUTRE" style="color:black">AUTRE</option>
+                            <option data-i18n="ui_pub_decree" value="ARRETE" style="color:black">ARRÊTÉ</option>
+                            <option data-i18n="ui_pub_nomination" value="NOMINATION" style="color:black">NOMINATION</option>
+                            <option data-i18n="ui_pub_ordinance" value="ORDONNANCE" style="color:black">ORDONNANCE</option>
+                            <option data-i18n="ui_pub_transfer" value="CESSION" style="color:black">CESSION ENTREPRISE</option>
+                            <option data-i18n="ui_pub_emergency" value="URGENCE" style="color:black">ÉTAT D'URGENCE</option>
+                            <option data-i18n="ui_pub_other" value="AUTRE" style="color:black">AUTRE</option>
                         </select>
-                        <input type="text" id="publish-title" class="input-bg" placeholder="Titre de la publication">
-                        <textarea id="publish-content" class="input-bg" style="height:150px; resize:none; padding:10px;" placeholder="Contenu de la publication..."></textarea>
-                        <button class="action-btn promote-btn" onclick="publishGouvNews()">Publier la déclaration</button>
+                        <input data-i18n-placeholder="ui_pub_title" type="text" id="publish-title" class="input-bg" placeholder="Titre de la publication">
+                        <textarea data-i18n-placeholder="ui_pub_content" id="publish-content" class="input-bg" style="height:150px; resize:none; padding:10px;" placeholder="Contenu de la publication..."></textarea>
+                        <button data-i18n="ui_publish" class="action-btn promote-btn" onclick="publishGouvNews()">Publier la déclaration</button>
                     </div>
                 </div>
 
                 <!-- Conseils & Ordonnances -->
                 <div class="tab-content gouv-tab" id="gouv-councils-tab">
-                    <h3>Agenda des Conseils Municipaux</h3>
+                    <h3 data-i18n="ui_council_agenda">Agenda des Conseils Municipaux</h3>
                     <div style="margin-bottom: 15px;" id="gouv-council-controls">
                         <!-- Affiché que si Maire/Adjoint -->
-                        <button class="action-btn" style="background:#3498db;" onclick="promptScheduleCouncil()">Programmer un conseil</button>
-                        <button class="action-btn promote-btn" onclick="startCurrentCouncil()">Commencer le conseil</button>
-                        <button class="action-btn demote-btn" onclick="pauseCurrentCouncil()">Mettre en pause</button>
-                        <button class="action-btn fire-btn" onclick="endCurrentCouncil()">Terminer le conseil</button>
+                        <button data-i18n="ui_schedule_council" class="action-btn" style="background:#3498db;" onclick="promptScheduleCouncil()">Programmer un conseil</button>
+                        <button data-i18n="ui_start_council" class="action-btn promote-btn" onclick="startCurrentCouncil()">Commencer le conseil</button>
+                        <button data-i18n="ui_pause_council" class="action-btn demote-btn" onclick="pauseCurrentCouncil()">Mettre en pause</button>
+                        <button data-i18n="ui_end_council" class="action-btn fire-btn" onclick="endCurrentCouncil()">Terminer le conseil</button>
                     </div>
                     <div class="stats-grid" style="grid-template-columns: 1fr;">
                         <div class="stat-card" style="background: rgba(52, 152, 219, 0.1); border: 1px solid rgba(52, 152, 219, 0.3);">
-                            <div style="color: #3498db; font-weight: bold; margin-bottom: 5px;">PROCHAIN CONSEIL : <span id="next-council-date">Aucun</span></div>
-                            <div style="color: var(--text-label); font-size: 12px;" id="next-council-status">Statut: En attente</div>
+                            <div data-i18n="ui_next_council" style="color: #3498db; font-weight: bold; margin-bottom: 5px;">PROCHAIN CONSEIL : <span data-i18n="ui_none" id="next-council-date">Aucun</span></div>
+                            <div data-i18n="ui_status_pending" style="color: var(--text-label); font-size: 12px;" id="next-council-status">Statut: En attente</div>
                         </div>
                     </div>
                     
-                    <h3 style="margin-top: 30px;">Propositions d'Ordonnances</h3>
-                    <button class="action-btn" style="background:#8e44ad; margin-bottom: 15px;" onclick="promptProposeOrdinance()">Faire une proposition</button>
+                    <h3 data-i18n="ui_ordinance_proposals" style="margin-top: 30px;">Propositions d'Ordonnances</h3>
+                    <button data-i18n="ui_make_proposal" class="action-btn" style="background:#8e44ad; margin-bottom: 15px;" onclick="promptProposeOrdinance()">Faire une proposition</button>
                     <table>
                         <thead>
                             <tr>
-                                <th>TITRE</th>
-                                <th>AUTEUR</th>
-                                <th>STATUT</th>
-                                <th>ACTIONS</th>
+                                <th data-i18n="ui_title">TITRE</th>
+                                <th data-i18n="ui_author">AUTEUR</th>
+                                <th data-i18n="ui_status">STATUT</th>
+                                <th data-i18n="ui_actions">ACTIONS</th>
                             </tr>
                         </thead>
                         <tbody id="gouv-ordinances-list">
-                            <tr><td colspan="4" style="text-align:center;">Aucune ordonnance proposée.</td></tr>
+                            <tr><td data-i18n="ui_no_ordinance" colspan="4" style="text-align:center;">Aucune ordonnance proposée.</td></tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Secteurs (Conseillers) -->
                 <div class="tab-content gouv-tab" id="gouv-sectors-tab">
-                    <h3>Espace Secteur: <span id="gouv-my-sector" style="color:#3498db;">Sélectionnez votre secteur</span></h3>
+                    <h3 data-i18n="ui_sector_space">Espace Secteur: <span data-i18n="ui_select_sector" id="gouv-my-sector" style="color:#3498db;">Sélectionnez votre secteur</span></h3>
 
                     <div class="gouv-sectors-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; max-width: 800px;">
                         <div class="gouv-sector-card" onclick="loadSectorRequests('economie')">
                             <i class="fa-solid fa-coins" style="font-size: 24px; color: #3498db; margin-bottom: 8px; display: block;"></i>
-                            <span style="color: white; font-weight: 600; font-size: 13px;">Économie</span>
+                            <span data-i18n="ui_sector_economie" style="color: white; font-weight: 600; font-size: 13px;">Économie</span>
                         </div>
                         <div class="gouv-sector-card" onclick="loadSectorRequests('services_publics')">
                             <i class="fa-solid fa-building-shield" style="font-size: 24px; color: #3498db; margin-bottom: 8px; display: block;"></i>
-                            <span style="color: white; font-weight: 600; font-size: 13px;">Services Publics</span>
+                            <span data-i18n="ui_sector_services_publics" style="color: white; font-weight: 600; font-size: 13px;">Services Publics</span>
                         </div>
                         <div class="gouv-sector-card" onclick="loadSectorRequests('justice')">
                             <i class="fa-solid fa-scale-balanced" style="font-size: 24px; color: #3498db; margin-bottom: 8px; display: block;"></i>
-                            <span style="color: white; font-weight: 600; font-size: 13px;">Justice</span>
+                            <span data-i18n="ui_sector_justice" style="color: white; font-weight: 600; font-size: 13px;">Justice</span>
                         </div>
                         <div class="gouv-sector-card" onclick="loadSectorRequests('culture')">
                             <i class="fa-solid fa-masks-theater" style="font-size: 24px; color: #3498db; margin-bottom: 8px; display: block;"></i>
-                            <span style="color: white; font-weight: 600; font-size: 13px;">Culture & Événements</span>
+                            <span data-i18n="ui_sector_culture" style="color: white; font-weight: 600; font-size: 13px;">Culture & Événements</span>
                         </div>
                         <div class="gouv-sector-card" onclick="loadSectorRequests('sante')">
                             <i class="fa-solid fa-heart-pulse" style="font-size: 24px; color: #3498db; margin-bottom: 8px; display: block;"></i>
-                            <span style="color: white; font-weight: 600; font-size: 13px;">Santé</span>
+                            <span data-i18n="ui_sector_sante" style="color: white; font-weight: 600; font-size: 13px;">Santé</span>
                         </div>
                         <div class="gouv-sector-card" onclick="loadSectorRequests('social')">
                             <i class="fa-solid fa-users" style="font-size: 24px; color: #3498db; margin-bottom: 8px; display: block;"></i>
-                            <span style="color: white; font-weight: 600; font-size: 13px;">Affaires Sociales</span>
+                            <span data-i18n="ui_sector_social" style="color: white; font-weight: 600; font-size: 13px;">Affaires Sociales</span>
                         </div>
                     </div>
                     
                     <div id="sector-requests-container" style="display: none;">
                         <!-- Formulaire d'attribution personnalisée (masqué par défaut) -->
                         <div id="custom-subsidy-form" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 20px; border-radius: 8px; margin-bottom: 25px; max-width: 800px; display: none;">
-                            <h4 style="color: white; margin-top: 0; margin-bottom: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                            <h4 data-i18n="ui_custom_subsidy" style="color: white; margin-top: 0; margin-bottom: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                 <i class="fa-solid fa-plus-circle" style="color: #3498db;"></i> Verser une subvention sur-mesure
                             </h4>
                             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 15px; margin-bottom: 15px;">
                                 <div style="display: flex; flex-direction: column; gap: 5px; position: relative;">
-                                    <label style="color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;">Entreprise bénéficiaire</label>
+                                    <label data-i18n="ui_beneficiary" style="color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;">Entreprise bénéficiaire</label>
                                     <div id="subsidy-company-select" onclick="toggleCompanyDropdown()" style="padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 6px; outline: none; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; height: 38px; box-sizing: border-box;">
-                                        <span id="selected-company-label" style="color: #888;">Choisir une entreprise...</span>
+                                        <span data-i18n="ui_choose_company" id="selected-company-label" style="color: #888;">Choisir une entreprise...</span>
                                         <i class="fa-solid fa-chevron-down" style="font-size: 10px; color: var(--text-dim);"></i>
                                     </div>
                                     <div id="subsidy-company-options" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: #1e1e1e; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; max-height: 180px; overflow-y: auto; z-index: 1000; margin-top: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
@@ -2088,38 +2088,38 @@
                                     <input type="hidden" id="new-subsidy-job" />
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 5px;">
-                                    <label style="color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;">Montant ($)</label>
+                                    <label data-i18n="ui_amount_usd" style="color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;">Montant ($)</label>
                                     <input type="number" id="new-subsidy-amount" placeholder="Ex: 35000" style="padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 6px; outline: none; font-size: 13px; height: 38px; box-sizing: border-box;" min="1" />
                                 </div>
                             </div>
                             <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px;">
-                                <label style="color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;">Objet / Motif de la subvention</label>
-                                <input type="text" id="new-subsidy-object" placeholder="Ex: Aide rénovation urbaine et énergétique..." style="padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 6px; outline: none; font-size: 13px;" />
+                                <label data-i18n="ui_subsidy_object" style="color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;">Objet / Motif de la subvention</label>
+                                <input data-i18n-placeholder="ui_subsidy_object_ph" type="text" id="new-subsidy-object" placeholder="Ex: Aide rénovation urbaine et énergétique..." style="padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 6px; outline: none; font-size: 13px;" />
                             </div>
                             <div style="display: flex; justify-content: flex-end;">
-                                <button class="action-btn promote-btn" onclick="submitCustomSubsidy()" style="padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 6px; border-radius: 6px;">
+                                <button data-i18n="ui_pay_subsidy" class="action-btn promote-btn" onclick="submitCustomSubsidy()" style="padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 6px; border-radius: 6px;">
                                     <i class="fa-solid fa-hand-holding-dollar"></i> Verser la subvention
                                 </button>
                             </div>
                         </div>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; max-width: 800px;">
-                            <h4 style="color: white; margin: 0; font-weight: 700;">Demandes & Subventions du secteur</h4>
+                            <h4 data-i18n="ui_sector_requests" style="color: white; margin: 0; font-weight: 700;">Demandes & Subventions du secteur</h4>
                             <button class="action-btn promote-btn" onclick="toggleCustomSubsidyForm()" style="padding: 6px 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; border-radius: 6px; font-size: 11px;">
-                                <i class="fa-solid fa-plus" id="subsidy-toggle-icon"></i> <span id="subsidy-toggle-text">Créer une subvention</span>
+                                <i class="fa-solid fa-plus" id="subsidy-toggle-icon"></i> <span data-i18n="ui_create_subsidy" id="subsidy-toggle-text">Créer une subvention</span>
                             </button>
                         </div>
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ENTITÉ</th>
-                                    <th>OBJET</th>
-                                    <th>MONTANT</th>
-                                    <th>ACTIONS</th>
+                                    <th data-i18n="ui_entity">ENTITÉ</th>
+                                    <th data-i18n="ui_object">OBJET</th>
+                                    <th data-i18n="ui_amount">MONTANT</th>
+                                    <th data-i18n="ui_actions">ACTIONS</th>
                                 </tr>
                             </thead>
                             <tbody id="gouv-sector-requests">
-                                <tr><td colspan="4" style="text-align:center;">Aucune demande pour ce secteur.</td></tr>
+                                <tr><td data-i18n="ui_no_sector_request" colspan="4" style="text-align:center;">Aucune demande pour ce secteur.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -2132,11 +2132,11 @@
     <!-- Modal d'input personnalisé -->
     <div id="inputModal" class="input-modal">
         <div class="input-modal-content">
-            <div class="input-modal-title" id="inputModalTitle">Entrez une valeur</div>
+            <div data-i18n="ui_enter_value" class="input-modal-title" id="inputModalTitle">Entrez une valeur</div>
             <input type="number" id="inputModalInput" class="input-modal-input" placeholder="0" />
             <div class="input-modal-buttons">
-                <button class="input-modal-btn input-modal-btn-cancel" id="inputModalCancel">Annuler</button>
-                <button class="input-modal-btn input-modal-btn-confirm" id="inputModalConfirm">Confirmer</button>
+                <button data-i18n="cancel" class="input-modal-btn input-modal-btn-cancel" id="inputModalCancel">Annuler</button>
+                <button data-i18n="confirm" class="input-modal-btn input-modal-btn-confirm" id="inputModalConfirm">Confirmer</button>
             </div>
         </div>
     </div>
@@ -2145,11 +2145,11 @@
          (la page se fige, le confirm natif s'affichant hors de la texture du panneau). -->
     <div id="confirmModal" class="input-modal">
         <div class="input-modal-content">
-            <div class="input-modal-title" id="confirmModalTitle">Confirmer</div>
+            <div data-i18n="confirm" class="input-modal-title" id="confirmModalTitle">Confirmer</div>
             <div id="confirmModalMessage" style="color:#ccc; margin-bottom:20px; text-align:center;"></div>
             <div class="input-modal-buttons">
-                <button class="input-modal-btn input-modal-btn-cancel" id="confirmModalCancel">Annuler</button>
-                <button class="input-modal-btn input-modal-btn-confirm" id="confirmModalConfirm">Confirmer</button>
+                <button data-i18n="cancel" class="input-modal-btn input-modal-btn-cancel" id="confirmModalCancel">Annuler</button>
+                <button data-i18n="confirm" class="input-modal-btn input-modal-btn-confirm" id="confirmModalConfirm">Confirmer</button>
             </div>
         </div>
     </div>
@@ -2158,9 +2158,9 @@
     <div id="dashboard-youtool" data-app="youtool">
         <div class="window-header">
             <div class="window-controls">
-                <div class="traffic-light traffic-red"    onclick="closeWindow('youtool')"   title="Fermer"></div>
-                <div class="traffic-light traffic-yellow" onclick="minimizeWindow('youtool')" title="Réduire"></div>
-                <div class="traffic-light traffic-green"  onclick="toggleMaximize('youtool')" title="Plein écran"></div>
+                <div data-i18n-title="close" class="traffic-light traffic-red"    onclick="closeWindow('youtool')"   title="Fermer"></div>
+                <div data-i18n-title="ui_minimize" class="traffic-light traffic-yellow" onclick="minimizeWindow('youtool')" title="Réduire"></div>
+                <div data-i18n-title="ui_fullscreen" class="traffic-light traffic-green"  onclick="toggleMaximize('youtool')" title="Plein écran"></div>
             </div>
             <div class="browser-address-bar">
                 <span style="color: #666; margin-right: 10px;">🔒</span>
@@ -2173,12 +2173,12 @@
                 <div style="text-align:center; margin-bottom: 25px; margin-top: 15px;">
                     <img src="gopostal.png" style="height: 65px; width: auto; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
                     <div style="color: white; font-size: 13px; font-weight:700; margin-top: 12px; letter-spacing: 1px;">GOPOSTAL B2B</div>
-                    <div style="color: var(--accent); font-size: 10px; font-weight:600; letter-spacing: 0.5px; text-transform: uppercase;">Commande Pro</div>
+                    <div data-i18n="ui_pro_order" style="color: var(--accent); font-size: 10px; font-weight:600; letter-spacing: 0.5px; text-transform: uppercase;">Commande Pro</div>
                 </div>
                 
                 <!-- Solde Entreprise -->
                 <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 20px; text-align: center;">
-                    <small style="color: var(--text-dim); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 4px;">Solde Entreprise</small>
+                    <small data-i18n="ui_company_balance" style="color: var(--text-dim); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 4px;">Solde Entreprise</small>
                     <span id="youtool-balance" style="color: #2ecc71; font-weight: 800; font-size: 16px; text-shadow: 0 0 10px rgba(46, 204, 113, 0.2);">0$</span>
                 </div>
 
@@ -2188,22 +2188,22 @@
                 
                 <div class="nav-item" onclick="closeLaptop()" style="margin-top: auto; color: #ff5555; margin-bottom: 20px;">
                     <i class="fa-solid fa-power-off"></i>
-                    <span>QUITTER</span>
+                    <span data-i18n="ui_quit">QUITTER</span>
                 </div>
             </div>
             
             <div class="content" style="background: #121212;">
                 <!-- En-tête YouTool -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                    <h1 id="youtool-page-title" style="color: white; font-weight: 700; font-size: 20px; margin: 0; letter-spacing: 1px;">CATALOGUE GOPOSTAL</h1>
+                    <h1 data-i18n="ui_gopostal_catalog" id="youtool-page-title" style="color: white; font-weight: 700; font-size: 20px; margin: 0; letter-spacing: 1px;">CATALOGUE GOPOSTAL</h1>
                     <!-- Barre de recherche -->
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="position: relative; width: 220px;">
-                        <input type="text" id="youtool-search" placeholder="Rechercher..." oninput="filterYouToolItems(this.value)" style="width: 100%; padding: 8px 12px 8px 32px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; outline: none; font-size: 13px; font-family: inherit; box-sizing: border-box;">
+                        <input data-i18n-placeholder="ui_search" type="text" id="youtool-search" placeholder="Rechercher..." oninput="filterYouToolItems(this.value)" style="width: 100%; padding: 8px 12px 8px 32px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; outline: none; font-size: 13px; font-family: inherit; box-sizing: border-box;">
                         <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #666; font-size: 12px;"></i>
                     </div>
                     <!-- Bouton Panier -->
-                    <button id="yt-cart-btn" onclick="toggleYouToolCart()" title="Mon panier">
+                    <button data-i18n-title="ui_my_cart" id="yt-cart-btn" onclick="toggleYouToolCart()" title="Mon panier">
                         <i class="fa-solid fa-basket-shopping" style="font-size:15px;"></i>
                         <span id="yt-cart-badge">0</span>
                     </button>
@@ -2219,11 +2219,11 @@
             <!-- Panneau Panier (tiroir latéral droit) -->
             <div id="yt-cart-panel">
                 <div class="yt-cart-header">
-                    <div class="yt-cart-header-title">
+                    <div data-i18n="ui_my_cart" class="yt-cart-header-title">
                         <i class="fa-solid fa-basket-shopping"></i>
                         Mon Panier
                     </div>
-                    <button class="yt-cart-close" onclick="toggleYouToolCart()" title="Fermer">
+                    <button data-i18n-title="close" class="yt-cart-close" onclick="toggleYouToolCart()" title="Fermer">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
@@ -2232,10 +2232,10 @@
                 </div>
                 <div class="yt-cart-footer">
                     <div class="yt-cart-total-line">
-                        <span class="yt-cart-total-label">Total commande</span>
+                        <span data-i18n="ui_order_total" class="yt-cart-total-label">Total commande</span>
                         <span id="yt-cart-total">0 $</span>
                     </div>
-                    <button class="yt-checkout-btn" onclick="checkoutYouToolCart()">
+                    <button data-i18n="ui_order_all" class="yt-checkout-btn" onclick="checkoutYouToolCart()">
                         <i class="fa-solid fa-box"></i> TOUT COMMANDER
                     </button>
                 </div>
@@ -2248,9 +2248,9 @@
     <div id="dashboard-ytjob" data-app="ytjob" style="--accent:#e67e22;">
         <div class="window-header">
             <div class="window-controls">
-                <div class="traffic-light traffic-red"    onclick="closeWindow('ytjob')"   title="Fermer"></div>
-                <div class="traffic-light traffic-yellow" onclick="minimizeWindow('ytjob')" title="Réduire"></div>
-                <div class="traffic-light traffic-green"  onclick="toggleMaximize('ytjob')" title="Plein écran"></div>
+                <div data-i18n-title="close" class="traffic-light traffic-red"    onclick="closeWindow('ytjob')"   title="Fermer"></div>
+                <div data-i18n-title="ui_minimize" class="traffic-light traffic-yellow" onclick="minimizeWindow('ytjob')" title="Réduire"></div>
+                <div data-i18n-title="ui_fullscreen" class="traffic-light traffic-green"  onclick="toggleMaximize('ytjob')" title="Plein écran"></div>
             </div>
             <div class="browser-address-bar">
                 <span style="color: #666; margin-right: 10px;">🔒</span>
@@ -2261,22 +2261,22 @@
         <div class="window-body">
             <div class="content" style="background: #121212;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <h1 style="color: white; font-weight: 700; font-size: 20px; margin: 0; letter-spacing: 1px;">LIVRAISONS GOPOSTAL</h1>
-                    <button class="action-btn" onclick="refreshYTJobOrders()"><i class="fa-solid fa-rotate"></i> Actualiser</button>
+                    <h1 data-i18n="ui_gopostal_deliveries" style="color: white; font-weight: 700; font-size: 20px; margin: 0; letter-spacing: 1px;">LIVRAISONS GOPOSTAL</h1>
+                    <button data-i18n="ui_refresh" class="action-btn" onclick="refreshYTJobOrders()"><i class="fa-solid fa-rotate"></i> Actualiser</button>
                 </div>
-                <p style="color: var(--text-dim); font-size: 12px; margin: 0 0 18px;">Validez une commande pour la rendre disponible au retrait du client (Port).</p>
+                <p data-i18n="ui_ytjob_hint" style="color: var(--text-dim); font-size: 12px; margin: 0 0 18px;">Validez une commande pour la rendre disponible au retrait du client (Port).</p>
                 <table>
                     <thead>
                         <tr>
-                            <th>TYPE</th>
-                            <th>CLIENT</th>
-                            <th>ARTICLE</th>
-                            <th>STATUT</th>
-                            <th>ACTION</th>
+                            <th data-i18n="ui_type">TYPE</th>
+                            <th data-i18n="ui_client">CLIENT</th>
+                            <th data-i18n="ui_article">ARTICLE</th>
+                            <th data-i18n="ui_status">STATUT</th>
+                            <th data-i18n="ui_action">ACTION</th>
                         </tr>
                     </thead>
                     <tbody id="ytjob-orders">
-                        <tr><td colspan="5" style="text-align:center; color: var(--text-dim);">Chargement...</td></tr>
+                        <tr><td data-i18n="loading" colspan="5" style="text-align:center; color: var(--text-dim);">Chargement...</td></tr>
                     </tbody>
                 </table>
             </div>
