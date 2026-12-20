@@ -74,10 +74,10 @@ Application **Police** de POP Tab (19/12, `pop_police/actions/tablet.lua` + `htm
 - **pop_admin** passé au Bridge (tous frameworks). **pop_management** sur QBCore / Qbox, boucle infinie de l'argent de société corrigée sur ESX.
 
 ### Reste à faire
-2. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.
-3. Canevas Claude Design : ajouter les nouvelles UI.
-4. Brancher skillcheck / dialog sur le crochetage, le vol de véhicule et les PNJ.
-6. Test complet en jeu, puis corrections.
+1. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.
+2. Canevas Claude Design : ajouter les nouvelles UI.
+3. Brancher pop_dialog sur les PNJ (banque, auto-école, intérim...).
+4. Test complet en jeu, puis corrections.
 
 ## Étape 4 : EMS
 Améliorer les UI et l'immersion du métier EMS, dans sa DA d'origine (pop_ems v1.1.0 a déjà le pager et le diagnostic refaits).
