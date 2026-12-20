@@ -422,6 +422,22 @@ RegisterNetEvent('pop_inventory:server:shopBuy', function(data)
     local finalPrice = totalPrice + taxAmount
     local success = false
 
+    -- Place dans l'inventaire vérifiée AVANT de payer : sinon l'argent partait sans objet
+    -- (ou l'objet n'arrivait qu'en partie, et le remboursement en liquide échouait faute de place).
+    do
+        local identifier = getIdentifier(src)
+        local store = identifier and Stores[identifier]
+        if not store then return end
+        local test = CopyStore(store)
+        if method == 'cash' and countItemInStore(test, 'cash') >= finalPrice then
+            consumeItemInStore(test, 'cash', finalPrice) -- le liquide payé libère sa place
+        end
+        if autoInsertItem(test, itemId, qty) ~= true then
+            notify(src, L('shop_no_space'))
+            return
+        end
+    end
+
     if method == 'cash' then
         -- Cash is stored as an inventory item on this server (incl. inside the wallet container),
         -- not in the ESX cash account. Check & consume the inventory cash item directly.

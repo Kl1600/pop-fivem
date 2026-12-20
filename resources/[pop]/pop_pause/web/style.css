@@ -14,11 +14,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .tb { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; background: var(--tile); border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
 .tb svg { width: 16px; height: 16px; } .tb:hover { border-color: var(--acc-b); }
 .tb.quit { background: #d9484f; border-color: #d9484f; } .tb.quit:hover { background: #e55a60; }
-/* En haut à droite : carte du serveur */
-.brand { position: absolute; right: 1.6vw; top: calc(2vh + 48px); width: 320px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; background: var(--tile); border: 1px solid var(--line); }
-.brand .logo { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: linear-gradient(180deg, #78b2e1, #5695C8); box-shadow: 0 6px 18px rgba(86,149,200,.45); }
-.brand .bt { flex: 1; min-width: 0; } .brand .bonline { white-space: nowrap; } .brand .bt b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.brand .bstore { margin: 0; height: 30px; padding: 0 10px; }
 .photo { width: 58px; height: 58px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-weight: 600; background: linear-gradient(180deg, #4a5160, #2a2f38) center / cover no-repeat; }
 .photo.has { color: transparent; }
 
@@ -42,6 +37,12 @@ button.tile:hover, .tile.sel { border-color: var(--acc-b); }
 .t-me .photo { width: 78px; height: 78px; border-radius: 14px; font-size: 22px; margin-bottom: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .t-me b { font-size: 21px; font-weight: 700; line-height: 1.15; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-me .pid { font-size: 12px; color: var(--tx2); } .t-me .pjob { font-size: 14px; color: #9cc6ea; font-weight: 500; }
+.t-me .photo { width: 64px; height: 64px; margin-bottom: 4px; }
+.me-acts { display: flex; gap: 6px; margin-top: 8px; width: 100%; }
+.me-acts .tb { flex: 1; justify-content: center; height: 32px; padding: 0 8px; font-size: 12.5px; gap: 6px; white-space: nowrap; }
+.me-acts .tb svg { width: 14px; height: 14px; }
+/* Boutique : sous la tuile Communauté */
+#storeTile { position: absolute; left: 59.33vw; width: 17.17vw; top: calc(84.5vh + 10px); margin: 0; justify-content: center; }
 .bonline { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--tx2); }
 .bonline:not(:empty)::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
 .bstore { display: flex; align-items: center; gap: 7px; margin-top: 6px; height: 32px; padding: 0 14px; border-radius: 8px; background: var(--acc); font-size: 13px; font-weight: 600; text-align: center; }

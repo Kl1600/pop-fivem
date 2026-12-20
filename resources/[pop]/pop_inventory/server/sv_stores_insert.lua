@@ -1,5 +1,17 @@
 -- Stores (suite de sv_stores.lua) : insertion automatique, découpe de pile, déplacements entre inventaires, sérialisation.
 
+-- Copie complète d'un inventaire, pour tester une insertion sans rien modifier.
+local function deepCopy(v, seen)
+  if type(v) ~= 'table' then return v end
+  seen = seen or {}
+  if seen[v] then return seen[v] end
+  local out = {}
+  seen[v] = out
+  for k, val in pairs(v) do out[deepCopy(k, seen)] = deepCopy(val, seen) end
+  return setmetatable(out, getmetatable(v))
+end
+CopyStore = deepCopy
+
 function autoInsertItem(store, defId, qty, meta)
   local def = getItemDef(defId)
   if not def then

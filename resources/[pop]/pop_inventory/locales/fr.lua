@@ -542,4 +542,5 @@ Locales['fr'] = {
     ui_add_money = "Ajouter de l'argent",
     ui_add_money_btn = '+ Argent',
     ui_company = 'Entreprise : %s (%s)',
+    shop_no_space = 'Pas assez de place dans ton inventaire.',
 }

@@ -11,17 +11,6 @@
 <div class="cine" id="cine" aria-hidden="true"><span></span><span></span></div>
 
 <div id="pause">
-  <!-- En-tête : logo à gauche, actions et profil à droite -->
-  <div class="topbar">
-    <button type="button" class="tb" data-view="report"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg><span data-locale="ui_report"></span></button>
-    <button type="button" class="tb quit" data-act="quit"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span data-locale="ui_quit"></span></button>
-  </div>
-  <div class="brand">
-    <span class="logo">POP</span>
-    <span class="bt"><b id="srv"></b><small class="bonline" id="bonline"></small></span>
-    <button type="button" class="bstore" data-act="store" id="storeTile"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span data-locale="ui_store"></span></button>
-  </div>
-
   <!-- Accueil : grille de tuiles -->
   <div class="view on" id="v-home">
     <div class="when"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b id="day"></b></span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="time"></b></span></div>
@@ -33,6 +22,10 @@
       <b><span id="pname">…</span></b>
       <small class="pid" id="pid"></small>
       <small class="pjob" id="pjob"></small>
+      <span class="me-acts">
+        <button type="button" class="tb" data-view="report"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg><span data-locale="ui_report"></span></button>
+        <button type="button" class="tb quit" data-act="quit"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span data-locale="ui_quit"></span></button>
+      </span>
     </div>
     <button type="button" class="tile t-set" data-view="settings">
       <span class="art" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
@@ -55,6 +48,7 @@
       <span class="th"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 17c-2 0-4-1-4-4V9c0-2 1-4 4-5l1 2h8l1-2c3 1 4 3 4 5v4c0 3-2 4-4 4l-1-2H8z"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg></span><span><b data-locale="ui_community"></b><small data-locale="ui_community_sub"></small></span></span>
       <span class="online" id="online"></span>
     </button>
+    <button type="button" class="bstore" data-act="store" id="storeTile"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span data-locale="ui_store"></span></button>
   </div>
 
   <!-- Paramètres -->

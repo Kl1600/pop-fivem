@@ -544,4 +544,5 @@ Locales['ar'] = {
     ui_add_money = 'إضافة أموال',
     ui_add_money_btn = '+ أموال',
     ui_company = 'الشركة: %s (%s)',
+    shop_no_space = 'لا توجد مساحة كافية في حقيبتك.',
 }

@@ -22,13 +22,13 @@
     document.documentElement.dir = d.rtl ? 'rtl' : 'ltr';
     Pop.translate();
     $('#rtext').placeholder = Pop.t('ui_report_ph');
-    $('#srv').textContent = d.server || '';
+    var srv = $('#srv'); if (srv) srv.textContent = d.server || '';
     $('#day').textContent = Pop.t('ui_days').split('|')[d.day] || '';
     $('#time').textContent = d.time || '';
     $('#pid').textContent = '(ID: ' + d.id + ')';
     $('#pjob').textContent = [d.job, d.grade].filter(Boolean).join(' · ');
     $('#storeTile').style.display = d.store ? '' : 'none';
-    $('#online').textContent = ''; $('#bonline').textContent = '';
+    $('#online').textContent = ''; var bo = $('#bonline'); if (bo) bo.textContent = '';
     var help = $('#help'); help.textContent = '';
     (d.help || []).forEach(function (h) {
       var row = document.createElement('div');
@@ -54,7 +54,7 @@
     $('#session').textContent = Pop.t('ui_minutes', p.session || 0);
     $('#players').textContent = p.players + ' / ' + p.slots;
     $('#online').textContent = Pop.t('ui_online', p.players);
-    $('#bonline').textContent = Pop.t('ui_online', p.players);
+    var bo2 = $('#bonline'); if (bo2) bo2.textContent = Pop.t('ui_online', p.players);
   });
   // Photo du personnage : texture du jeu servie par nui-img.
   Pop.on('photo', function (m) {
