@@ -47,6 +47,12 @@ end
 --  * comptes de société (esx_addonaccount, Renewed-Banking, qb-banking, qb-management).
 -- Tout le reste passe par Bridge.* (bridge/server.lua).
 -- =============================================
+local function scalarAwait(query, params)
+    local p = promise.new()
+    exports.oxmysql:scalar(query, params, function(v) p:resolve(v or false) end)
+    return Citizen.Await(p) or nil
+end
+
 local Fw = {}
 
 local function started(name)
@@ -86,6 +92,10 @@ function Fw.SetJob(src, name, grade)
         p.setJob(name, grade)
         return true
     end
+    if Bridge.Framework == 'qbox' then
+        local ok, res = pcall(function() return exports.qbx_core:SetJob(src, name, grade) end)
+        if ok and res ~= false then return true end
+    end
     if (Bridge.Framework == 'qbcore' or Bridge.Framework == 'qbox') and p.Functions and p.Functions.SetJob then
         p.Functions.SetJob(name, grade)
         return true
@@ -113,7 +123,7 @@ end
 --- Même forme que esx_addonaccount ('society_<job>'), pour garder la logique d'origine.
 function Fw.GetSocietyAccount(accountName, cb)
     if Bridge.Framework == 'esx' then
-        Fw.GetSocietyAccount(accountName, cb)
+        TriggerEvent('esx_addonaccount:getSharedAccount', accountName, cb)
         return
     end
     local society = tostring(accountName):gsub('^society_', '')
@@ -172,6 +182,443 @@ function Fw.PlayerFromIdentifier(identifier)
     return nil
 end
 
+-- ---------------------------------------------
+-- Tables des frameworks (employés, casiers, véhicules, comptes hors ligne).
+-- ESX : requêtes d'origine (users, jobs, owned_vehicles, addon_account_data), inchangées.
+-- QBCore / Qbox : players (citizenid, charinfo JSON, job JSON), player_vehicles,
+--   métiers depuis QBCore.Shared.Jobs / exports.qbx_core:GetJobs(), casiers dans pop_management_lockers.
+-- Standalone : listes vides, aucune requête.
+-- Toutes les requêtes sont préparées (?).
+-- ---------------------------------------------
+local IS_ESX = Bridge.Framework == 'esx'
+local IS_QB = Bridge.Framework == 'qbcore' or Bridge.Framework == 'qbox'
+local QB_JOB_NAME = "JSON_UNQUOTE(JSON_EXTRACT(p.job, '$.name'))"
+local QB_FULLNAME = "CONCAT(JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.firstname')), ' ', JSON_UNQUOTE(JSON_EXTRACT(charinfo, '$.lastname')))"
+
+-- player_vehicles : présence de la table, et clé étrangère citizenid -> players (Qbox).
+local QbVeh = { ready = false, fk = false, license = false, hash = false, state = false }
+
+local function decodeJson(v)
+    if type(v) == 'table' then return v end
+    if type(v) ~= 'string' or v == '' then return nil end
+    local ok, r = pcall(json.decode, v)
+    return ok and type(r) == 'table' and r or nil
+end
+
+--- Métiers du framework QB : { [name] = { label, grades = {...} } } ou nil.
+function Fw.SharedJobs()
+    local ok, jobs = pcall(function()
+        if Bridge.Framework == 'qbox' then return exports.qbx_core:GetJobs() end
+        if Bridge.Framework == 'qbcore' then return exports['qb-core']:GetCoreObject().Shared.Jobs end
+        return nil
+    end)
+    return ok and type(jobs) == 'table' and jobs or nil
+end
+
+-- Grade QB (les clés sont '0' sur QBCore, 0 sur Qbox).
+local function qbGrade(def, grade)
+    local grades = def and def.grades
+    if type(grades) ~= 'table' then return nil end
+    return grades[grade] or grades[tostring(grade)]
+end
+
+--- Job QB complet (format de la colonne players.job) pour name/grade, ou nil si inconnu.
+local function qbJobData(name, grade)
+    local jobs = Fw.SharedJobs() or {}
+    local def = jobs[name]
+    local g = qbGrade(def, grade)
+    if not g then
+        if name ~= 'unemployed' then return nil end
+        def, g = def or { label = 'Civilian', defaultDuty = true }, { name = 'Freelancer', payment = 10 }
+    end
+    return {
+        name = name,
+        label = def.label or name,
+        payment = tonumber(g.payment) or 0,
+        type = def.type,
+        onduty = def.defaultDuty ~= false,
+        isboss = g.isboss == true,
+        bankAuth = g.bankAuth,
+        grade = { name = g.name or tostring(grade), level = grade },
+    }
+end
+
+-- Ligne employé au format ESX d'origine (+ gradeLabel affiché par la NUI).
+local function qbEmployeeRow(citizenid, charinfo, job, matricule, code)
+    local c = decodeJson(charinfo) or {}
+    local j = decodeJson(job) or {}
+    local g = type(j.grade) == 'table' and j.grade or { level = j.grade }
+    return {
+        identifier = citizenid,
+        firstname = c.firstname or '',
+        lastname = c.lastname or '',
+        job = j.name,
+        job_grade = tonumber(g.level) or 0,
+        gradeLabel = g.name,
+        matricule = matricule,
+        code_casier = code,
+    }
+end
+
+-- Employés QB : base de données, corrigée par les joueurs connectés (job à jour en mémoire).
+local function qbEmployees(jobName, limit, withLockers, cb)
+    local query, params
+    if withLockers then
+        query = 'SELECT p.citizenid, p.charinfo, p.job, l.matricule, l.code_casier FROM players p'
+            .. ' LEFT JOIN pop_management_lockers l ON l.identifier = p.citizenid AND l.job = ?'
+            .. ' WHERE ' .. QB_JOB_NAME .. ' = ?'
+        params = { jobName, jobName }
+    else
+        query = 'SELECT p.citizenid, p.charinfo, p.job FROM players p WHERE ' .. QB_JOB_NAME .. ' = ?'
+        params = { jobName }
+    end
+    if limit then query = query .. (' LIMIT %d'):format(limit) end
+    exports.oxmysql:execute(query, params, function(rows)
+        local list, byId = {}, {}
+        for _, r in ipairs(rows or {}) do
+            local e = qbEmployeeRow(r.citizenid, r.charinfo, r.job, r.matricule, r.code_casier)
+            list[#list + 1] = e
+            byId[e.identifier] = e
+        end
+        for _, src in ipairs(Bridge.GetPlayers()) do
+            local p = Bridge.GetPlayer(src)
+            local pd = p and p.PlayerData
+            if pd and pd.citizenid then
+                local e = byId[pd.citizenid]
+                local onJob = pd.job and pd.job.name == jobName
+                if onJob then
+                    local live = qbEmployeeRow(pd.citizenid, pd.charinfo, pd.job, e and e.matricule, e and e.code_casier)
+                    if e then
+                        e.job_grade, e.gradeLabel = live.job_grade, live.gradeLabel
+                    elseif not limit or #list < limit then
+                        list[#list + 1] = live
+                    end
+                elseif e then
+                    e.job = nil -- a changé de job depuis la dernière sauvegarde
+                end
+            end
+        end
+        local out = {}
+        for _, e in ipairs(list) do
+            if e.job == jobName then out[#out + 1] = e end
+        end
+        cb(out)
+    end)
+end
+
+--- Employés de la société (écran SecuroServ) : identifier, firstname, lastname, job, job_grade, matricule, code_casier.
+function Fw.GetEmployees(jobName, cb)
+    if IS_ESX then
+        exports.oxmysql:execute('SELECT identifier, firstname, lastname, job, job_grade, matricule, code_casier FROM users WHERE job = ? LIMIT 50', {jobName}, cb)
+    elseif IS_QB then
+        qbEmployees(jobName, 50, true, cb)
+    else
+        cb({})
+    end
+end
+
+--- Membres d'un job (écran Gouv) : identifier, firstname, lastname, job, job_grade.
+function Fw.GetJobMembers(jobName, cb)
+    if IS_ESX then
+        exports.oxmysql:execute('SELECT identifier, firstname, lastname, job, job_grade FROM users WHERE job = ?', {jobName}, cb)
+    elseif IS_QB then
+        qbEmployees(jobName, nil, false, cb)
+    else
+        cb({})
+    end
+end
+
+--- Liste des métiers { { name, label } } triée par label.
+function Fw.GetJobsList(cb)
+    if IS_ESX then
+        exports.oxmysql:execute('SELECT name, label FROM jobs ORDER BY label ASC', {}, cb)
+        return
+    end
+    local list = {}
+    for name, def in pairs(IS_QB and Fw.SharedJobs() or {}) do
+        list[#list + 1] = { name = name, label = type(def) == 'table' and def.label or name }
+    end
+    table.sort(list, function(a, b) return tostring(a.label) < tostring(b.label) end)
+    cb(list)
+end
+
+--- Vrai si l'identifiant (hors ligne) appartient au job en base. À appeler dans un handler (await).
+function Fw.IsOfflineEmployee(identifier, jobName)
+    if IS_ESX then
+        return scalarAwait('SELECT 1 FROM users WHERE identifier = ? AND job = ?', {identifier, jobName}) ~= nil
+    elseif IS_QB then
+        return scalarAwait('SELECT 1 FROM players p WHERE p.citizenid = ? AND ' .. QB_JOB_NAME .. ' = ?', {identifier, jobName}) ~= nil
+    end
+    return false
+end
+
+--- Crédite le compte banque d'un joueur hors ligne. cb(true|false).
+function Fw.AddOfflineBank(identifier, amount, cb)
+    if IS_ESX then
+        -- ESX 1.16 : les comptes sont un JSON dans users.accounts
+        exports.oxmysql:scalar('SELECT accounts FROM users WHERE identifier = ?', {identifier}, function(raw)
+            local ok, accounts = pcall(json.decode, raw or '')
+            if not ok or type(accounts) ~= 'table' then return cb(false) end
+            accounts.bank = (tonumber(accounts.bank) or 0) + amount
+            exports.oxmysql:update('UPDATE users SET accounts = ? WHERE identifier = ?', {json.encode(accounts), identifier}, function(affected)
+                cb((tonumber(affected) or 0) > 0)
+            end)
+        end)
+    elseif IS_QB then
+        exports.oxmysql:scalar('SELECT money FROM players WHERE citizenid = ?', {identifier}, function(raw)
+            local money = decodeJson(raw)
+            if not money then return cb(false) end
+            money.bank = (tonumber(money.bank) or 0) + amount
+            exports.oxmysql:update('UPDATE players SET money = ? WHERE citizenid = ?', {json.encode(money), identifier}, function(affected)
+                cb((tonumber(affected) or 0) > 0)
+            end)
+        end)
+    else
+        cb(false)
+    end
+end
+
+--- Change le job d'un joueur hors ligne s'il est encore dans fromJob.
+--- newJob == fromJob : changement de grade ; sinon : licenciement / mutation.
+function Fw.SetJobOffline(identifier, fromJob, newJob, grade)
+    if IS_ESX then
+        if newJob == fromJob then
+            exports.oxmysql:execute('UPDATE users SET job_grade = ? WHERE identifier = ? AND job = ?', {
+                grade,
+                identifier,
+                fromJob
+            })
+        else
+            exports.oxmysql:execute('UPDATE users SET job = ?, job_grade = ? WHERE identifier = ? AND job = ?', {
+                newJob,
+                grade,
+                identifier,
+                fromJob
+            })
+        end
+        return
+    end
+    if not IS_QB then return end
+    local data = qbJobData(newJob, grade)
+    if not data then return end
+    exports.oxmysql:scalar('SELECT job FROM players WHERE citizenid = ?', {identifier}, function(raw)
+        local cur = decodeJson(raw)
+        if not cur or cur.name ~= fromJob then return end
+        exports.oxmysql:update('UPDATE players SET job = ? WHERE citizenid = ?', {json.encode(data), identifier}, function()
+            -- Qbox : les métiers vivent aussi dans player_groups.
+            if Bridge.Framework == 'qbox' then
+                pcall(function()
+                    if newJob == fromJob then
+                        exports.qbx_core:AddPlayerToJob(identifier, newJob, grade)
+                    else
+                        exports.qbx_core:RemovePlayerFromJob(identifier, fromJob)
+                    end
+                end)
+            end
+        end)
+    end)
+end
+
+--- Recherche de personnages par nom (Dynasty 8). cb({ { identifier, firstname, lastname } }).
+function Fw.SearchPlayers(pattern, cb)
+    if IS_ESX then
+        exports.oxmysql:execute("SELECT identifier, firstname, lastname FROM users WHERE LOWER(CONCAT(firstname, ' ', lastname)) LIKE LOWER(?) LIMIT 10", {pattern}, cb)
+    elseif IS_QB then
+        exports.oxmysql:execute('SELECT citizenid, charinfo FROM players WHERE LOWER(' .. QB_FULLNAME .. ') LIKE LOWER(?) LIMIT 10', {pattern}, function(rows)
+            local out = {}
+            for _, r in ipairs(rows or {}) do
+                local c = decodeJson(r.charinfo) or {}
+                out[#out + 1] = { identifier = r.citizenid, firstname = c.firstname, lastname = c.lastname }
+            end
+            cb(out)
+        end)
+    else
+        cb({})
+    end
+end
+
+-- Casiers (pop_inventory) ------------------------------------------------
+
+--- Enregistre matricule / code casier d'un employé du job.
+function Fw.SetLocker(identifier, jobName, matricule, code)
+    if IS_ESX then
+        exports.oxmysql:execute('UPDATE users SET matricule = ?, code_casier = ? WHERE identifier = ? AND job = ?', {
+            matricule, code, identifier, jobName
+        })
+    elseif IS_QB then
+        local target = Fw.PlayerFromIdentifier(identifier)
+        local employed
+        if target then
+            employed = target.getJob().name == jobName
+        else
+            employed = Fw.IsOfflineEmployee(identifier, jobName)
+        end
+        if not employed then return end
+        exports.oxmysql:execute('INSERT INTO pop_management_lockers (identifier, job, matricule, code_casier) VALUES (?, ?, ?, ?)'
+            .. ' ON DUPLICATE KEY UPDATE job = VALUES(job), matricule = VALUES(matricule), code_casier = VALUES(code_casier)', {
+            identifier, jobName, matricule, code
+        })
+    end
+end
+
+--- cb(matricule|nil) : numéro de casier de l'employé pour son job actuel.
+function Fw.GetLockerNumber(identifier, jobName, cb)
+    if IS_ESX then
+        exports.oxmysql:scalar('SELECT matricule FROM users WHERE identifier = ? AND job = ?', { identifier, jobName }, cb)
+    elseif IS_QB then
+        exports.oxmysql:scalar('SELECT l.matricule FROM pop_management_lockers l JOIN players p ON p.citizenid = l.identifier'
+            .. ' WHERE l.identifier = ? AND l.job = ? AND ' .. QB_JOB_NAME .. ' = ?', { identifier, jobName, jobName }, cb)
+    else
+        cb(nil)
+    end
+end
+
+--- cb(code|nil) : code du casier numéro matricule pour ce job.
+function Fw.GetLockerCode(jobName, matricule, cb)
+    if IS_ESX then
+        exports.oxmysql:scalar('SELECT code_casier FROM users WHERE job = ? AND matricule = ?', { jobName, matricule }, cb)
+    elseif IS_QB then
+        exports.oxmysql:scalar('SELECT l.code_casier FROM pop_management_lockers l JOIN players p ON p.citizenid = l.identifier'
+            .. ' WHERE l.job = ? AND l.matricule = ? AND ' .. QB_JOB_NAME .. ' = ? LIMIT 1', { jobName, matricule, jobName }, cb)
+    else
+        cb(nil)
+    end
+end
+
+-- Véhicules ------------------------------------------------------------
+
+--- Véhicules d'une société : cb({ { plate, vehicle = props JSON, stored } }).
+function Fw.GetSocietyVehicles(owner, jobName, cb)
+    if IS_ESX then
+        -- Fallback si la colonne 'job' manque dans owned_vehicles
+        exports.oxmysql:execute('SELECT plate, vehicle, `stored` FROM owned_vehicles WHERE owner = ? OR job = ?', {owner, jobName}, function(vehicles)
+            if vehicles == nil then
+                print('^1[LAPTOP] owned_vehicles query failed, trying fallback without job column...^0')
+                exports.oxmysql:execute('SELECT plate, vehicle, `stored` FROM owned_vehicles WHERE owner = ?', {owner}, cb)
+            else
+                cb(vehicles)
+            end
+        end)
+    elseif IS_QB and QbVeh.ready and not QbVeh.fk then
+        local cols = QbVeh.state and 'plate, vehicle, state' or 'plate, vehicle'
+        exports.oxmysql:execute('SELECT ' .. cols .. ' FROM player_vehicles WHERE citizenid = ?', {owner}, function(rows)
+            local out = {}
+            for _, r in ipairs(rows or {}) do
+                out[#out + 1] = { plate = r.plate, vehicle = json.encode({ model = r.vehicle }), stored = tonumber(r.state) == 1 }
+            end
+            cb(out)
+        end)
+    else
+        cb({})
+    end
+end
+
+--- Vrai si la plaque existe déjà. À appeler dans un thread (await).
+function Fw.PlateTaken(plate)
+    if IS_ESX then
+        return scalarAwait('SELECT 1 FROM owned_vehicles WHERE plate = ?', {plate}) ~= nil
+    elseif IS_QB and QbVeh.ready then
+        return scalarAwait('SELECT 1 FROM player_vehicles WHERE plate = ?', {plate}) ~= nil
+    end
+    return false
+end
+
+--- Enregistre un véhicule de société sorti au Port (owner = 'society_<job>').
+--- Qbox (clé étrangère vers players) : le véhicule est au nom de l'employé qui l'a retiré.
+function Fw.RegisterVehicle(src, owner, plate, props, society, model)
+    if IS_ESX then
+        exports.oxmysql:insert('INSERT INTO `owned_vehicles` (`owner`, `plate`, `vehicle`, `type`, `job`, `stored`) VALUES (?, ?, ?, ?, ?, ?)', {
+            owner,
+            plate,
+            json.encode(props),
+            'car',
+            society,
+            0 -- Stored 0 car le véhicule est sorti (spawned)
+        }, function(id)
+            if id then
+                print('[POP_MANAGEMENT] Véhicule enregistré: ' .. plate .. ' pour ' .. owner)
+            end
+        end)
+        return
+    end
+    if not (IS_QB and QbVeh.ready) then return end
+    local citizenid = owner
+    if QbVeh.fk then citizenid = Bridge.GetIdentifier(src) end
+    if not citizenid then return end
+    local cols, params = { 'citizenid', 'plate', 'vehicle', 'mods' }, { citizenid, plate, model, json.encode(props) }
+    if QbVeh.license then
+        local ok, lic = pcall(GetPlayerIdentifierByType, src, 'license')
+        cols[#cols + 1], params[#params + 1] = 'license', ok and lic or nil
+    end
+    if QbVeh.hash then cols[#cols + 1], params[#params + 1] = 'hash', tostring(GetHashKey(model)) end
+    if QbVeh.state then cols[#cols + 1], params[#params + 1] = 'state', 0 end
+    local marks = {}
+    for i = 1, #cols do marks[i] = '?' end
+    exports.oxmysql:insert(('INSERT INTO `player_vehicles` (`%s`) VALUES (%s)'):format(table.concat(cols, '`, `'), table.concat(marks, ', ')), params, function(id)
+        if id then
+            print('[POP_MANAGEMENT] Véhicule enregistré: ' .. plate .. ' pour ' .. citizenid)
+        end
+    end)
+end
+
+-- Comptes société en SQL direct (secours esx_addonaccount) ---------------
+
+--- cb(money|nil) lu dans addon_account_data (ESX seulement).
+function Fw.SqlSocietyMoney(accountName, cb)
+    if IS_ESX then
+        exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountName}, cb)
+    else
+        cb(nil)
+    end
+end
+
+function Fw.SqlSocietyAdd(accountName, amount)
+    if IS_ESX then
+        exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountName})
+    end
+end
+
+function Fw.SqlSocietyRemove(accountName, amount)
+    if IS_ESX then
+        exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {amount, accountName})
+    end
+end
+
+--- Tables propres aux frameworks, au démarrage (oxmysql prêt).
+function Fw.InitDatabase(ensureColumn)
+    if IS_ESX then
+        ensureColumn('users', 'matricule', 'INT DEFAULT NULL')
+        ensureColumn('users', 'code_casier', 'VARCHAR(4) DEFAULT NULL')
+        return
+    end
+    if not IS_QB then return end
+    exports.oxmysql:execute([[
+        CREATE TABLE IF NOT EXISTS `pop_management_lockers` (
+            `identifier` VARCHAR(60) NOT NULL,
+            `job` VARCHAR(50) NOT NULL,
+            `matricule` INT DEFAULT NULL,
+            `code_casier` VARCHAR(4) DEFAULT NULL,
+            PRIMARY KEY (`identifier`),
+            KEY `idx_job_matricule` (`job`, `matricule`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    ]])
+    exports.oxmysql:execute('SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', {'player_vehicles'}, function(rows)
+        local present = {}
+        for _, r in ipairs(rows or {}) do
+            if r.c then present[tostring(r.c):lower()] = true end
+        end
+        if not (present.citizenid and present.plate and present.vehicle and present.mods) then
+            print('^3[LAPTOP] player_vehicles introuvable : véhicules de société non enregistrés^0')
+            return
+        end
+        QbVeh.license, QbVeh.hash, QbVeh.state = present.license == true, present.hash == true, present.state == true
+        exports.oxmysql:scalar('SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL', {'player_vehicles', 'citizenid'}, function(n)
+            QbVeh.fk = (tonumber(n) or 0) > 0
+            QbVeh.ready = true
+        end)
+    end)
+end
+
 --- Remplace ESX.RegisterServerCallback : le handler d'origine (source, cb, ...) est gardé.
 local function registerCallback(name, fn)
     Callback.Register(name, function(src, ...)
@@ -228,12 +675,6 @@ local function purchaseOnCooldown(src)
     end
     purchaseCooldowns[src] = now
     return false
-end
-
-local function scalarAwait(query, params)
-    local p = promise.new()
-    exports.oxmysql:scalar(query, params, function(v) p:resolve(v or false) end)
-    return Citizen.Await(p) or nil
 end
 
 -- Même règle que l'affichage "isBoss" de l'app Gouv
@@ -311,11 +752,8 @@ CreateThread(function()
     end)
     -- Casiers (pop_inventory) : matricule = numéro de casier de l'employé pour son job
     -- actuel, code_casier = code à 4 chiffres demandé pour ouvrir le casier d'un collègue.
-    -- NOTE: table `users` d'ESX (employés, casiers). Absente sur QBCore/Qbox : on ne la touche pas.
-    if Bridge.Framework == 'esx' then
-        ensureColumn('users', 'matricule', 'INT DEFAULT NULL')
-        ensureColumn('users', 'code_casier', 'VARCHAR(4) DEFAULT NULL')
-    end
+    -- ESX : colonnes sur `users`. QBCore/Qbox : table pop_management_lockers (voir Fw.InitDatabase).
+    Fw.InitDatabase(ensureColumn)
 
     exports.oxmysql:execute([[
         CREATE TABLE IF NOT EXISTS `tab_settings` (
@@ -925,7 +1363,7 @@ AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre soc
         -- Fonction centralisée pour récupérer les données et les envoyer au client
         local function fetchAndSend(finalMoney)
             -- Optimisé: On ne récupère que les colonnes nécessaires et on limite à 50 employés pour éviter les packets trop gros
-            exports.oxmysql:execute('SELECT identifier, firstname, lastname, job, job_grade, matricule, code_casier FROM users WHERE job = ? LIMIT 50', {societyName}, function(employees)
+            Fw.GetEmployees(societyName, function(employees)
                 exports.oxmysql:execute('SELECT * FROM society_transactions WHERE society = ? ORDER BY date DESC LIMIT 10', {'society_'..societyName}, function(transactions)
 
                     local orderQuery = 'SELECT * FROM dealership_orders WHERE society = ? AND status != ? ORDER BY ordered_at DESC LIMIT 20'
@@ -970,7 +1408,7 @@ AddEventHandler('cr-laptop:getSocietyData', function() -- Plus de paramètre soc
         end
 
         if money == 0 then
-            exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountName}, function(sqlMoney)
+            Fw.SqlSocietyMoney(accountName, function(sqlMoney)
                 if sqlMoney then money = sqlMoney end
                 fetchAndSend(money)
             end)
@@ -1177,7 +1615,7 @@ AddEventHandler('cr-laptop:paySalary', function(societyName, targetIdentifier, a
     local target = Fw.PlayerFromIdentifier(targetIdentifier)
     if target then
         if target.getJob().name ~= societyName then return end
-    elseif not scalarAwait('SELECT 1 FROM users WHERE identifier = ? AND job = ?', {targetIdentifier, societyName}) then
+    elseif not Fw.IsOfflineEmployee(targetIdentifier, societyName) then
         return
     end
 
@@ -1212,14 +1650,9 @@ AddEventHandler('cr-laptop:paySalary', function(societyName, targetIdentifier, a
             TriggerClientEvent('cr-laptop:notify', target.source, L('transfer_received', amount))
             finish()
         else
-            -- Joueur hors ligne (ESX 1.16) : les comptes sont un JSON dans users.accounts
-            exports.oxmysql:scalar('SELECT accounts FROM users WHERE identifier = ?', {targetIdentifier}, function(raw)
-                local ok, accounts = pcall(json.decode, raw or '')
-                if not ok or type(accounts) ~= 'table' then return fail() end
-                accounts.bank = (tonumber(accounts.bank) or 0) + amount
-                exports.oxmysql:update('UPDATE users SET accounts = ? WHERE identifier = ?', {json.encode(accounts), targetIdentifier}, function(affected)
-                    if (tonumber(affected) or 0) > 0 then finish() else fail() end
-                end)
+            -- Joueur hors ligne : compte banque en base (users.accounts ESX, players.money QB)
+            Fw.AddOfflineBank(targetIdentifier, amount, function(ok)
+                if ok then finish() else fail() end
             end)
         end
     end)
@@ -1250,12 +1683,7 @@ AddEventHandler('cr-laptop:fireEmployee', function(societyName, targetIdentifier
         target.setJob('unemployed', 0)
         TriggerClientEvent('cr-laptop:notify', target.source, L('you_were_fired'))
     else
-        exports.oxmysql:execute('UPDATE users SET job = ?, job_grade = ? WHERE identifier = ? AND job = ?', {
-            'unemployed',
-            0,
-            targetIdentifier,
-            societyName
-        })
+        Fw.SetJobOffline(targetIdentifier, societyName, 'unemployed', 0)
     end
 
 
@@ -1299,11 +1727,7 @@ AddEventHandler('cr-laptop:setGrade', function(societyName, targetIdentifier, ne
         target.setJob(societyName, newGrade)
         TriggerClientEvent('cr-laptop:notify', target.source, L('your_grade_updated'))
     else
-        exports.oxmysql:execute('UPDATE users SET job_grade = ? WHERE identifier = ? AND job = ?', {
-            newGrade,
-            targetIdentifier,
-            societyName
-        })
+        Fw.SetJobOffline(targetIdentifier, societyName, societyName, newGrade)
     end
 
     TriggerClientEvent('cr-laptop:notify', _source, L('grade_changed'))
@@ -1338,9 +1762,7 @@ AddEventHandler('cr-laptop:setEmployeeLocker', function(societyName, targetIdent
         return
     end
 
-    exports.oxmysql:execute('UPDATE users SET matricule = ?, code_casier = ? WHERE identifier = ? AND job = ?', {
-        matricule, code, targetIdentifier, societyName
-    })
+    Fw.SetLocker(targetIdentifier, societyName, matricule, code)
 
     TriggerClientEvent('cr-laptop:notify', _source, L('locker_updated'))
     TriggerClientEvent('cr-laptop:forceUpdate', _source)
@@ -1351,14 +1773,14 @@ end)
 -- =============================
 -- getEmployeeLockerNumber(identifier, job, cb) -> cb(matricule|nil)
 exports('getEmployeeLockerNumber', function(identifier, job, cb)
-    exports.oxmysql:scalar('SELECT matricule FROM users WHERE identifier = ? AND job = ?', { identifier, job }, function(matricule)
+    Fw.GetLockerNumber(identifier, job, function(matricule)
         cb(matricule)
     end)
 end)
 
 -- checkLockerCode(job, matricule, code, cb) -> cb(true|false)
 exports('checkLockerCode', function(job, matricule, code, cb)
-    exports.oxmysql:scalar('SELECT code_casier FROM users WHERE job = ? AND matricule = ?', { job, matricule }, function(storedCode)
+    Fw.GetLockerCode(job, matricule, function(storedCode)
         cb(storedCode ~= nil and tostring(storedCode) == tostring(code))
     end)
 end)
@@ -1379,18 +1801,21 @@ Citizen.CreateThread(function()
     ]])
     print('^2[LAPTOP] Table society_transactions créée/vérifiée^0')
 
-    exports.oxmysql:execute([[
-        CREATE TABLE IF NOT EXISTS `owned_vehicles` (
-            `plate` varchar(12) NOT NULL,
-            `owner` varchar(60) DEFAULT NULL,
-            `vehicle` longtext,
-            `type` varchar(20) DEFAULT 'car',
-            `job` varchar(20) DEFAULT NULL,
-            `stored` tinyint(1) DEFAULT 0,
-            PRIMARY KEY (`plate`)
-        )
-    ]])
-    print('^2[LAPTOP] Table owned_vehicles créée/vérifiée^0')
+    -- NOTE: table ESX ; QBCore/Qbox utilisent player_vehicles (Fw.RegisterVehicle).
+    if Bridge.Framework == 'esx' then
+        exports.oxmysql:execute([[
+            CREATE TABLE IF NOT EXISTS `owned_vehicles` (
+                `plate` varchar(12) NOT NULL,
+                `owner` varchar(60) DEFAULT NULL,
+                `vehicle` longtext,
+                `type` varchar(20) DEFAULT 'car',
+                `job` varchar(20) DEFAULT NULL,
+                `stored` tinyint(1) DEFAULT 0,
+                PRIMARY KEY (`plate`)
+            )
+        ]])
+        print('^2[LAPTOP] Table owned_vehicles créée/vérifiée^0')
+    end
 
     exports.oxmysql:execute([[
         CREATE TABLE IF NOT EXISTS `d8_chests` (
@@ -1498,7 +1923,7 @@ AddEventHandler('pop_management:buyVehicle', function(data)
                         if gouvAccount then
                             gouvAccount.addMoney(taxAmount)
                         else
-                            exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {taxAmount, accountUsName})
+                            Fw.SqlSocietyAdd(accountUsName, taxAmount)
                         end
                     end)
                 end
@@ -1517,9 +1942,9 @@ AddEventHandler('pop_management:buyVehicle', function(data)
             processOrder()
         else
             -- Fallback SQL direct si ESX ne trouve pas le compte
-            exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountName}, function(sqlMoney)
+            Fw.SqlSocietyMoney(accountName, function(sqlMoney)
                 if sqlMoney and tonumber(sqlMoney) >= finalPrice then
-                    exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {finalPrice, accountName})
+                    Fw.SqlSocietyRemove(accountName, finalPrice)
                     processOrder()
                 else
                     TriggerClientEvent('cr-laptop:notify', _source, L('funds_insufficient_account', sqlMoney or 'NIL', finalPrice, accountName))
@@ -1539,7 +1964,7 @@ AddEventHandler('playerDropped', function()
     purchaseCooldowns[source] = nil
 end)
 
--- Plaque générée côté serveur (8 caractères, unique dans owned_vehicles)
+-- Plaque générée côté serveur (8 caractères, unique dans la table véhicules du framework)
 local PLATE_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 local function generateUniquePlate()
     for _ = 1, 20 do
@@ -1548,7 +1973,7 @@ local function generateUniquePlate()
             local r = math.random(1, #PLATE_CHARSET)
             plate = plate .. PLATE_CHARSET:sub(r, r)
         end
-        if not scalarAwait('SELECT 1 FROM owned_vehicles WHERE plate = ?', {plate}) then
+        if not Fw.PlateTaken(plate) then
             return plate
         end
     end
@@ -1590,22 +2015,13 @@ AddEventHandler('pop_management:registerVehicle', function(plate, model, society
     -- On définit le propriétaire : society_police, society_ambulance etc.
     local owner = 'society_' .. society
 
-    -- INSERTION 1: Table owned_vehicles (ESX Standard)
-    exports.oxmysql:insert('INSERT INTO `owned_vehicles` (`owner`, `plate`, `vehicle`, `type`, `job`, `stored`) VALUES (?, ?, ?, ?, ?, ?)', {
-        owner,
-        plate,
-        json.encode(vehicleProps),
-        'car',
-        society,
-        0 -- Stored 0 car le véhicule est sorti (spawned)
-    }, function(id)
-        if id then
-            print('[POP_MANAGEMENT] Véhicule enregistré: ' .. plate .. ' pour ' .. owner)
-        end
-    end)
+    -- INSERTION 1: table du framework (owned_vehicles ESX, player_vehicles QBCore/Qbox)
+    Fw.RegisterVehicle(_source, owner, plate, vehicleProps, society, pending.model)
 
     -- INSERTION 2: Table persistent_vehicles (Persistence Custom - Fivem-Vehicle-Persistence)
     -- Le user a fourni le schéma : plate, owner_id, vehicle_data
+    -- Seulement si pop_vehiclepersistence tourne (c'est lui qui crée la table).
+    if GetResourceState('pop_vehiclepersistence') ~= 'started' then return end
     exports.oxmysql:insert('INSERT INTO persistent_vehicles (plate, owner_id, vehicle_data) VALUES (?, ?, ?)', {
         plate,
         owner, -- owner_id (ex: society_police)
@@ -1742,10 +2158,9 @@ end)
 registerCallback('pop_management:getPlayersForSuggestion', function(source, cb, search)
     local player = Fw.Player(source)
     if not player or player.getJob().name ~= 'dynasty8' then return cb({}) end
-    local query = "SELECT identifier, firstname, lastname FROM users WHERE LOWER(CONCAT(firstname, ' ', lastname)) LIKE LOWER(?) LIMIT 10"
     local pattern = '%' .. tostring(search or ''):sub(1, 50) .. '%'
 
-    exports.oxmysql:execute(query, {pattern}, function(results)
+    Fw.SearchPlayers(pattern, function(results)
         local players = {}
         if results then
             for _, v in ipairs(results) do
@@ -1861,12 +2276,12 @@ AddEventHandler('pop_management:requestGouvData', function()
     Fw.GetSocietyAccount(accountName, function(account)
         local money = account and account.money or 0
 
-        exports.oxmysql:execute('SELECT identifier, firstname, lastname, job, job_grade FROM users WHERE job = ?', {job.name}, function(employees)
+        Fw.GetJobMembers(job.name, function(employees)
             employees = employees or {}
 
             local proceedWithVehicles = function(vehicles)
                 vehicles = vehicles or {}
-                exports.oxmysql:execute('SELECT name, label FROM jobs ORDER BY label ASC', {}, function(jobsList)
+                Fw.GetJobsList(function(jobsList)
                     local availableJobs = {}
                     if jobsList then
                         for _, j in ipairs(jobsList) do
@@ -1912,17 +2327,7 @@ AddEventHandler('pop_management:requestGouvData', function()
                 end)
             end
 
-            -- Query vehicles with a fallback in case the 'job' column is missing from the owned_vehicles table
-            exports.oxmysql:execute('SELECT plate, vehicle, `stored` FROM owned_vehicles WHERE owner = ? OR job = ?', {accountName, job.name}, function(vehicles)
-                if vehicles == nil then
-                    print('^1[LAPTOP] owned_vehicles query failed, trying fallback without job column...^0')
-                    exports.oxmysql:execute('SELECT plate, vehicle, `stored` FROM owned_vehicles WHERE owner = ?', {accountName}, function(vehiclesFallback)
-                        proceedWithVehicles(vehiclesFallback)
-                    end)
-                else
-                    proceedWithVehicles(vehicles)
-                end
-            end)
+            Fw.GetSocietyVehicles(accountName, job.name, proceedWithVehicles)
         end)
     end)
 end)
@@ -2006,14 +2411,14 @@ AddEventHandler('pop_management:grantSubsidy', function(requestId)
                 if accountTarget then
                     accountTarget.addMoney(amount)
                 else
-                    exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountTargetName})
+                    Fw.SqlSocietyAdd(accountTargetName, amount)
                 end
                 completeTransfer()
             else
-                exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountGouvName}, function(sqlMoney)
+                Fw.SqlSocietyMoney(accountGouvName, function(sqlMoney)
                     if sqlMoney and tonumber(sqlMoney) >= amount then
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {amount, accountGouvName})
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountTargetName})
+                        Fw.SqlSocietyRemove(accountGouvName, amount)
+                        Fw.SqlSocietyAdd(accountTargetName, amount)
                         completeTransfer()
                     else
                         TriggerClientEvent('cr-laptop:notify', _source, L('gov_funds_insufficient'))
@@ -2140,14 +2545,14 @@ AddEventHandler('pop_management:createAndGrantSubsidy', function(data)
                 if accountTarget then
                     accountTarget.addMoney(amount)
                 else
-                    exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountTargetName})
+                    Fw.SqlSocietyAdd(accountTargetName, amount)
                 end
                 completeTransfer()
             else
-                exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountGouvName}, function(sqlMoney)
+                Fw.SqlSocietyMoney(accountGouvName, function(sqlMoney)
                     if sqlMoney and tonumber(sqlMoney) >= amount then
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {amount, accountGouvName})
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {amount, accountTargetName})
+                        Fw.SqlSocietyRemove(accountGouvName, amount)
+                        Fw.SqlSocietyAdd(accountTargetName, amount)
                         completeTransfer()
                     else
                         TriggerClientEvent('cr-laptop:notify', _source, L('gov_funds_insufficient'))
@@ -2313,7 +2718,7 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
                     if gouvAccount then
                         gouvAccount.addMoney(taxAmount)
                     else
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {taxAmount, accountUsName})
+                        Fw.SqlSocietyAdd(accountUsName, taxAmount)
                     end
                 end)
             end
@@ -2381,9 +2786,9 @@ AddEventHandler('pop_management:buyYouToolItem', function(model, label, quantity
                 completeYouToolPurchase()
             else
                 -- Fallback SQL direct
-                exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountName}, function(sqlMoney)
+                Fw.SqlSocietyMoney(accountName, function(sqlMoney)
                     if sqlMoney and tonumber(sqlMoney) >= finalPrice then
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {finalPrice, accountName})
+                        Fw.SqlSocietyRemove(accountName, finalPrice)
                         completeYouToolPurchase()
                     else
                         TriggerClientEvent('cr-laptop:notify', _source, L('company_funds_insufficient'))
@@ -2507,7 +2912,7 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                         if gouvAccount then
                             gouvAccount.addMoney(taxAmount)
                         else
-                            exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {taxAmount, accountUsName})
+                            Fw.SqlSocietyAdd(accountUsName, taxAmount)
                         end
                     end)
                 end
@@ -2570,9 +2975,9 @@ AddEventHandler('pop_management:buyYouToolCart', function(items, coords)
                 account.removeMoney(finalPrice)
                 processCartOrder()
             else
-                exports.oxmysql:scalar('SELECT money FROM addon_account_data WHERE account_name = ?', {accountName}, function(sqlMoney)
+                Fw.SqlSocietyMoney(accountName, function(sqlMoney)
                     if sqlMoney and tonumber(sqlMoney) >= finalPrice then
-                        exports.oxmysql:execute('UPDATE addon_account_data SET money = money - ? WHERE account_name = ?', {finalPrice, accountName})
+                        Fw.SqlSocietyRemove(accountName, finalPrice)
                         processCartOrder()
                     else
                         TriggerClientEvent('cr-laptop:notify', _source, L('company_insufficient_cart', finalPrice))

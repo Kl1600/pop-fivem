@@ -22,9 +22,9 @@ FR : déposez le dossier, réglez `config.lua`, puis `ensure pop_management` (fr
 
 ESX, QBCore, Qbox and standalone through `bridge/` (`Config.Framework = 'auto'`). Things the bridge does not cover are grouped at the top of `server.lua` (“FRAMEWORK DIRECT” block): boss detection (`grade_name = 'boss'` on ESX, `isboss` on QBCore/Qbox), job change, grade check, society accounts (`esx_addonaccount`, `Renewed-Banking`, `qb-banking`, `qb-management`).
 
-The employee list, offline actions, lockers and vehicle registration read the ESX tables `users`, `jobs`, `owned_vehicles`, `addon_account_data`. On QBCore/Qbox these screens stay empty and oxmysql logs the missing tables.
+Employee list, offline actions (fire, grade, salary), lockers, Dynasty 8 search and vehicle registration use the framework tables through small `Fw.*` functions of that block: ESX `users`, `jobs`, `owned_vehicles`, `addon_account_data` (unchanged); QBCore/Qbox `players` (job / charinfo / money JSON), jobs from `QBCore.Shared.Jobs` / `exports.qbx_core:GetJobs()`, `player_vehicles`, and the table `pop_management_lockers` (created on start, also in `install/sql.sql`). On Qbox, offline job changes also call `AddPlayerToJob` / `RemovePlayerFromJob`; `player_vehicles` has a foreign key to `players`, so a society vehicle is registered to the employee who picked it up. Standalone: these screens are empty, no SQL.
 
-FR : le patron doit avoir le grade nommé `boss` (ESX) ou `isboss` (QBCore/Qbox). Les écrans qui lisent les tables ESX restent vides sur QBCore/Qbox (erreurs SQL dans la console).
+FR : le patron doit avoir le grade nommé `boss` (ESX) ou `isboss` (QBCore/Qbox). Employés, actions hors ligne, casiers et véhicules marchent sur ESX, QBCore et Qbox (table `players`, `player_vehicles`, casiers dans `pop_management_lockers`, voir `install/sql.sql`). En standalone, ces écrans restent vides, sans erreur SQL.
 
 ## Languages / Langues
 
