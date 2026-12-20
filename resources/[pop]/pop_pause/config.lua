@@ -43,10 +43,9 @@ Config.Defaults = { hud = true, minimap = true, cinema = false, blur = true }
 Config.Map = { x = 0.30, y = 0.15, w = 0.40, h = 0.71, zoom = 1100, minZoom = 200, maxZoom = 1400 }
 -- Tuile « Carte » de l'accueil : le vrai radar s'y affiche en direct (mêmes valeurs que web/style.css, .t-map).
 Config.MapTile = { x = 0.234, y = 0.178, w = 0.375, h = 0.415, zoom = 900 }
--- Réglage du radar dans le cadre de la carte (mesuré en 16:9). Se règle en jeu, sans toucher à ce fichier :
--- ouvrir la carte, taper /pop_carte_reglage (F8), ajuster aux flèches, Entrée. Le réglage est enregistré
--- sur le serveur (mapfix.json) et envoyé à tous les joueurs. Ces valeurs ne servent que s'il n'existe pas.
-Config.MapFix = { ox = 0.0506, oy = -0.0377, sx = 0.937, sy = 0.933 }
+-- Part du radar occupée par les barres de vie / armure (en bas). Elles sont poussées sous le cadre de la carte.
+-- Le placement se calcule seul selon l'écran du joueur ; s'il reste un décalage, /pop_carte_reglage en jeu (admin).
+Config.MapFix = { bars = 0.08 }
 -- Limites de déplacement de la carte (coordonnées du monde) : au-delà, GTA affiche « HIDDEN ».
 Config.MapBounds = { minX = -3800.0, maxX = 4300.0, minY = -4000.0, maxY = 7800.0 }
 -- Tuile « Aide » : touches utiles du serveur (libellé, touche).

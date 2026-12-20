@@ -119,3 +119,5 @@ textarea:focus { border-color: var(--acc-b); }
 .cine span { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .4s ease; }
 .cine span:first-child { top: 0; } .cine span:last-child { bottom: 0; }
 .cine.on span { height: 10.5vh; }
+
+#calib { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); z-index: 50; padding: 10px 16px; border-radius: 8px; background: rgba(10,12,16,.92); border: 1px solid var(--acc-b); font-size: 13px; white-space: nowrap; display: none; }

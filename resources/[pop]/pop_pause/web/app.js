@@ -157,14 +157,22 @@
     if (current !== 'home') { e.stopImmediatePropagation(); return view('home'); }
   }, true);
   // Flèches : passer d'une tuile à l'autre ; Entrée : ouvrir.
-  var order = ['.t-map', '.t-set', '.t-comm'], sel = -1;
+  var order = ['.t-map', '.t-set', '.t-comm'], sel = -1, calibOn = false;
   window.addEventListener('keydown', function (e) {
-    if (!root.classList.contains('on') || current !== 'home') return;
+    if (!root.classList.contains('on') || current !== 'home' || calibOn) return;
     var tiles = order.map(function (s) { return $(s); }).filter(function (t) { return t && t.style.display !== 'none'; });
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') sel = (sel + 1) % tiles.length;
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') sel = (sel + tiles.length - 1) % tiles.length;
     else if (e.key === 'Enter' && tiles[sel]) return tiles[sel].click();
     else return;
     tiles.forEach(function (t, i) { t.classList.toggle('sel', i === sel); });
+  });
+  // Réglage de la carte (/pop_carte_reglage) : valeurs affichées en bas de l'écran.
+  Pop.on('calib', function (m) {
+    var el = document.getElementById('calib');
+    if (!el) { el = document.createElement('div'); el.id = 'calib'; document.body.appendChild(el); }
+    el.textContent = m.data ? m.data + '   ·   Flèches, Page préc./suiv., Origine/Fin, Maj = fin · Entrée = enregistrer · Retour arrière = annuler' : '';
+    el.style.display = m.data ? 'block' : 'none';
+    calibOn = !!m.data;
   });
 })();

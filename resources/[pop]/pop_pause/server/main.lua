@@ -7,7 +7,7 @@ local mapFix = nil
 do
     local raw = LoadResourceFile(GetCurrentResourceName(), 'mapfix.json')
     local ok, v = pcall(json.decode, raw or '')
-    if ok and type(v) == 'table' then mapFix = v end
+    if ok and type(v) == 'table' and v.kw then mapFix = v end
 end
 Callback.Register('pop_pause:mapFix', function() return mapFix end)
 
@@ -15,12 +15,12 @@ RegisterNetEvent('pop_pause:server:saveMapFix', function(v)
     local src = source
     if not Bridge.IsAdmin(src) or type(v) ~= 'table' then return end
     local clean = {}
-    for _, k in ipairs({ 'ox', 'oy', 'sx', 'sy' }) do
+    for _, k in ipairs({ 'dx', 'dy', 'kw', 'kh' }) do
         local n = tonumber(v[k])
-        if not n or n ~= n or math.abs(n) > 5 then return end
+        if not n or n ~= n or math.abs(n) > 3 then return end
         clean[k] = n
     end
-    if clean.sx <= 0.05 or clean.sy <= 0.05 then return end
+    if clean.kw < 0.3 or clean.kh < 0.3 then return end
     mapFix = clean
     SaveResourceFile(GetCurrentResourceName(), 'mapfix.json', json.encode(clean), -1)
     TriggerClientEvent('pop_pause:client:mapFix', -1, clean)
