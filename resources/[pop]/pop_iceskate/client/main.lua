@@ -45,6 +45,7 @@ local function watch()
 end
 
 AddStateBagChangeHandler('pop_iceskate', myState, function(_, _, value)
+    dbg('state pop_iceskate = %s', tostring(value))
     if value then
         Ice.Notify(L('rented'), 'success')
         SetTimeout(0, watch)
@@ -61,16 +62,24 @@ local function lacing(label)
     })
 end
 
+local function dbg(msg, ...)
+    if Config.Debug then print(('^5[pop_iceskate] ' .. msg .. '^7'):format(...)) end
+end
+
 local function rent(index)
+    dbg('rent clicked, rink %s, busy=%s, rented=%s', index, tostring(Bridge.IsBusy()), tostring(rentedRink()))
     if Bridge.IsBusy() then return end
     if rentedRink() then return Ice.Notify(L('already_rented'), 'error') end
     if Ice.IsCuffed() then return Ice.Notify(L('cuffed'), 'error') end
     CreateThread(function()
         -- The server checks money first, so nobody laces skates for nothing.
         local ok, reason, price, deposit = Callback.Await('pop_iceskate:canRent', index)
+        dbg('canRent -> ok=%s reason=%s price=%s deposit=%s', tostring(ok), tostring(reason), tostring(price), tostring(deposit))
         if not ok then return Ice.Notify(reason or L('error'), 'error') end
         Ice.Notify(L('rent_info', price, deposit), 'info')
-        if lacing(L('lacing')) then
+        local laced = lacing(L('lacing'))
+        dbg('lacing done=%s', tostring(laced))
+        if laced then
             TriggerServerEvent('pop_iceskate:server:rent', index)
         end
     end)

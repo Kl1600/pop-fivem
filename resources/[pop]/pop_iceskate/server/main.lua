@@ -45,7 +45,12 @@ local function checkRent(src, index)
 end
 
 Callback.Register('pop_iceskate:canRent', function(src, index)
-    return checkRent(src, validRink(index))
+    local ok, reason, price, deposit = checkRent(src, validRink(index))
+    if Config.Debug then
+        print(('[pop_iceskate] canRent src=%s rink=%s ok=%s reason=%s money=%s'):format(src, tostring(index),
+            tostring(ok), tostring(reason), tostring(Bridge.GetMoney(src, Config.Account))))
+    end
+    return ok, reason, price, deposit
 end)
 
 RegisterNetEvent('pop_iceskate:server:rent', function(index)

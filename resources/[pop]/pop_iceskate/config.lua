@@ -4,7 +4,7 @@ Config = {}
 -- Common POP settings (do not remove) (réglages communs POP)
 ------------------------------------------------------------------------
 Config.Locale = 'fr'      -- 'fr' | 'en' | 'es' | 'de' | 'ar' (language / langue)
-Config.Debug = false      -- true: logs + draws the rink zones (affiche les zones)
+Config.Debug = true  -- TEMPORAIRE (tests)     -- true: logs + draws the rink zones (affiche les zones)
 Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
 Config.Inventory = 'auto'
 Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
