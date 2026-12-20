@@ -19,7 +19,8 @@ function Boards.OpenEditor(dbId)
         dbId = dbId,
         url = data.url,
         resW = data.resW or 1024,
-        resH = data.resH or 1024
+        resH = data.resH or 1024,
+        locale = GetLocaleTable()
     })
 end
 

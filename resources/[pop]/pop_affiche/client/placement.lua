@@ -23,7 +23,7 @@ RegisterNetEvent('pop_affiche:client:placement', function()
     local defaultHeight = Config.DefaultHeight
 
     Affiche.previewPanelId = exports["pop_duiengine"]:CreatePanel({
-        url        = 'nui://pop_affiche/html/affiche.html?preview=1',
+        url        = 'nui://pop_affiche/html/affiche.html?preview=1&label=' .. Affiche.URLEncode(L('affiche_preview_label')),
         pos        = vector3(0, 0, 0),
         normal     = vector3(0, 1, 0),
         up         = vector3(0.0, 0.0, 1.0),
@@ -73,7 +73,7 @@ RegisterNetEvent('pop_affiche:client:placement', function()
 
                     Wait(200)
                     SetNuiFocus(true, true)
-                    SendNUIMessage({ action = 'openMenu', dbId = nil, image_url = '' })
+                    SendNUIMessage({ action = 'openMenu', dbId = nil, image_url = '', locale = GetLocaleTable() })
                     break
                 end
             end

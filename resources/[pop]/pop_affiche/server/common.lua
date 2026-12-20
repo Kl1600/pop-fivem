@@ -2,19 +2,31 @@
 
 Affiche = {}
 
--- ESX direct : groupe du joueur (getGroup) pour le statut VIP. À passer par le bridge
--- au moment du multi-framework.
+-- Framework direct (le bridge n'a pas de « groupe du joueur ») : groupe ESX (getGroup).
+-- QBCore / Qbox / standalone : permission ACE `group.<nom>` (add_principal dans server.cfg).
+local function HasVIPGroup(src)
+    if Bridge.Framework == 'esx' then
+        local xPlayer = Bridge.GetPlayer(src)
+        local ok, group = pcall(function() return xPlayer and xPlayer.getGroup() end)
+        if ok and group and Config.VIPGroups[group] then return true end
+    end
+    for group, allowed in pairs(Config.VIPGroups) do
+        if allowed and IsPlayerAceAllowed(src, 'group.' .. group) then return true end
+    end
+    return false
+end
+
 function Affiche.IsPlayerVIP(src)
-    local xPlayer = ESX and ESX.GetPlayerFromId(src)
-    if not xPlayer then return false end
+    if not Bridge.GetPlayer(src) then return false end
 
     if Config.VIPCheckMethod == 'group' then
-        if Config.VIPGroups[xPlayer.getGroup()] then
+        if HasVIPGroup(src) or Bridge.IsAdmin(src) then
             return true
         end
     elseif Config.VIPCheckMethod == 'custom' then
         -- Écrivez votre propre logique de vérification VIP ici
-        -- Exemple : champ 'vip' dans la table 'users'
+        -- Exemple ESX : champ 'vip' dans la table 'users'
+        -- local xPlayer = Bridge.GetPlayer(src)
         -- return xPlayer.get('vip') == 1 or xPlayer.get('vip') == true
         return false
     end

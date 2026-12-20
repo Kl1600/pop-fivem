@@ -22,4 +22,15 @@ Locales['fr'] = {
     board_placing       = 'Placement du tableau en cours...',
     board_already_placing = 'Vous êtes déjà en train de poser un tableau.',
     board_max_reached   = 'Vous avez déjà posé %d tableaux (maximum).',
+
+    -- Éditeur de peinture (html/nui.html) :
+    board_nui_title         = 'Peinture',
+    board_nui_settings      = 'Paramètres',
+    board_nui_thickness     = 'Épaisseur',
+    board_nui_opacity       = 'Opacité',
+    board_nui_palette       = 'Palette',
+    board_nui_save          = 'Sauvegarder',
+    board_nui_clear         = 'Effacer la toile',
+    board_nui_clear_confirm = 'Effacer tout votre travail ?',
+    board_nui_clear_yes     = 'Effacer',
 }

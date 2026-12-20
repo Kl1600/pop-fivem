@@ -21,7 +21,8 @@ Config.CallbackRateLimit = 10
 -- pop_affiche
 ------------------------------------------------------------------------
 
--- Statut VIP : 'group' (groupe ESX du joueur) ou 'custom' (votre logique dans server/common.lua).
+-- Statut VIP : 'group' (groupe ESX, ou ACE group.<nom> sur QBCore / Qbox / standalone ; admins POP inclus)
+-- ou 'custom' (votre logique dans server/common.lua).
 Config.VIPCheckMethod = 'group'
 
 -- Groupes autorisés à poser, modifier et supprimer des affiches (si VIPCheckMethod = 'group').

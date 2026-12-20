@@ -16,6 +16,29 @@ Locales['fr'] = {
     busy               = 'Vous êtes déjà occupé',
     error              = 'Une erreur est survenue',
 
-    -- Textes propres au script :
-    -- aucun texte côté Lua (tous les textes affichés sont dans html/index.html).
+    -- Textes propres au script (html/index.html) :
+    loading_tab_play       = 'JOUER',
+    loading_tab_lore       = 'LORE',
+    loading_tab_patchnotes = 'PATCHNOTES',
+    loading_join           = 'ACCÉDER AU PLATEAU DE JEU',
+    loading_session        = 'CHARGEMENT DE LA SESSION...',
+    loading_connecting     = 'CONNEXION AU SERVEUR EN COURS...',
+    loading_play_desc      = "Plongez dans une narration dense et mystérieuse où l'influence d'Epsilon dicte les interactions et les enjeux. Que vous soyez un fervent fidèle ou un observateur méfiant, vos actions s'inscrivent dans une trame scénaristique profonde et complexe.",
+    loading_lore_left      = 'NOUVEAU T-SHIRTS',
+    loading_lore_center    = 'NOUVEAU T-SHIRTS',
+    loading_lore_right     = 'C’EST BIEN PIRE QUE CE QUE VOUS CROYIEZ',
+    loading_pn_main_title  = 'NOUVEAUX BUSINESS',
+    loading_pn_main_desc   = "Plongez dans une narration dense et mystérieuse où l'influence d'Epsilon dicte les interactions et les enjeux. ",
+    loading_pn_mid_1       = 'NOUVEAU T-SHIRTS',
+    loading_pn_mid_2       = 'VOTRE TAXI, VOS TARIFS',
+    loading_pn_right_1     = 'BRAQUAGES',
+    loading_pn_right_2     = 'MAJ GANGS & ORGANISATIONS',
+    loading_pn_right_3     = 'COMPORTEMENT DES VOITURES',
+    loading_pn_right_4     = 'NOUVEAUX VEHICULES FIB',
+    loading_music_off      = 'COUPER LA MUSIQUE',
+    loading_music_on       = 'ACTIVER LA MUSIQUE',
+    loading_cue_quit       = 'QUITTER',
+    loading_cue_settings   = 'PARAMÈTRES',
+    loading_cue_navigate   = 'NAVIGUER',
+    loading_cue_select     = 'SÉLECTIONNER',
 }

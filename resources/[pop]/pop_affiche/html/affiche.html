@@ -48,6 +48,8 @@
         // Mode preview pendant le placement
         const params = new URLSearchParams(window.location.search);
         if (params.get('preview') === '1') {
+            // Libellé traduit passé par le Lua dans l'adresse (L('affiche_preview_label'))
+            if (params.get('label')) overlay.textContent = params.get('label');
             overlay.classList.add('visible');
         }
 

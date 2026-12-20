@@ -8,7 +8,7 @@ version '1.1.0'
 description 'Écran de chargement et écran « Accéder au plateau de jeu »'
 
 -- Écran de chargement : le framework n'est pas encore chargé quand il s'affiche.
--- Le bridge est chargé pour suivre le gabarit POP, mais le script ne l'utilise pas.
+-- Le bridge sert seulement à détecter le chargement du personnage (Bridge.OnPlayerLoaded).
 
 shared_scripts {
     'config.lua',

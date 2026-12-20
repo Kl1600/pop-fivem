@@ -288,7 +288,7 @@
 
         <div id="toolsPanel">
             <div class="panel-header">
-                <h2>Peinture</h2>
+                <h2 data-i18n="board_nui_title">Peinture</h2>
             </div>
 
             <div class="panel-content">
@@ -299,11 +299,11 @@
                 </div>
 
                 <div class="section">
-                    <div class="section-title">Paramètres</div>
+                    <div class="section-title" data-i18n="board_nui_settings">Paramètres</div>
                     
                     <div class="control-group">
                         <div class="slider-header">
-                            <span>Épaisseur</span>
+                            <span data-i18n="board_nui_thickness">Épaisseur</span>
                             <span id="thicknessVal">20px</span>
                         </div>
                         <input type="range" id="sliderThickness" min="2" max="150" value="20">
@@ -311,7 +311,7 @@
 
                     <div class="control-group" style="margin-top: 15px;">
                         <div class="slider-header">
-                            <span>Opacité</span>
+                            <span data-i18n="board_nui_opacity">Opacité</span>
                             <span id="opacityVal">75%</span>
                         </div>
                         <input type="range" id="sliderOpacity" min="1" max="100" value="75">
@@ -319,16 +319,16 @@
                 </div>
 
                 <div class="section">
-                    <div class="section-title">Palette</div>
+                    <div class="section-title" data-i18n="board_nui_palette">Palette</div>
                     <div class="color-grid" id="colorGrid"></div>
                     <input type="color" id="customColor" value="#0078d4">
                 </div>
             </div>
 
             <div class="panel-footer">
-                <button class="btn btn-save" id="btnSave">Sauvegarder</button>
-                <button class="btn btn-close" id="btnClose">Annuler</button>
-                <button class="btn btn-clear" id="btnClear">Effacer la toile</button>
+                <button class="btn btn-save" id="btnSave" data-i18n="board_nui_save">Sauvegarder</button>
+                <button class="btn btn-close" id="btnClose" data-i18n="cancel">Annuler</button>
+                <button class="btn btn-clear" id="btnClear" data-i18n="board_nui_clear">Effacer la toile</button>
             </div>
         </div>
     </div>
@@ -347,6 +347,16 @@
             return false;
         };
 
+
+        // Textes : table envoyée par le Lua (GetLocaleTable) à l'ouverture ; le HTML garde le français par défaut
+        function applyLocale(locale) {
+            if (!locale || typeof locale !== 'object') return;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const v = locale[el.dataset.i18n];
+                if (typeof v === 'string') el.textContent = v;
+            });
+            document.documentElement.dir = locale._rtl ? 'rtl' : 'ltr';
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
 
@@ -564,6 +574,7 @@
                 const data = event.data;
                 const action = data.action || data.type;
                 if (action === "openMenu") {
+                    applyLocale(data.locale);
                     
                     document.body.style.display = "flex";
                     
@@ -605,10 +616,10 @@
     </script>
     <div id="confirmModal">
         <div class="modal-box">
-            <p>Effacer tout votre travail ?</p>
+            <p data-i18n="board_nui_clear_confirm">Effacer tout votre travail ?</p>
             <div class="modal-btn-group">
-                <button class="btn btn-confirm-yes" id="btnYes">Effacer</button>
-                <button class="btn btn-confirm-no" id="btnNo">Annuler</button>
+                <button class="btn btn-confirm-yes" id="btnYes" data-i18n="board_nui_clear_yes">Effacer</button>
+                <button class="btn btn-confirm-no" id="btnNo" data-i18n="cancel">Annuler</button>
             </div>
         </div>
     </div>

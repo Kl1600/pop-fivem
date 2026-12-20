@@ -238,24 +238,24 @@
 <body>
     <div class="modal">
         <div class="modal-header">
-            <h2>Poser une affiche</h2>
-            <p>Collez le lien de votre image (Discord, imgur…)</p>
+            <h2 data-i18n="affiche_nui_title">Poser une affiche</h2>
+            <p data-i18n="affiche_nui_subtitle">Collez le lien de votre image (Discord, imgur…)</p>
         </div>
         <div class="modal-body">
             <div class="form-group">
-                <label>Lien de l'image <span style="color:var(--error)">*</span></label>
+                <label><span data-i18n="affiche_nui_link">Lien de l'image</span> <span style="color:var(--error)">*</span></label>
                 <div class="input-wrapper">
-                    <input type="text" id="inputUrl" placeholder="https://cdn.discordapp.com/..." autocomplete="off" />
+                    <input type="text" id="inputUrl" dir="ltr" placeholder="https://cdn.discordapp.com/..." autocomplete="off" />
                 </div>
-                <div class="err-msg" id="errMsg">Ce lien ne semble pas être une image valide.</div>
-                <div class="hint">Exemple : copiez le lien d'une image postée sur Discord ou imgur.</div>
+                <div class="err-msg" id="errMsg" data-i18n="affiche_nui_error">Ce lien ne semble pas être une image valide.</div>
+                <div class="hint" data-i18n="affiche_nui_hint">Exemple : copiez le lien d'une image postée sur Discord ou imgur.</div>
             </div>
             <div class="preview-box" id="previewBox">
-                <img id="previewImg" src="" alt="aperçu" />
+                <img id="previewImg" src="" alt="aperçu" data-i18n-alt="affiche_nui_preview_alt" />
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-cancel" id="btnCancel">Annuler</button>
+            <button class="btn btn-cancel" id="btnCancel" data-i18n="cancel">Annuler</button>
             <button class="btn btn-save"   id="btnSave" disabled>Poser l'affiche</button>
         </div>
     </div>
@@ -269,6 +269,21 @@
         const previewImg = document.getElementById('previewImg');
 
         let previewTimer = null;
+
+        // Textes : table envoyée par le Lua (GetLocaleTable) à l'ouverture ; le HTML garde le français par défaut
+        let T = {};
+        const t = (key, fallback) => (typeof T[key] === 'string' ? T[key] : (fallback !== undefined ? fallback : key));
+        function applyLocale(locale) {
+            if (!locale || typeof locale !== 'object') return;
+            T = locale;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t(el.dataset.i18n, el.textContent);
+            });
+            document.querySelectorAll('[data-i18n-alt]').forEach(el => {
+                el.alt = t(el.dataset.i18nAlt, el.alt);
+            });
+            document.documentElement.dir = T._rtl ? 'rtl' : 'ltr';
+        }
 
         function looksLikeImage(url) {
             return /^https?:\/\/.+/i.test(url.trim());
@@ -318,11 +333,12 @@
 
         window.addEventListener('message', (e) => {
             if (e.data.action !== 'openMenu') return;
+            applyLocale(e.data.locale);
             inputUrl.value = e.data.image_url || '';
             btnSave.disabled = true;
             previewBox.classList.remove('show');
             errMsg.classList.remove('show');
-            btnSave.textContent = e.data.dbId ? 'Enregistrer' : "Poser l'affiche";
+            btnSave.textContent = e.data.dbId ? t('affiche_nui_save') : t('affiche_nui_place');
             document.body.style.display = 'flex';
             if (e.data.image_url) {
                 btnSave.disabled = false;

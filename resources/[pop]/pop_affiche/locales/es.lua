@@ -1,0 +1,45 @@
+-- Español
+Locales['es'] = {
+    -- Kit común (no borrar)
+    cancel             = 'Cancelar',
+    confirm            = 'Confirmar',
+    close              = 'Cerrar',
+    interact           = 'Interactuar',
+    progress_cancelled = 'Acción cancelada',
+    no_permission      = 'No tienes permiso',
+    wrong_job          = 'No tienes el trabajo necesario',
+    too_far            = 'Estás demasiado lejos',
+    not_enough_money   = 'No tienes suficiente dinero',
+    missing_item       = 'Necesitas: %s',
+    inventory_full     = 'Tu inventario está lleno',
+    cooldown           = 'Espera %s s más',
+    busy               = 'Ya estás ocupado',
+    error              = 'Se ha producido un error',
+
+    -- Textos del script:
+    affiche_title          = 'Cartel',
+    affiche_edit           = 'Editar el cartel',
+    affiche_delete         = 'Quitar el cartel',
+    affiche_delete_header  = 'Quitar',
+    affiche_delete_confirm = '¿Quitar este cartel?',
+    affiche_vip_edit       = 'Solo los miembros <b>VIP</b> pueden editar los carteles.',
+    affiche_vip_delete     = 'Solo los miembros <b>VIP</b> pueden quitar los carteles.',
+    affiche_vip_place      = 'Solo los miembros <b>VIP</b> pueden colocar carteles.',
+    affiche_already_placing = 'Ya estás colocando un cartel.',
+    affiche_vip_save_error = '¡Solo los miembros VIP pueden colocar carteles!',
+    affiche_vip_delete_error = '¡Solo los miembros VIP pueden quitar carteles!',
+    affiche_bad_link       = 'Enlace no válido: usa un enlace http(s) a una imagen.',
+    affiche_sql_update     = '¡Error SQL al actualizar!',
+    affiche_sql_create     = '¡Error SQL al crear!',
+    affiche_preview_label  = 'CARTEL',
+
+    -- Ventana del enlace (html/nui.html):
+    affiche_nui_title       = 'Colocar un cartel',
+    affiche_nui_subtitle    = 'Pega el enlace de tu imagen (Discord, imgur…)',
+    affiche_nui_link        = 'Enlace de la imagen',
+    affiche_nui_error       = 'Este enlace no parece una imagen válida.',
+    affiche_nui_hint        = 'Ejemplo: copia el enlace de una imagen publicada en Discord o imgur.',
+    affiche_nui_preview_alt = 'vista previa',
+    affiche_nui_save        = 'Guardar',
+    affiche_nui_place       = 'Colocar el cartel',
+}

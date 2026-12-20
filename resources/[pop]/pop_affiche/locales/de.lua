@@ -1,0 +1,45 @@
+-- Deutsch
+Locales['de'] = {
+    -- Gemeinsames Kit (nicht löschen)
+    cancel             = 'Abbrechen',
+    confirm            = 'Bestätigen',
+    close              = 'Schließen',
+    interact           = 'Interagieren',
+    progress_cancelled = 'Aktion abgebrochen',
+    no_permission      = 'Du hast keine Berechtigung',
+    wrong_job          = 'Du hast nicht den nötigen Job',
+    too_far            = 'Du bist zu weit weg',
+    not_enough_money   = 'Nicht genug Geld',
+    missing_item       = 'Du brauchst: %s',
+    inventory_full     = 'Dein Inventar ist voll',
+    cooldown           = 'Warte noch %s s',
+    busy               = 'Du bist schon beschäftigt',
+    error              = 'Ein Fehler ist aufgetreten',
+
+    -- Texte des Skripts:
+    affiche_title          = 'Plakat',
+    affiche_edit           = 'Plakat bearbeiten',
+    affiche_delete         = 'Plakat entfernen',
+    affiche_delete_header  = 'Entfernen',
+    affiche_delete_confirm = 'Dieses Plakat entfernen?',
+    affiche_vip_edit       = 'Nur <b>VIP</b>-Mitglieder können Plakate bearbeiten.',
+    affiche_vip_delete     = 'Nur <b>VIP</b>-Mitglieder können Plakate entfernen.',
+    affiche_vip_place      = 'Nur <b>VIP</b>-Mitglieder können Plakate aufhängen.',
+    affiche_already_placing = 'Du hängst schon ein Plakat auf.',
+    affiche_vip_save_error = 'Nur VIP-Mitglieder können Plakate aufhängen!',
+    affiche_vip_delete_error = 'Nur VIP-Mitglieder können Plakate entfernen!',
+    affiche_bad_link       = 'Ungültiger Link: nutze einen http(s)-Link zu einem Bild.',
+    affiche_sql_update     = 'SQL-Fehler beim Aktualisieren!',
+    affiche_sql_create     = 'SQL-Fehler beim Erstellen!',
+    affiche_preview_label  = 'PLAKAT',
+
+    -- Link-Fenster (html/nui.html):
+    affiche_nui_title       = 'Plakat aufhängen',
+    affiche_nui_subtitle    = 'Füge den Link deines Bildes ein (Discord, imgur…)',
+    affiche_nui_link        = 'Bildlink',
+    affiche_nui_error       = 'Dieser Link scheint kein gültiges Bild zu sein.',
+    affiche_nui_hint        = 'Beispiel: kopiere den Link eines Bildes von Discord oder imgur.',
+    affiche_nui_preview_alt = 'Vorschau',
+    affiche_nui_save        = 'Speichern',
+    affiche_nui_place       = 'Plakat aufhängen',
+}

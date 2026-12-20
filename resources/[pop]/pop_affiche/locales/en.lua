@@ -1,0 +1,45 @@
+-- English
+Locales['en'] = {
+    -- Common kit (do not remove)
+    cancel             = 'Cancel',
+    confirm            = 'Confirm',
+    close              = 'Close',
+    interact           = 'Interact',
+    progress_cancelled = 'Action cancelled',
+    no_permission      = "You don't have permission",
+    wrong_job          = "You don't have the required job",
+    too_far            = 'You are too far away',
+    not_enough_money   = 'Not enough money',
+    missing_item       = 'You need: %s',
+    inventory_full     = 'Your inventory is full',
+    cooldown           = 'Wait %s more s',
+    busy               = 'You are already busy',
+    error              = 'An error occurred',
+
+    -- Script texts:
+    affiche_title          = 'Poster',
+    affiche_edit           = 'Edit poster',
+    affiche_delete         = 'Remove poster',
+    affiche_delete_header  = 'Remove',
+    affiche_delete_confirm = 'Remove this poster?',
+    affiche_vip_edit       = 'Only <b>VIP</b> members can edit posters.',
+    affiche_vip_delete     = 'Only <b>VIP</b> members can remove posters.',
+    affiche_vip_place      = 'Only <b>VIP</b> members can put up posters.',
+    affiche_already_placing = 'Already putting up a poster.',
+    affiche_vip_save_error = 'Only VIP members can put up posters!',
+    affiche_vip_delete_error = 'Only VIP members can remove posters!',
+    affiche_bad_link       = 'Invalid link: use an http(s) link to an image.',
+    affiche_sql_update     = 'SQL error while updating!',
+    affiche_sql_create     = 'SQL error while creating!',
+    affiche_preview_label  = 'POSTER',
+
+    -- Link window (html/nui.html):
+    affiche_nui_title       = 'Put up a poster',
+    affiche_nui_subtitle    = 'Paste your image link (Discord, imgur…)',
+    affiche_nui_link        = 'Image link',
+    affiche_nui_error       = "This link doesn't look like a valid image.",
+    affiche_nui_hint        = 'Example: copy the link of an image posted on Discord or imgur.',
+    affiche_nui_preview_alt = 'preview',
+    affiche_nui_save        = 'Save',
+    affiche_nui_place       = 'Put up poster',
+}

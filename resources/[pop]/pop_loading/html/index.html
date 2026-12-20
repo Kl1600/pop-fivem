@@ -328,9 +328,9 @@
 
         <!-- Onglets -->
         <div class="tabs">
-            <div class="tab active" onclick="switchTab('jouer')">JOUER</div>
-            <div class="tab" onclick="switchTab('lore')">LORE</div>
-            <div class="tab" onclick="switchTab('patchnotes')">PATCHNOTES</div>
+            <div class="tab active" data-tab="jouer" data-i18n="loading_tab_play" onclick="switchTab('jouer')">JOUER</div>
+            <div class="tab" data-tab="lore" data-i18n="loading_tab_lore" onclick="switchTab('lore')">LORE</div>
+            <div class="tab" data-tab="patchnotes" data-i18n="loading_tab_patchnotes" onclick="switchTab('patchnotes')">PATCHNOTES</div>
         </div>
 
         <!-- CONTENU: JOUER -->
@@ -346,7 +346,7 @@
             <div class="jouer-gradient"></div>
             <div class="jouer-text-block">
                 <div class="jouer-text-title" id="btn-rejoindre">ACCÉDER AU PLATEAU DE JEU</div>
-                <div class="jouer-text-desc">Plongez dans une narration dense et mystérieuse où l'influence d'Epsilon dicte les interactions et les enjeux. Que vous soyez un fervent fidèle ou un observateur méfiant, vos actions s'inscrivent dans une trame scénaristique profonde et complexe.</div>
+                <div class="jouer-text-desc" data-i18n="loading_play_desc">Plongez dans une narration dense et mystérieuse où l'influence d'Epsilon dicte les interactions et les enjeux. Que vous soyez un fervent fidèle ou un observateur méfiant, vos actions s'inscrivent dans une trame scénaristique profonde et complexe.</div>
             </div>
             <!-- Interactive Hover Layer -->
             <div class="hover-box" id="hover-jouer" style="width: 1736px; height: 830px; left: 91px; top: 125px;"></div>
@@ -357,19 +357,19 @@
             <!-- Left Block -->
             <img class="lore-img-left-1" src="img/jouer_1.webp" />
             <div class="lore-grad-left"></div>
-            <div class="lore-title-left">NOUVEAU T-SHIRTS</div>
+            <div class="lore-title-left" data-i18n="loading_lore_left">NOUVEAU T-SHIRTS</div>
             <div class="hover-box" style="width: 416px; height: 830px; left: 91px; top: 124px;"></div>
  
             <!-- Center Block -->
             <img class="lore-img-center-1" src="img/jouer_4.webp" />
             <div class="lore-grad-center"></div>
-            <div class="lore-title-center">NOUVEAU T-SHIRTS</div>
+            <div class="lore-title-center" data-i18n="loading_lore_center">NOUVEAU T-SHIRTS</div>
             <div class="hover-box" style="width: 416px; height: 830px; left: 531px; top: 124px;"></div>
  
             <!-- Right Block -->
             <img class="lore-img-right" src="img/pn_3.jpg" />
             <div class="lore-grad-right"></div>
-            <div class="lore-title-right">C’EST BIEN PIRE QUE CE QUE VOUS CROYIEZ</div>
+            <div class="lore-title-right" data-i18n="loading_lore_right">C’EST BIEN PIRE QUE CE QUE VOUS CROYIEZ</div>
             <div class="hover-box" style="width: 856px; height: 830px; left: 971px; top: 124px;"></div>
         </div>
 
@@ -378,44 +378,44 @@
             <!-- Left Block -->
             <img class="pn-img-main" src="img/lore_2.webp" />
             <div class="pn-grad-main"></div>
-            <div class="pn-title-main">NOUVEAUX BUSINESS</div>
-            <div class="pn-desc-main">Plongez dans une narration dense et mystérieuse où l'influence d'Epsilon dicte les interactions et les enjeux. </div>
+            <div class="pn-title-main" data-i18n="loading_pn_main_title">NOUVEAUX BUSINESS</div>
+            <div class="pn-desc-main" data-i18n="loading_pn_main_desc">Plongez dans une narration dense et mystérieuse où l'influence d'Epsilon dicte les interactions et les enjeux. </div>
             <div class="hover-box" style="width: 565px; height: 830px; left: 91px; top: 125px;"></div>
  
             <!-- Middle Block 1 -->
             <img class="pn-img-mid-1" src="img/jouer_2.jpg" />
             <div class="pn-grad-mid-1"></div>
-            <div class="pn-title-mid-1">NOUVEAU T-SHIRTS</div>
+            <div class="pn-title-mid-1" data-i18n="loading_pn_mid_1">NOUVEAU T-SHIRTS</div>
             <div class="hover-box" style="width: 559px; height: 404px; left: 680px; top: 125px;"></div>
  
             <!-- Middle Block 2 -->
             <img class="pn-img-mid-2" src="img/jouer_3.jpg" />
             <div class="pn-grad-mid-2"></div>
-            <div class="pn-title-mid-2">VOTRE TAXI, VOS TARIFS</div>
+            <div class="pn-title-mid-2" data-i18n="loading_pn_mid_2">VOTRE TAXI, VOS TARIFS</div>
             <div class="hover-box" style="width: 559px; height: 404px; left: 680px; top: 551px;"></div>
  
             <!-- Right Block 1 -->
             <img class="pn-img-right-1" src="img/pn_2.webp" />
             <div class="pn-grad-right-1"></div>
-            <div class="pn-title-right-1">BRAQUAGES</div>
+            <div class="pn-title-right-1" data-i18n="loading_pn_right_1">BRAQUAGES</div>
             <div class="hover-box" style="width: 564px; height: 191px; left: 1263px; top: 125px;"></div>
  
             <!-- Right Block 2 -->
             <img class="pn-img-right-2" src="img/pn_1.webp" />
             <div class="pn-grad-right-2"></div>
-            <div class="pn-title-right-2">MAJ GANGS & ORGANISATIONS</div>
+            <div class="pn-title-right-2" data-i18n="loading_pn_right_2">MAJ GANGS & ORGANISATIONS</div>
             <div class="hover-box" style="width: 564px; height: 191px; left: 1263px; top: 338px;"></div>
  
             <!-- Right Block 3 -->
             <img class="pn-img-right-3" src="img/lore_1.webp" />
             <div class="pn-grad-right-3"></div>
-            <div class="pn-title-right-3">COMPORTEMENT DES VOITURES</div>
+            <div class="pn-title-right-3" data-i18n="loading_pn_right_3">COMPORTEMENT DES VOITURES</div>
             <div class="hover-box" style="width: 564px; height: 191px; left: 1263px; top: 551px;"></div>
  
             <!-- Right Block 4 -->
             <img class="pn-img-right-4" src="img/pn_4.jpg" />
             <div class="pn-grad-right-4"></div>
-            <div class="pn-title-right-4">NOUVEAUX VEHICULES FIB</div>
+            <div class="pn-title-right-4" data-i18n="loading_pn_right_4">NOUVEAUX VEHICULES FIB</div>
             <div class="hover-box" style="width: 564px; height: 191px; left: 1263px; top: 764px;"></div>
         </div>
 
@@ -435,20 +435,20 @@
             </div>
             <div class="cue-group">
                 <span class="keycap">Esc</span>
-                <span class="cue-label">QUITTER</span>
+                <span class="cue-label" data-i18n="loading_cue_quit">QUITTER</span>
             </div>
             <div class="cue-group">
                 <span class="keycap">P</span>
-                <span class="cue-label">PARAMÈTRES</span>
+                <span class="cue-label" data-i18n="loading_cue_settings">PARAMÈTRES</span>
             </div>
             <div class="cue-group">
                 <span class="keycap">Q</span>
                 <span class="keycap">E</span>
-                <span class="cue-label">NAVIGUER</span>
+                <span class="cue-label" data-i18n="loading_cue_navigate">NAVIGUER</span>
             </div>
             <div class="cue-group">
                 <span class="keycap">↵</span>
-                <span class="cue-label">SÉLECTIONNER</span>
+                <span class="cue-label" data-i18n="loading_cue_select">SÉLECTIONNER</span>
             </div>
         </div>
 
@@ -464,13 +464,53 @@
         window.addEventListener('resize', onResize);
         onResize(); // Initial call
 
+        // --- Textes (locales/*.lua) ---
+        // L'écran natif s'affiche avant les scripts client : le HTML et FALLBACK gardent le français
+        // jusqu'à la réception de GetLocaleTable() (messages clientReady / showJoinScreen).
+        const FALLBACK = {
+            loading_join: "ACCÉDER AU PLATEAU DE JEU",
+            loading_session: "CHARGEMENT DE LA SESSION...",
+            loading_connecting: "CONNEXION AU SERVEUR EN COURS...",
+            loading_music_off: "COUPER LA MUSIQUE",
+            loading_music_on: "ACTIVER LA MUSIQUE",
+        };
+        let T = {};
+        let localeApplied = false;
+        let joinState = null; // 'join' | 'session' | 'connecting' : texte actuel du bouton
+        const t = (key) => (typeof T[key] === 'string' ? T[key] : (FALLBACK[key] || key));
+
+        function setJoinText(state) {
+            joinState = state;
+            const btn = document.getElementById('btn-rejoindre');
+            if (btn) btn.textContent = t('loading_' + state);
+        }
+
+        let musicLabelKey = 'loading_music_off'; // texte actuel du repère « M »
+        function setMusicLabel(key) {
+            musicLabelKey = key;
+            const musicLabel = document.getElementById('music-label');
+            if (musicLabel) musicLabel.textContent = t(key);
+        }
+
+        function applyLocale(locale) {
+            if (localeApplied || !locale || typeof locale !== 'object') return;
+            localeApplied = true;
+            T = locale;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                if (typeof T[el.dataset.i18n] === 'string') el.textContent = T[el.dataset.i18n];
+            });
+            document.documentElement.dir = T._rtl ? 'rtl' : 'ltr';
+            if (joinState) setJoinText(joinState);
+            setMusicLabel(musicLabelKey);
+        }
+
         // --- Système d'onglets ---
         function switchTab(tabId) {
             document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.content-area').forEach(el => el.classList.remove('active'));
             
             const tabs = Array.from(document.querySelectorAll('.tab'));
-            const clickedTab = tabs.find(el => el.textContent.trim().toLowerCase() === tabId.toLowerCase());
+            const clickedTab = tabs.find(el => el.dataset.tab === tabId);
             if (clickedTab) clickedTab.classList.add('active');
             
             const targetArea = document.getElementById(`tab-${tabId}`);
@@ -511,20 +551,19 @@
 
         function toggleMusic() {
             const bgMusic = document.getElementById('loading-music');
-            const musicLabel = document.getElementById('music-label');
             const musicKey = document.getElementById('music-key');
             if (!bgMusic) return;
 
             if (bgMusic.paused) {
                 bgMusic.play().then(() => {
-                    if (musicLabel) musicLabel.textContent = "COUPER LA MUSIQUE";
+                    setMusicLabel('loading_music_off');
                     if (musicKey) musicKey.textContent = "M";
                 }).catch(err => {
                     console.log("Erreur lors de la lecture de la musique:", err);
                 });
             } else {
                 bgMusic.pause();
-                if (musicLabel) musicLabel.textContent = "ACTIVER LA MUSIQUE";
+                setMusicLabel('loading_music_on');
                 if (musicKey) musicKey.textContent = "M";
             }
         }
@@ -542,7 +581,7 @@
 
             const btn = document.getElementById('btn-rejoindre');
             if (btn) {
-                btn.textContent = "ACCÉDER AU PLATEAU DE JEU";
+                setJoinText('join');
                 btn.classList.remove('loading-state');
                 btn.classList.add('pulse-text');
             }
@@ -594,9 +633,9 @@
             const hoverBox = document.getElementById('hover-jouer');
             if (btn) {
                 if (isNuiPage) {
-                    btn.textContent = "CHARGEMENT DE LA SESSION...";
+                    setJoinText('session');
                 } else {
-                    btn.textContent = "CONNEXION AU SERVEUR EN COURS...";
+                    setJoinText('connecting');
                 }
                 btn.classList.remove('pulse-text');
                 btn.classList.add('loading-state');
@@ -609,6 +648,7 @@
 
         window.addEventListener("message", function (e) {
             const data = e.data;
+            if (data && data.locale) applyLocale(data.locale);
             
             // Événement périodique signalant que le script client est prêt
             if (data.action === 'clientReady') {
@@ -678,7 +718,7 @@
         function getActiveTabId() {
             const activeTab = document.querySelector('.tab.active');
             if (activeTab) {
-                return activeTab.textContent.trim().toLowerCase();
+                return activeTab.dataset.tab;
             }
             return 'jouer';
         }

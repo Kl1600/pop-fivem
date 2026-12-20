@@ -13,6 +13,11 @@ function Affiche.IsVec(t)
     return type(t) == 'table' and type(t.x) == 'number' and type(t.y) == 'number' and type(t.z) == 'number'
 end
 
+-- Encodage d'un texte pour l'adresse de la page DUI (libellé traduit de l'aperçu)
+function Affiche.URLEncode(str)
+    return (tostring(str):gsub('([^%w%-%_%.%~])', function(c) return ('%%%02X'):format(c:byte()) end))
+end
+
 function Affiche.Notify(message, duration)
     Bridge.Notify({ title = L('affiche_title'), message = message, image = Config.NotifyImage, duration = duration or 5000 })
 end
@@ -25,7 +30,7 @@ local function EditAffiche(dbId)
             SetNuiFocus(true, true)
             Wait(200)
             local data = Affiche.data[dbId]
-            SendNUIMessage({ action = 'openMenu', dbId = dbId, image_url = data and data.image_url or '' })
+            SendNUIMessage({ action = 'openMenu', dbId = dbId, image_url = data and data.image_url or '', locale = GetLocaleTable() })
         else
             Affiche.Notify(L('affiche_vip_edit'))
         end

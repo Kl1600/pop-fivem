@@ -31,4 +31,15 @@ Locales['fr'] = {
     affiche_bad_link       = 'Lien invalide : utilisez un lien http(s) vers une image.',
     affiche_sql_update     = 'Erreur SQL lors de la mise à jour !',
     affiche_sql_create     = 'Erreur SQL lors de la creation !',
+    affiche_preview_label  = 'AFFICHE',
+
+    -- Fenêtre du lien (html/nui.html) :
+    affiche_nui_title       = 'Poser une affiche',
+    affiche_nui_subtitle    = 'Collez le lien de votre image (Discord, imgur…)',
+    affiche_nui_link        = "Lien de l'image",
+    affiche_nui_error       = 'Ce lien ne semble pas être une image valide.',
+    affiche_nui_hint        = "Exemple : copiez le lien d'une image postée sur Discord ou imgur.",
+    affiche_nui_preview_alt = 'aperçu',
+    affiche_nui_save        = 'Enregistrer',
+    affiche_nui_place       = "Poser l'affiche",
 }

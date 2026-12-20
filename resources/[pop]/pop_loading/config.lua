@@ -20,4 +20,4 @@ Config.CallbackRateLimit = 10
 ------------------------------------------------------------------------
 -- pop_loading
 ------------------------------------------------------------------------
--- Aucun réglage propre : textes, images et musique sont dans html/index.html.
+-- Aucun réglage propre : textes dans locales/*.lua, images et musique dans html/.

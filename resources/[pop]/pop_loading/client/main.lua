@@ -2,6 +2,10 @@ local isJoinNuiActive = false
 local hasClickedJoin = false
 local transitionFinished = false
 
+-- Textes de l'écran (locales/*.lua), envoyés aux deux pages : loadscreen natif et ui_page
+local localeTable = GetLocaleTable()
+local localeJson = json.encode({ action = "clientReady", locale = localeTable })
+
 -- Flag posé par pop_charcreator pendant toute la création
 local function creatorOpen()
     return LocalPlayer.state.charcreatorOpen == true
@@ -22,7 +26,8 @@ AddEventHandler("vfw:loading:showJoinNUI", function()
     isJoinNuiActive = true
     SetNuiFocus(true, true)
     SendNUIMessage({
-        action = "showJoinScreen"
+        action = "showJoinScreen",
+        locale = localeTable
     })
 end)
 
@@ -117,6 +122,7 @@ RegisterNUICallback('closeUI', function(data, cb)
         end)
 
         -- Activer le HUD (les bars de vie, faim, soif, etc.)
+        -- Framework direct : évènement local du HUD ESX, sans effet si personne ne l'écoute.
         TriggerEvent("esx:loadingScreenOff")
     end)
 
@@ -155,13 +161,12 @@ Citizen.CreateThread(function()
     while not hasClickedJoin do
         -- Pour l'UI interactive (ui_page)
         SendNUIMessage({
-            action = "clientReady"
+            action = "clientReady",
+            locale = localeTable
         })
         -- Pour l'écran de chargement natif (loadscreen), seulement tant qu'il est affiché
         if GetIsLoadingScreenActive() then
-            SendLoadingScreenMessage(json.encode({
-                action = "clientReady"
-            }))
+            SendLoadingScreenMessage(localeJson)
         end
         Citizen.Wait(1000)
     end
@@ -175,9 +180,9 @@ Citizen.CreateThread(function()
         TriggerEvent("vfw:loading:showJoinNUI")
     end
 end)
--- ESX : afficher l'écran « Accéder au plateau de jeu » dès que le joueur est chargé,
+-- Afficher l'écran « Accéder au plateau de jeu » dès que le personnage est chargé (tout framework),
 -- au lieu d'attendre le délai de secours de 15 s (joueur figé en attendant).
-RegisterNetEvent('esx:playerLoaded', function()
+Bridge.OnPlayerLoaded(function()
     SetTimeout(1000, function()
         if not isJoinNuiActive and not hasClickedJoin then
             TriggerEvent("vfw:loading:showJoinNUI")
