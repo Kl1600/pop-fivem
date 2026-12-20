@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -38,19 +38,22 @@
   #call.sent { color: rgba(255,255,255,.5); }
   #call.sent .key { display: none; }
   #call.sent .done { display: inline; }
+  /* Arabe (dir="rtl") : pas d'espacement entre les lettres (il casse l'écriture liée). */
+  html[dir="rtl"] .title, html[dir="rtl"] .sub, html[dir="rtl"] #call { letter-spacing: 0; }
 </style>
   <link rel="stylesheet" href="glass.css">
 </head>
 <body>
   <div id="death">
     <div class="stack">
-      <div class="title" id="title">Vous êtes mort</div>
-      <div class="sub" id="respawnIn">Transfert à l'hôpital dans</div>
+      <div class="title" id="title" data-i18n="title"></div>
+      <div class="sub" id="respawnIn" data-i18n="respawn_in"></div>
       <div class="timer" id="timer">05:00</div>
       <div class="bar"><div id="progress"></div></div>
-      <div id="call"><span class="key" id="key">G</span><i class="fas fa-check done"></i><span id="callText">Appeler les secours</span></div>
+      <div id="call"><span class="key" id="key">G</span><i class="fas fa-check done"></i><span id="callText" data-i18n="call_key"></span></div>
     </div>
   </div>
+<script src="i18n.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   let texts = {}, total = 300;
@@ -64,15 +67,15 @@
   };
   const setCallReady = () => {
     $('call').classList.remove('sent');
-    $('callText').textContent = texts.callKey || 'Appeler les secours';
+    $('callText').textContent = texts.callKey || T('call_key');
   };
   window.addEventListener('message', (e) => {
     const d = e.data || {};
     if (d.action === 'show') {
       texts = d.texts || {};
       total = d.total || d.seconds || 300;
-      $('title').textContent = texts.title || 'Vous êtes mort';
-      $('respawnIn').textContent = texts.respawnIn || '';
+      $('title').textContent = texts.title || T('title');
+      $('respawnIn').textContent = texts.respawnIn || T('respawn_in');
       $('key').textContent = texts.key || 'G';
       setCallReady();
       setTime(d.seconds);
@@ -81,7 +84,7 @@
       setTime(d.seconds);
     } else if (d.action === 'called') {
       $('call').classList.add('sent');
-      $('callText').textContent = texts.callSent || 'Secours appelés';
+      $('callText').textContent = texts.callSent || T('call_sent');
     } else if (d.action === 'callReady') {
       setCallReady();
     } else if (d.action === 'hide') {

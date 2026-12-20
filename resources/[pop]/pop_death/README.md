@@ -14,7 +14,7 @@ Mort du joueur : écran « Vous êtes mort », appel des secours, réapparition 
 | Fichier | Rôle |
 |---|---|
 | `config.lua` | délai, touche, cooldown d'appel, hôpitaux, faim/soif à la réapparition |
-| `locales/fr.lua` | textes |
+| `locales/*.lua` | textes (fr, en, es, de, ar), aussi ceux de l'écran |
 | `client/main.lua` | détection, écran, appel, réapparition |
 | `server/main.lua` | heure de la mort, contrôle du délai, choix de l'hôpital, appel |
 | `html/index.html` | écran |

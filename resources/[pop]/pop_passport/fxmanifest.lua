@@ -13,6 +13,7 @@ files {
     'html/index.html',
     'html/style.css',
     'html/script.js',
+    'html/i18n.js',
     'html/usapassport.webp',
     'html/mexicopassport.webp',
 }

@@ -30,8 +30,9 @@ local function startEscThread()
     end)
 end
 
--- Mois pour formater les dates "JJ MMM AAAA"
-local MONTHS = { 'JAN','FÉV','MARS','AVR','MAI','JUIN','JUIL','AOÛT','SEP','OCT','NOV','DÉC' }
+-- Mois pour formater les dates "JJ MMM AAAA" (locales : months_short, séparés par des virgules)
+local MONTHS = {}
+for m in L('months_short'):gmatch('[^,]+') do MONTHS[#MONTHS + 1] = m end
 
 -- Formate une date stockée 'AAAA-MM-JJ' (ou 'JJ/MM/AAAA') -> "JJ MMM AAAA"
 local function formatDate(str)
@@ -92,6 +93,12 @@ RegisterNUICallback('close', function(_, cb)
     SetNuiFocus(false, false)
     if cb then cb('ok') end
 end)
+
+-- Aide de la commande admin dans le chat
+TriggerEvent('chat:addSuggestion', '/givepassport', L('cmd_help'), {
+    { name = 'id', help = L('cmd_arg_id') },
+    { name = 'type', help = L('cmd_arg_type') },
+})
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end

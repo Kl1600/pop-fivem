@@ -35,7 +35,7 @@ function ensureEls(key) {
   label.className = 'label';
   label.innerHTML =
     '<span class="name"><i class="' + (ICONS[key] || '') + '"></i><span class="txt"></span></span>' +
-    '<span class="hp"><b></b> <small>santé</small></span>' +
+    '<span class="hp"><b></b> <small></small></span>' +
     '<span class="bar"><i></i></span>';
 
   const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -99,6 +99,7 @@ function update(parts) {
 
     els.label.querySelector('.name .txt').textContent = p.label;
     els.label.querySelector('.hp b').textContent = p.hp + '%';
+    els.label.querySelector('.hp small').textContent = T('ui_health');
     els.label.querySelector('.bar > i').style.width = Math.max(0, Math.min(100, p.hp)) + '%';
 
     // Ligne de liaison

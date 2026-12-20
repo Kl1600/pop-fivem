@@ -28,6 +28,7 @@ ui_page 'html/index.html'
 files {
     'html/glass.css',
     'html/index.html',
+    'html/i18n.js',
 }
 
 escrow_ignore {

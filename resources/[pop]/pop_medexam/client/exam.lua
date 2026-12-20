@@ -86,38 +86,70 @@ local function startExam(targetPed)
   end)
 end
 
--- Cible sur tous les joueurs. ox_target direct : le bridge n'a pas encore d'équivalent
--- « tous les joueurs » (addGlobalPlayer).
-CreateThread(function()
-  exports.ox_target:addGlobalPlayer({
-    {
-      name        = 'pop_medexam_examine',
-      icon        = 'fas fa-heart-pulse',
-      label       = L('target_examine'),
-      distance    = Config.TargetDistance,
-      canInteract = function() return hasEmsJob() and not examining end,
-      onSelect    = function(data)
-        startExam(data.entity)
-      end,
-    },
-    {
-      name        = 'pop_medexam_treat',
-      icon        = 'fas fa-briefcase-medical',
-      label       = L('target_treat'),
-      distance    = Config.TargetDistance,
-      canInteract = function() return hasEmsJob() end,
-      onSelect    = function(data)
-        local tp = NetworkGetPlayerIndexFromPed(data.entity)
-        if tp ~= -1 then
-          TriggerServerEvent('pop_medexam:treat', GetPlayerServerId(tp))
-        end
-      end,
-    },
-  })
-end)
+-- Cible sur tous les joueurs. Le bridge n'a pas encore de ciblage « tous les joueurs » :
+-- petit adaptateur local. ox_target / qb-target : option globale joueur (comme à l'origine) ;
+-- sinon (touche E du bridge) : modèles freemode, limité aux autres joueurs.
+local OPTIONS = {
+  { name = 'pop_medexam_examine', icon = 'fas fa-heart-pulse', label = L('target_examine'),
+    canInteract = function() return hasEmsJob() and not examining end,
+    onSelect = function(entity) startExam(entity) end },
+  { name = 'pop_medexam_treat', icon = 'fas fa-briefcase-medical', label = L('target_treat'),
+    canInteract = function() return hasEmsJob() end,
+    onSelect = function(entity)
+      local tp = NetworkGetPlayerIndexFromPed(entity)
+      if tp ~= -1 then
+        TriggerServerEvent('pop_medexam:treat', GetPlayerServerId(tp))
+      end
+    end },
+}
+local promptTarget = nil
+
+local function addTargets()
+  local sys = Bridge.TargetSystem
+  if sys == 'ox_target' and GetResourceState('ox_target') == 'started' then
+    local opts = {}
+    for i, o in ipairs(OPTIONS) do
+      opts[i] = {
+        name = o.name, icon = o.icon, label = o.label, distance = Config.TargetDistance,
+        canInteract = o.canInteract,
+        onSelect = function(data) o.onSelect(data.entity) end,
+      }
+    end
+    exports.ox_target:addGlobalPlayer(opts)
+  elseif sys == 'qb-target' and GetResourceState('qb-target') == 'started' then
+    local opts = {}
+    for i, o in ipairs(OPTIONS) do
+      opts[i] = {
+        icon = o.icon, label = o.label, canInteract = o.canInteract,
+        action = function(entity) o.onSelect(entity) end,
+      }
+    end
+    exports['qb-target']:AddGlobalPlayer({ options = opts, distance = Config.TargetDistance })
+  else
+    local opts = {}
+    for i, o in ipairs(OPTIONS) do
+      opts[i] = {
+        icon = o.icon, label = o.label, distance = Config.TargetDistance,
+        canInteract = function(entity)
+          return entity ~= nil and entity ~= PlayerPedId() and IsPedAPlayer(entity) and o.canInteract()
+        end,
+        onSelect = o.onSelect,
+      }
+    end
+    promptTarget = Bridge.Target.AddModel({ 'mp_m_freemode_01', 'mp_f_freemode_01' }, opts)
+  end
+end
+
+CreateThread(addTargets)
 
 AddEventHandler('onResourceStop', function(res)
   if res ~= GetCurrentResourceName() then return end
   stopExam()
-  pcall(function() exports.ox_target:removeGlobalPlayer({ 'pop_medexam_examine', 'pop_medexam_treat' }) end)
+  if GetResourceState('ox_target') == 'started' then
+    pcall(function() exports.ox_target:removeGlobalPlayer({ 'pop_medexam_examine', 'pop_medexam_treat' }) end)
+  end
+  if GetResourceState('qb-target') == 'started' then
+    pcall(function() exports['qb-target']:RemoveGlobalPlayer({ L('target_examine'), L('target_treat') }) end)
+  end
+  if promptTarget then Bridge.Target.Remove(promptTarget) end
 end)

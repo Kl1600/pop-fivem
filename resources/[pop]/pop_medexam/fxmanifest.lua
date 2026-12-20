@@ -7,11 +7,6 @@ author 'KL'
 version '1.1.0'
 description 'POP Medical Examination - examen des blessures par zone du corps'
 
-dependencies {
-  'es_extended',
-  'ox_target'
-}
-
 shared_scripts {
   'config.lua',
   'shared/*.lua',
@@ -36,6 +31,7 @@ files {
   'html/index.html',
   'html/styles.css',
   'html/script.js',
+  'html/i18n.js',
 }
 
 escrow_ignore {

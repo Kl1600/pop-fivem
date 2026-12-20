@@ -17,11 +17,11 @@ Locales['fr'] = {
     error              = 'Une erreur est survenue',
 
     -- Textes propres au script :
-    keymap_call     = 'Mort : appeler les secours',
-    title           = 'Vous êtes mort',
-    respawn_in      = "Transfert à l'hôpital dans",
-    call_key        = 'Appeler les secours',
-    call_sent       = 'Secours appelés',
-    notify_called   = 'Votre appel a été transmis aux secours.',
-    notify_respawn  = "Vous vous réveillez à l'hôpital (%s).",
+    keymap_call    = 'Mort : appeler les secours',
+    title          = 'Vous êtes mort',
+    respawn_in     = "Transfert à l'hôpital dans",
+    call_key       = 'Appeler les secours',
+    call_sent      = 'Secours appelés',
+    notify_called  = 'Votre appel a été transmis aux secours.',
+    notify_respawn = "Vous vous réveillez à l'hôpital (%s).",
 }

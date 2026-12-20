@@ -183,3 +183,8 @@ body {
     font-size: 1.6vh;
     letter-spacing: 0.05em;
 }
+
+/* Arabe (dir="rtl") : le passeport garde sa mise en page, les légendes restent à leur place. */
+html[dir="rtl"] .page { direction: ltr; }
+html[dir="rtl"] .f-label { unicode-bidi: plaintext; }
+html[dir="rtl"] .instructions { direction: rtl; }

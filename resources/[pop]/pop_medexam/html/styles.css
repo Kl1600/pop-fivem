@@ -152,3 +152,9 @@ html, body {
   color: #fff;
   font-weight: 600;
 }
+
+/* Arabe (dir="rtl") : étiquettes et bandeau gardent leur mise en page, le texte arabe s'affiche dans le bon sens. */
+html[dir="rtl"] #exam { direction: ltr; }
+html[dir="rtl"] .label .txt,
+html[dir="rtl"] .label .hp small,
+html[dir="rtl"] #hint span { unicode-bidi: plaintext; }

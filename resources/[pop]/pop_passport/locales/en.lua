@@ -1,0 +1,37 @@
+-- English (default and fallback)
+Locales['en'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Cancel',
+    confirm            = 'Confirm',
+    close              = 'Close',
+    interact           = 'Interact',
+    progress_cancelled = 'Action cancelled',
+    no_permission      = "You don't have permission",
+    wrong_job          = "You don't have the required job",
+    too_far            = 'You are too far away',
+    not_enough_money   = 'Not enough money',
+    missing_item       = 'You need: %s',
+    inventory_full     = 'Your inventory is full',
+    cooldown           = 'Please wait %ss',
+    busy               = 'You are already busy',
+    error              = 'Something went wrong',
+
+    -- Textes propres au script :
+    passport_unreadable  = 'This passport is unreadable.',
+    passport_received    = 'You received your passport.',
+    passport_description = 'Passport %s: %s %s',
+    unknown              = 'Unknown',
+    cmd_usage            = '[pop_passport] Usage: givepassport <online player id> [us/mx]',
+    cmd_help             = 'Give a passport (us/mx)',
+    cmd_arg_id           = 'Player ID',
+    cmd_arg_type         = 'us or mx',
+    months_short         = 'JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC',
+    ui_lastname          = 'Surname',
+    ui_firstname         = 'Given names',
+    ui_sex               = 'Sex',
+    ui_dob               = 'Date of birth',
+    ui_expiry            = 'Expiry',
+    ui_signature         = 'Signature',
+    ui_number            = 'ID number',
+    ui_close_hint        = 'Press [ESC] or [ENTER] to close',
+}

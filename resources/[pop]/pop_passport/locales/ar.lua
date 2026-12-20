@@ -1,0 +1,38 @@
+-- العربية
+Locales['ar'] = {
+    _rtl = true,
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'إلغاء',
+    confirm            = 'تأكيد',
+    close              = 'إغلاق',
+    interact           = 'تفاعل',
+    progress_cancelled = 'تم إلغاء الإجراء',
+    no_permission      = 'ليس لديك صلاحية',
+    wrong_job          = 'ليست لديك الوظيفة المطلوبة',
+    too_far            = 'أنت بعيد جدًا',
+    not_enough_money   = 'لا تملك مالًا كافيًا',
+    missing_item       = 'تحتاج إلى: %s',
+    inventory_full     = 'حقيبتك ممتلئة',
+    cooldown           = 'يرجى الانتظار %s ث',
+    busy               = 'أنت مشغول بالفعل',
+    error              = 'حدث خطأ ما',
+
+    -- Textes propres au script :
+    passport_unreadable  = 'جواز السفر هذا غير مقروء.',
+    passport_received    = 'لقد استلمت جواز سفرك.',
+    passport_description = 'جواز سفر %s: %s %s',
+    unknown              = 'غير معروف',
+    cmd_usage            = '[pop_passport] الاستخدام: givepassport <معرّف لاعب متصل> [us/mx]',
+    cmd_help             = 'إعطاء جواز سفر (us/mx)',
+    cmd_arg_id           = 'معرّف اللاعب',
+    cmd_arg_type         = 'us أو mx',
+    months_short         = 'يناير,فبراير,مارس,أبريل,مايو,يونيو,يوليو,أغسطس,سبتمبر,أكتوبر,نوفمبر,ديسمبر',
+    ui_lastname          = 'اللقب',
+    ui_firstname         = 'الاسم',
+    ui_sex               = 'الجنس',
+    ui_dob               = 'تاريخ الميلاد',
+    ui_expiry            = 'تاريخ الانتهاء',
+    ui_signature         = 'التوقيع',
+    ui_number            = 'رقم الهوية',
+    ui_close_hint        = 'اضغط [ESC] أو [ENTER] للإغلاق',
+}

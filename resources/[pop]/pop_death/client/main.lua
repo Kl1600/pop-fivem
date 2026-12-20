@@ -39,8 +39,11 @@ local function respawnAt(coords, label)
     ClearPedTasksImmediately(ped)
     ClearPedBloodDamage(ped)
     SetEntityHealth(ped, GetEntityMaxHealth(ped))
-    TriggerEvent('esx_status:set', 'hunger', Config.RespawnStatus)
-    TriggerEvent('esx_status:set', 'thirst', Config.RespawnStatus)
+    -- ESX direct (esx_status, pas d'équivalent dans le bridge) ; QBCore/Qbox : fait par le serveur.
+    if Bridge.Framework == 'esx' then
+        TriggerEvent('esx_status:set', 'hunger', Config.RespawnStatus)
+        TriggerEvent('esx_status:set', 'thirst', Config.RespawnStatus)
+    end
 
     state.dead, state.called, state.respawning = false, false, false
     hideScreen()

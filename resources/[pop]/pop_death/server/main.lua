@@ -37,12 +37,24 @@ RegisterNetEvent('pop_death:server:revived', function()
     if identifier then deaths[identifier] = nil end
 end)
 
+-- Framework direct (pas d'équivalent dans le bridge) : faim et soif à la réapparition sous
+-- QBCore / Qbox (métadonnées sur 100). ESX : esx_status côté client. Standalone : rien.
+local function resetStatus(src)
+    if Bridge.Framework ~= 'qbcore' and Bridge.Framework ~= 'qbox' then return end
+    local p = Bridge.GetPlayer(src)
+    if not p or not p.Functions or not p.Functions.SetMetaData then return end
+    local value = math.floor(Config.RespawnStatus / 10000)
+    pcall(p.Functions.SetMetaData, 'hunger', value)
+    pcall(p.Functions.SetMetaData, 'thirst', value)
+end
+
 -- Fin du délai : le serveur choisit l'hôpital le plus proche.
 Callback.Register('pop_death:respawn', function(source)
     local identifier = Bridge.GetIdentifier(source)
     local left = identifier and remaining(identifier)
     if not left or left > 2 then return nil end -- 2 s de marge (latence)
     deaths[identifier] = nil
+    resetStatus(source)
     local hospital = nearestHospital(Bridge.GetCoords(source))
     return hospital.coords, hospital.label
 end)

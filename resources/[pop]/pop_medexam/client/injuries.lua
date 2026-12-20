@@ -28,7 +28,8 @@ CreateThread(function()
   resetInjuries()
 end)
 
--- Réinitialise les blessures à la réapparition / réanimation
+-- Réinitialise les blessures à la réapparition / réanimation.
+-- 'esx:onPlayerSpawn' : évènement ESX écouté seulement (aucun effet sans ESX) ; 'playerSpawned' : spawnmanager.
 RegisterNetEvent('esx:onPlayerSpawn', resetInjuries)
 AddEventHandler('playerSpawned', resetInjuries)
 

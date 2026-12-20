@@ -1,0 +1,37 @@
+-- Deutsch
+Locales['de'] = {
+    -- Kit commun (ne pas supprimer)
+    cancel             = 'Abbrechen',
+    confirm            = 'Bestätigen',
+    close              = 'Schließen',
+    interact           = 'Interagieren',
+    progress_cancelled = 'Aktion abgebrochen',
+    no_permission      = 'Dazu hast du keine Berechtigung',
+    wrong_job          = 'Du hast nicht den erforderlichen Job',
+    too_far            = 'Du bist zu weit entfernt',
+    not_enough_money   = 'Nicht genug Geld',
+    missing_item       = 'Du brauchst: %s',
+    inventory_full     = 'Dein Inventar ist voll',
+    cooldown           = 'Bitte warte noch %s s',
+    busy               = 'Du bist bereits beschäftigt',
+    error              = 'Etwas ist schiefgelaufen',
+
+    -- Textes propres au script :
+    passport_unreadable  = 'Dieser Reisepass ist unleserlich.',
+    passport_received    = 'Du hast deinen Reisepass erhalten.',
+    passport_description = 'Reisepass %s: %s %s',
+    unknown              = 'Unbekannt',
+    cmd_usage            = '[pop_passport] Nutzung: givepassport <ID eines verbundenen Spielers> [us/mx]',
+    cmd_help             = 'Reisepass geben (us/mx)',
+    cmd_arg_id           = 'Spieler-ID',
+    cmd_arg_type         = 'us oder mx',
+    months_short         = 'JAN,FEB,MÄR,APR,MAI,JUN,JUL,AUG,SEP,OKT,NOV,DEZ',
+    ui_lastname          = 'Name',
+    ui_firstname         = 'Vornamen',
+    ui_sex               = 'Geschlecht',
+    ui_dob               = 'Geburtsdatum',
+    ui_expiry            = 'Gültig bis',
+    ui_signature         = 'Unterschrift',
+    ui_number            = 'Ausweisnummer',
+    ui_close_hint        = '[ESC] oder [ENTER] zum Schließen',
+}
