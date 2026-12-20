@@ -62,16 +62,16 @@ Application **Police** de POP Tab (19/12, `pop_police/actions/tablet.lua` + `htm
 - **pop_logs** : logs Discord centralisés (webhooks par convar `pop_logs_webhook_*`), chat, morts, connexions, export pour les autres scripts.
 - **pop_phone** : téléphone type iPhone (verrouillage, accueil, appels, messages, contacts, appareil photo, photos, banque, services, réglages), numéros communs avec la tablette.
 - **pop_computer** : ordinateur type macOS (Dock, fenêtres, Fichiers, Éditeur, Notes, Navigateur, Mail, Gestion, Calculatrice, Réglages), posable en jeu.
+- **pop_admin** en 5 langues (RTL arabe). **pop_chat** : `/me` et `/staff` envoyés à pop_logs. **pop_computer** : fichiers d'installation de l'objet.
 - **5 langues + tous frameworks** : affiche, boards, charcreator, clothes, dealing, death, interim, inventory, livraison, loading, management, medexam, passport, police, bank, computer.
 
 ### Reste à faire
-1. pop_admin en 5 langues (textes encore en français).
-2. pop_chat : envoyer les messages à pop_logs. pop_computer : fichiers d'installation de l'objet (ox, QB, ESX).
-3. pop_management sur QBCore / Qbox : employés, actions hors ligne, casiers et véhicules lisent encore les tables ESX.
-4. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.
-5. Canevas Claude Design : ajouter les nouvelles UI.
-6. Brancher skillcheck / dialog sur le crochetage, le vol de véhicule et les PNJ.
-7. Test complet en jeu, puis corrections.
+1. pop_management sur QBCore / Qbox : employés, actions hors ligne, casiers et véhicules lisent encore les tables ESX.
+2. pop_license : parcours autoroute du poids lourd et coordonnées de l'auto-école à vérifier.
+3. Canevas Claude Design : ajouter les nouvelles UI.
+4. Brancher skillcheck / dialog sur le crochetage, le vol de véhicule et les PNJ.
+5. pop_admin : passer au Bridge (appels ESX directs).
+6. Test complet en jeu, puis corrections.
 
 ## Étape 4 : EMS
 Améliorer les UI et l'immersion du métier EMS, dans sa DA d'origine (pop_ems v1.1.0 a déjà le pager et le diagnostic refaits).
