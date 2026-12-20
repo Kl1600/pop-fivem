@@ -40,19 +40,29 @@ local function corrected(box)
     return box.x - f.ox, box.y + box.h - f.oy - h, w, h
 end
 
+-- GTA n'applique une nouvelle position du radar qu'après un passage par la grande carte.
+-- Sans ce passage, le radar restait en bas à gauche et le cadre de la carte restait vide.
+local function refreshRadar()
+    SetRadarBigmapEnabled(true, false)
+    Wait(0)
+    SetRadarBigmapEnabled(false, false)
+end
+
 local function mapShow(box, zoom)
-    local x, y, w, h = corrected(box)
-    for _, part in ipairs(MAP_PARTS) do
-        SetMinimapComponentPosition(part, 'L', 'T', x, y, w, h)
-    end
-    SetMinimapClipType(0)
-    DisplayRadar(true)
-    map.zoom = zoom
+    -- Le HUD ne touche plus au radar tant que la carte POP est affichée.
     if not map.on then
         map.on = true
         map.locked = false
         LocalPlayer.state:set('popMapOverride', true, false)
     end
+    map.zoom = zoom
+    local x, y, w, h = corrected(box)
+    for _, part in ipairs(MAP_PARTS) do
+        SetMinimapComponentPosition(part, 'L', 'T', x, y, w, h)
+    end
+    SetMinimapClipType(0) -- carré, pas le masque rond du HUD
+    DisplayRadar(true)
+    refreshRadar()
 end
 
 local function mapOff()
@@ -155,6 +165,7 @@ CreateThread(function()
             if not open and (IsDisabledControlJustReleased(0, 200) or IsDisabledControlJustReleased(0, 199)) then show() end
         end
         if map.on then
+            DisplayRadar(true)
             SetRadarZoom(map.zoom)
             if map.locked then LockMinimapPosition(map.x, map.y) end
         end
