@@ -5,8 +5,8 @@ Config = {}
 ------------------------------------------------------------------------
 Config.Locale = 'fr'
 Config.Debug = false
-Config.Framework = 'esx'  -- pop_inventory : code ESX (multi-framework plus tard)
-Config.Inventory = 'pop_inventory' -- pop_inventory est l'inventaire (fonctions internes pour objets et argent)
+Config.Framework = 'auto' -- 'auto' | 'esx' | 'qbcore' | 'qbox' | 'standalone' (outils admin des jobs : ESX seulement)
+Config.Inventory = 'pop_inventory' -- garder : pop_inventory est l'inventaire lui-même (au démarrage du bridge, il n'est pas encore 'started')
 Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
 Config.Notify    = 'auto' -- pop_notify s'il est lancé
 Config.AccentColor = '#ffffff'

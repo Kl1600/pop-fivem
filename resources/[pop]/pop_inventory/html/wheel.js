@@ -97,9 +97,9 @@
       icons += `<div class="icon${e.empty ? ' empty' : ''}${i === selected ? ' sel' : ''}" style="left:${cx + Math.cos(ang) * rm}px;top:${cy + Math.sin(ang) * rm}px">${visual}${qty}</div>`;
     }
     const cur = selected >= 0 ? list[selected] : null;
-    const title = cur ? cur.label : 'Roue';
-    const sub = cur ? (cur.kind === 'item' ? 'Utiliser' + (cur.qty > 1 ? ` · x${cur.qty}` : '') : (cur.kind === 'unarmed' ? 'Ranger son arme' : 'Équiper')) : 'Visez avec la souris';
-    const pg = pages() > 1 ? `<div class="p">Molette : page ${page + 1}/${pages()}</div>` : '';
+    const title = cur ? cur.label : T('ui_wheel');
+    const sub = cur ? (cur.kind === 'item' ? T('ui_use') + (cur.qty > 1 ? ` · x${cur.qty}` : '') : (cur.kind === 'unarmed' ? T('ui_holster') : T('ui_equip'))) : T('ui_aim_mouse');
+    const pg = pages() > 1 ? `<div class="p">${esc(T('ui_wheel_page', page + 1, pages()))}</div>` : '';
     root.innerHTML = svg + icons + `<div class="center"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}</div>${pg}</div>`;
   }
 

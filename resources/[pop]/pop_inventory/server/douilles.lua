@@ -40,8 +40,8 @@ local function notify(target, message, ntype)
 end
 
 local function getIdentifier(src)
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if xPlayer and xPlayer.identifier then return xPlayer.identifier end
+    local id = Bridge.GetIdentifier(src)
+    if id then return id end
     return GetPlayerIdentifierByType(src, 'license') or ('src:' .. tostring(src))
 end
 

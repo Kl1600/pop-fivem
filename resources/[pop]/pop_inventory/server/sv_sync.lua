@@ -11,7 +11,7 @@ RegisterNetEvent('pop_inventory:server:playerReady', function(coords)
   if not Stores[identifier] then
     local store = loadStore(identifier)
     if not store then
-      DropPlayer(src, "[POP_INVENTORY] Erreur critique lors du chargement de l'inventaire. Reconnectez-vous.")
+      DropPlayer(src, '[POP_INVENTORY] ' .. L('load_error_kick'))
       return
     end
     Stores[identifier] = store

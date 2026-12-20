@@ -1,10 +1,7 @@
 -- Objets utilisables : TPE, menottes (usage), AED, kit de soins, kit de réparation, ciseaux, clés de véhicule ; props au sol.
 
 local function GetClosestPlayerObj()
-    if ESX then
-        return ESX.Game.GetClosestPlayer() -- ESX direct
-    end
-    return -1, -1
+    return Inv.GetClosestPlayer()
 end
 
 
@@ -218,6 +215,11 @@ end)
 
 -- Force Bald (target)
 RegisterNetEvent('pop_inventory:client:forceBald', function()
+    -- Sans skinchanger (QBCore, Qbox, standalone) : coupe directe sur le ped.
+    if GetResourceState('skinchanger') ~= 'started' then
+        SetPedComponentVariation(PlayerPedId(), 2, 0, 0, 0)
+        return
+    end
     TriggerEvent('skinchanger:getSkin', function(skin)
         skin['hair_1'] = 0
         skin['hair_2'] = 0
@@ -234,7 +236,7 @@ end)
 RegisterNetEvent('pop_inventory:client:toggleVehicleLock', function(plate)
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)
-    local vehicle = ESX.Game.GetClosestVehicle(coords)
+    local vehicle = Inv.GetClosestVehicle(coords)
 
     if DoesEntityExist(vehicle) then
         local vehiclePlate = GetVehicleNumberPlateText(vehicle)

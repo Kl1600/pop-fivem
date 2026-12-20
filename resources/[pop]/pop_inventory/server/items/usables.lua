@@ -1,6 +1,6 @@
 -- Objets côté serveur : TPE, menottes, escorte, AED, ciseaux, roues.
 
--- ESX / QBCore : globales de server/common.lua (ESX direct pour les comptes bancaires et sociétés).
+-- Joueurs et banque par le Bridge ; comptes de société par Inv.AddSocietyMoney (server/common.lua).
 
 
 -- Vérifie que deux joueurs sont proches (anti-triche : cible arbitraire envoyée par le client).
@@ -53,61 +53,19 @@ RegisterNetEvent('pop_inventory:server:acceptTpeRequest', function(requesterId, 
     requesterId = tonumber(requesterId)
     if not pending or pending.requester ~= requesterId or os.time() > pending.expires then return end
     amount = pending.amount -- le montant fait foi côté serveur, jamais celui renvoyé par le client
-    local xTarget = nil
-    local xRequester = nil
-    if ESX then
-        xTarget = ESX.GetPlayerFromId(src)
-        xRequester = ESX.GetPlayerFromId(requesterId)
-    elseif QBCore then
-        xTarget = QBCore.Functions.GetPlayer(src)
-        xRequester = QBCore.Functions.GetPlayer(requesterId)
-    end
+    local amountInt = math.floor(tonumber(amount) or 0)
 
-    local amountInt = tonumber(amount)
+    if not Bridge.GetPlayer(src) or not Bridge.GetPlayer(requesterId) or amountInt <= 0 then return end
 
-    if not xTarget or not xRequester or not amountInt or amountInt <= 0 then return end
-
-    local targetBank = 0
-    if ESX then
-        targetBank = xTarget.getAccount('bank').money
-    elseif QBCore then
-        targetBank = xTarget.PlayerData.money['bank']
-    end
-
-    if targetBank >= amountInt then
-        if ESX then
-            xTarget.removeAccountMoney('bank', amountInt)
-            local societyName = xRequester.job.name
-            local society = nil
-            pcall(function()
-                society = exports['esx_society']:GetSociety(societyName)
-            end)
-
-            local accountName = society and society.account or ('society_' .. societyName)
-            TriggerEvent('esx_addonaccount:getSharedAccount', accountName, function(account)
-                if account then
-                    account.addMoney(amountInt)
-                else
-                    xRequester.addAccountMoney('bank', amountInt)
-                end
-            end)
-        elseif QBCore then
-            xTarget.Functions.RemoveMoney('bank', amountInt)
-            local jobName = xRequester.PlayerData.job.name
-            local success = false
-            pcall(function()
-                exports['qb-banking']:AddMoney(jobName, amountInt, L('tpe_payment_title'))
-                success = true
-            end)
-            if not success then
-                pcall(function()
-                    exports['qb-management']:AddMoney(jobName, amountInt)
-                    success = true
-                end)
-            end
-            if not success then
-                xRequester.Functions.AddMoney('bank', amountInt)
-            end
+    -- Le Bridge vérifie le solde bancaire avant de retirer.
+    if Bridge.RemoveMoney(src, 'bank', amountInt, L('tpe_payment_title')) then
+        -- Crédit sur le compte de la société du vendeur, sinon sur sa banque.
+        local job = Bridge.GetJob(requesterId)
+        local function payRequester() Bridge.AddMoney(requesterId, 'bank', amountInt, L('tpe_payment_title')) end
+        if job and job.name then
+            Inv.AddSocietyMoney(job.name, amountInt, L('tpe_payment_title'), payRequester)
+        else
+            payRequester()
         end
 
         -- Notifications Custom "notification"
@@ -166,9 +124,7 @@ end)
 -- =====================================================
 
 local function getPlayer(id)
-    if ESX then return ESX.GetPlayerFromId(id) end
-    if QBCore then return QBCore.Functions.GetPlayer(id) end
-    return nil
+    return Bridge.GetPlayer(id)
 end
 
 -- Applique/retire les menottes de façon autoritaire.
@@ -296,13 +252,7 @@ RegisterNetEvent('pop_inventory:server:useAED', function(targetId)
     local src = source
     targetId = tonumber(targetId)
     if not targetId or not hasItem(src, 'aed') or not arePlayersClose(src, targetId, 5.0) then return end
-    local xTarget = nil
-    if ESX then
-        xTarget = ESX.GetPlayerFromId(targetId)
-    elseif QBCore then
-        xTarget = QBCore.Functions.GetPlayer(targetId)
-    end
-    if not xTarget then return end
+    if not Bridge.GetPlayer(targetId) then return end
 
     TriggerClientEvent('pop_inventory:client:revivePlayer', targetId)
 
@@ -326,13 +276,7 @@ RegisterNetEvent('pop_inventory:server:cutHair', function(targetId)
     local src = source
     targetId = tonumber(targetId)
     if not targetId or not hasItem(src, 'ciseaux') or not arePlayersClose(src, targetId, 5.0) then return end
-    local xTarget = nil
-    if ESX then
-        xTarget = ESX.GetPlayerFromId(targetId)
-    elseif QBCore then
-        xTarget = QBCore.Functions.GetPlayer(targetId)
-    end
-    if not xTarget then return end
+    if not Bridge.GetPlayer(targetId) then return end
 
     TriggerClientEvent('pop_inventory:client:forceBald', targetId)
 

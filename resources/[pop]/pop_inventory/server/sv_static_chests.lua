@@ -10,14 +10,14 @@ RegisterNetEvent('pop_inventory:server:openStaticChest', function(chestId, label
 
   -- Coffres bancaires pop_bank : l'id vient du client -> on revérifie le propriétaire
   -- (sinon n'importe qui pouvait ouvrir le compte d'un autre joueur ou d'une entreprise).
-  if ESX and (chestId:sub(1, 14) == 'bank_personal_' or chestId:sub(1, 13) == 'bank_company_') then
-    local xPlayer = ESX.GetPlayerFromId(src)
-    if not xPlayer then return end
+  local isBankChest = Bridge.Framework ~= 'standalone'
+    and (chestId:sub(1, 14) == 'bank_personal_' or chestId:sub(1, 13) == 'bank_company_')
+  if isBankChest then
     if chestId:sub(1, 14) == 'bank_personal_' then
-      if chestId:sub(15) ~= xPlayer.identifier then return end
+      if chestId:sub(15) ~= Bridge.GetIdentifier(src) then return end
     else
-      local job = xPlayer.job
-      if not job or chestId:sub(14) ~= job.name or job.grade_name ~= 'boss' then return end
+      local job = Bridge.GetJob(src)
+      if not job or chestId:sub(14) ~= job.name or not Inv.IsBoss(src) then return end
     end
   end
 
@@ -44,7 +44,7 @@ RegisterNetEvent('pop_inventory:server:openStaticChest', function(chestId, label
     local maxDist = chestConfig.radius and (chestConfig.radius + 2.0) or 3.0
     if #(pc - cc) > maxDist then return end
     lockInfo.coords = cc
-  elseif ESX and (chestId:sub(1, 14) == 'bank_personal_' or chestId:sub(1, 13) == 'bank_company_') then
+  elseif isBankChest then
     -- NOTE: coffres pop_bank hors config, gardés hors liste blanche car leur propriétaire
     -- est revérifié plus haut (pas de pillage possible). Capacité bornée comme avant.
     reqSlots = tonumber(reqSlots)

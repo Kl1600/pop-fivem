@@ -41,7 +41,7 @@ $(function(){
 $('#radioManual').click(() => {
     if (typeof window.showInputModal === 'function') {
         let currentFreq = $('.radioState').text() || '';
-        window.showInputModal('Fréquence Radio', currentFreq, (frequence) => {
+        window.showInputModal(T('ui_radio_frequency'), currentFreq, (frequence) => {
             $.post(`https://${resourceName}/setRadioFreq`, JSON.stringify({ frequence: frequence }));
         }, 'number');
     } else {
@@ -74,7 +74,7 @@ $('#radioDown').click(() => {
 function radio80sManual() {
     if (typeof window.showInputModal === 'function') {
         let currentFreq = $('.radioState').text() || '';
-        window.showInputModal('Fréquence Radio', currentFreq, (frequence) => {
+        window.showInputModal(T('ui_radio_frequency'), currentFreq, (frequence) => {
             $.post(`https://${resourceName}/setRadioFreq`, JSON.stringify({ frequence: frequence }));
         }, 'number');
     } else {

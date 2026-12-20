@@ -55,7 +55,7 @@ RegisterCommand('givekey', function()
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsIn(ped, false)
     local plate = nil
-    local modelName = "Véhicule"
+    local modelName = L('vk_default_model')
 
     if vehicle ~= 0 then
         plate = GetVehicleNumberPlateText(vehicle)

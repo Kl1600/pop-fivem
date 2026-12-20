@@ -136,11 +136,17 @@ RegisterNetEvent('pop_inventory:server:adminRequestJobs', function()
     sendUpdatedJobsList(src)
 end)
 
+-- =============================================
+--  FRAMEWORK DIRECT (ESX seulement, bloc isolé) : outils admin des jobs.
+--  Le Bridge n'a ni setJob ni gestion des tables jobs / job_grades / addon_account_data :
+--  ces actions restent réservées à ESX (ESX vient de server/common.lua, nil ailleurs)
+--  et répondent 'admin_framework_incompatible' sur les autres frameworks.
+-- =============================================
 RegisterNetEvent('pop_inventory:server:adminSetJob', function(jobName, grade)
     local src = source
     if not isAdminAllowed(src) then return end
 
-    if Config.Framework == 'esx' and ESX then
+    if Bridge.Framework == 'esx' and ESX then
         local xPlayer = ESX.GetPlayerFromId(src)
         if xPlayer then
             xPlayer.setJob(jobName, grade)
@@ -226,7 +232,7 @@ RegisterNetEvent('pop_inventory:server:adminCreateJob', function(jobName, jobLab
     if type(jobName) ~= 'string' or jobName == '' or type(jobLabel) ~= 'string' or jobLabel == '' then return end
     jobName = jobName:gsub('%s+', ''):lower()
 
-    if Config.Framework ~= 'esx' or not ESX then
+    if Bridge.Framework ~= 'esx' or not ESX then
         notify(src, L('admin_framework_incompatible'))
         return
     end
@@ -303,7 +309,7 @@ RegisterNetEvent('pop_inventory:server:adminAddGrade', function(jobName, gradeLe
     salary = tonumber(salary) or 0
     if type(gradeName) ~= 'string' or gradeName == '' or type(gradeLabel) ~= 'string' or gradeLabel == '' then return end
 
-    if Config.Framework ~= 'esx' or not ESX then
+    if Bridge.Framework ~= 'esx' or not ESX then
         notify(src, L('admin_framework_incompatible'))
         return
     end
@@ -392,7 +398,7 @@ RegisterNetEvent('pop_inventory:server:adminAddSocietyMoney', function(jobName, 
     amount = tonumber(amount) or 0
     if amount <= 0 then return end
 
-    if Config.Framework == 'esx' and ESX then
+    if Bridge.Framework == 'esx' and ESX then
         checkRequiredTables(function()
             local accountName = 'society_' .. jobName
             local success = false
@@ -436,7 +442,7 @@ RegisterNetEvent('pop_inventory:server:adminDeleteJob', function(jobName)
         return
     end
 
-    if Config.Framework ~= 'esx' or not ESX then
+    if Bridge.Framework ~= 'esx' or not ESX then
         notify(src, L('admin_framework_incompatible'))
         return
     end

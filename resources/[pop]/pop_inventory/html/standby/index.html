@@ -481,9 +481,9 @@
     style="width: 9px; height: 214px; left: 560px; top: 128px; position: absolute; background: rgba(241.51, 179.97, 216.84, 0.35); border-radius: 5px">
   </div>
   <!-- Titres -->
-  <div id="standby-title" style="width: 300px; height: 33px; left: 0px; top: 0px; position: absolute; color: white; font-size: 21px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">Conteneur distant</div>
-  <div style="width: 300px; height: 33px; left: 664px; top: 0px; position: absolute; color: white; font-size: 21px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">Votre inventaire</div>
-  <div
+  <div data-i18n="ui_remote_container" id="standby-title" style="width: 300px; height: 33px; left: 0px; top: 0px; position: absolute; color: white; font-size: 21px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">Conteneur distant</div>
+  <div data-i18n="ui_your_inventory" style="width: 300px; height: 33px; left: 664px; top: 0px; position: absolute; color: white; font-size: 21px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">Votre inventaire</div>
+  <div data-i18n="weapons_label"
     style="width: 72px; height: 33px; left: 665px; top: 615px; position: absolute; color: white; font-size: 21px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">
     Armes</div>
 
@@ -498,11 +498,11 @@
       display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
   </style>
   <!-- Labels : haut du texte aligné avec le haut de la 1ère rangée de cases du conteneur de gauche (top:84) -->
-  <div class="equip-label" style="left: 666px; top: 119px;">Tête</div>
-  <div class="equip-label" style="left: 955px; top: 120px;">Communications</div>
-  <div class="equip-label" style="left: 666px; top: 219px;">Corps</div>
-  <div class="equip-label" style="left: 666px; top: 319px;">Bas</div>
-  <div class="equip-label" style="left: 666px; top: 420px;">Utilitaire</div>
+  <div data-i18n="ui_head" class="equip-label" style="left: 666px; top: 119px;">Tête</div>
+  <div data-i18n="ui_communications" class="equip-label" style="left: 955px; top: 120px;">Communications</div>
+  <div data-i18n="ui_body" class="equip-label" style="left: 666px; top: 219px;">Corps</div>
+  <div data-i18n="ui_legs" class="equip-label" style="left: 666px; top: 319px;">Bas</div>
+  <div data-i18n="ui_utility" class="equip-label" style="left: 666px; top: 420px;">Utilitaire</div>
   <!-- TÊTE (4 cases) — cellules 57x57, step 65 -->
   <div class="equip-cell" data-equip-slot="hat"       style="left: 665px; top: 145px;"></div>
   <div class="equip-cell" data-equip-slot="mask"      style="left: 730px; top: 145px;"></div>
@@ -637,11 +637,11 @@
 <!-- Modal d'input personnalisé -->
 <div id="inputModal" class="input-modal">
   <div class="input-modal-content">
-    <div class="input-modal-title" id="inputModalTitle">Entrez une valeur</div>
+    <div data-i18n="ui_enter_value" class="input-modal-title" id="inputModalTitle">Entrez une valeur</div>
     <input type="number" id="inputModalInput" class="input-modal-input" placeholder="0" />
     <div class="input-modal-buttons">
-      <button class="input-modal-btn input-modal-btn-cancel" id="inputModalCancel">Annuler</button>
-      <button class="input-modal-btn input-modal-btn-confirm" id="inputModalConfirm">Confirmer</button>
+      <button data-i18n="cancel" class="input-modal-btn input-modal-btn-cancel" id="inputModalCancel">Annuler</button>
+      <button data-i18n="confirm" class="input-modal-btn input-modal-btn-confirm" id="inputModalConfirm">Confirmer</button>
     </div>
   </div>
 </div>
@@ -651,6 +651,7 @@
 
 </html>
 
+<script src="../i18n.js"></script>
 <script>  /* Global variables */
   // Nom de la ressource. Dans l'iframe (servie par pop_inventory), GetParentResourceName
   // peut etre absent -> fallback explicite sur 'pop_inventory'.
@@ -673,15 +674,15 @@
         const standbyTitle = document.getElementById('standby-title');
         if (standbyTitle) {
           if (data.containerType === 'vehicleEngine') {
-            standbyTitle.textContent = (data.data && data.data.plate) ? ('Moteur: ' + data.data.plate) : 'Capot';
+            standbyTitle.textContent = (data.data && data.data.plate) ? T('ui_engine_plate', data.data.plate) : T('ui_hood');
           } else if (data.containerType === 'vehicle') {
-            standbyTitle.textContent = (data.data && data.data.plate) ? ('Coffre: ' + data.data.plate) : 'Coffre véhicule';
+            standbyTitle.textContent = (data.data && data.data.plate) ? T('ui_trunk_plate', data.data.plate) : T('ui_vehicle_trunk');
           } else if (data.containerType === 'myLocker') {
-            standbyTitle.textContent = 'Mon casier';
+            standbyTitle.textContent = T('locker_mine');
           } else if (data.containerType === 'lockerRoom') {
-            standbyTitle.textContent = (data.data && data.data.label) ? data.data.label : 'Casiers';
+            standbyTitle.textContent = (data.data && data.data.label) ? data.data.label : T('ui_lockers');
           } else {
-            standbyTitle.textContent = 'Conteneur distant';
+            standbyTitle.textContent = T('ui_remote_container');
           }
         }
         updateInventoryView();
@@ -897,18 +898,18 @@
     if (def) {
       if (def.equipSlot && (!currentState.equipment || !currentState.equipment[def.equipSlot])) {
         actions.push({
-          label: 'Equiper',
+          label: T('ui_equip'),
           handler: () => postAction({ type: 'equip', containerId: containerId, slot: slotIdx }),
         });
       }
     }
     
     actions.push({
-      label: 'Deposer',
+      label: T('ui_drop'),
       handler: () => {
         let qty = item.qty;
         if (def && def.maxStack > 1 && item.qty > 1) {
-          showInputModal('Quantité à déposer', item.qty, (inputQty) => {
+          showInputModal(T('ui_qty_to_drop'), item.qty, (inputQty) => {
             postAction({ type: 'drop', containerId: containerId, slot: slotIdx, qty: inputQty });
           });
           return;
@@ -919,7 +920,7 @@
     
     if (def && def.usable) {
       actions.push({
-        label: 'Utiliser',
+        label: T('ui_use'),
         handler: () => postAction({ type: 'use', containerId: containerId, slot: slotIdx, fromType: 'container' }),
       });
     }
@@ -927,16 +928,16 @@
     if (item.isContainer) {
       const isOpen = (currentState.containerOrder || []).some(e => e.containerId === item.containerId);
       actions.push({
-        label: isOpen ? 'Fermer' : 'Ouvrir',
+        label: isOpen ? T('close') : T('target_open'),
         handler: () => postAction({ type: isOpen ? 'close' : 'open', containerId: item.containerId }),
       });
     }
 
     if (def && def.maxStack > 1 && item.qty > 1) {
       actions.push({
-        label: 'Diviser',
+        label: T('ui_split'),
         handler: () => {
-          showInputModal('Quantité à séparer', 1, (qty) => {
+          showInputModal(T('ui_qty_to_split'), 1, (qty) => {
             postAction({ type: 'split', containerId: containerId, slot: slotIdx, qty });
           });
         },
@@ -944,9 +945,9 @@
     }
     
     actions.push({
-      label: 'Renommer',
+      label: T('ui_rename'),
       handler: () => {
-        showInputModal('Renommer l\'item', item.label || (def && def.label) || '', (newLabel) => {
+        showInputModal(T('ui_rename_item'), item.label || (def && def.label) || '', (newLabel) => {
           postAction({ type: 'rename', containerId: containerId, slot: slotIdx, label: newLabel });
         }, 'text');
       },
@@ -966,33 +967,33 @@
     const def = currentConfig[item.defId];
     const actions = [
       {
-        label: 'Retirer',
+        label: T('ui_remove'),
         handler: () => postAction({ type: 'unequip', slot }),
       },
       {
-        label: 'Deposer',
+        label: T('ui_drop'),
         handler: () => postAction({ type: 'drop', fromType: 'equipment', slot }),
       },
     ];
 
     if (def && def.usable) {
       actions.push({
-        label: 'Utiliser',
+        label: T('ui_use'),
         handler: () => postAction({ type: 'use', fromType: 'equipment', slot }),
       });
     }
 
     if (item.isContainer) {
       actions.push({
-        label: 'Ouvrir',
+        label: T('target_open'),
         handler: () => postAction({ type: 'open', containerId: item.containerId }),
       });
     }
 
     actions.push({
-      label: 'Renommer',
+      label: T('ui_rename'),
       handler: () => {
-        showInputModal('Renommer l\'item', item.label || (def && def.label) || '', (newLabel) => {
+        showInputModal(T('ui_rename_item'), item.label || (def && def.label) || '', (newLabel) => {
           postAction({ type: 'rename', fromType: 'equipment', slot, label: newLabel });
         }, 'text');
       },
@@ -1292,7 +1293,7 @@
     const clothesIcon = document.createElement('img');
     clothesIcon.className = 'icon';
     clothesIcon.src = '../svg/casual-t-shirt-.svg';
-    clothesIcon.title = 'Vêtements';
+    clothesIcon.title = T('ui_clothes');
     clothesIcon.dataset.section = 'clothes';
     clothesIcon.dataset.containerId = '';
     clothesIcon.dataset.slots = '0';

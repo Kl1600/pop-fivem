@@ -1143,7 +1143,7 @@
         || { label: fallback.label || defId, icon: fallback.icon };
       const cell = document.createElement('div');
       cell.className = 'attachments-inv-item';
-      cell.title = 'Cliquer pour attacher (' + slotLabel + ')';
+      cell.title = T('ui_click_to_attach', slotLabel);
 
       const wrap = document.createElement('div');
       wrap.className = 'attachments-cell-icon';
@@ -1190,7 +1190,7 @@
     if (shown === 0) {
       const empty = document.createElement('div');
       empty.className = 'attachments-inventory-empty';
-      empty.textContent = 'Aucun accessoire compatible dans votre inventaire';
+      empty.textContent = T('ui_no_compatible_attachment');
       listRoot.appendChild(empty);
     }
   };
@@ -1262,8 +1262,8 @@
         slotLabel: (slotDef.label || slotName),
         attached: isAttached,
         title: isAttached
-          ? ((accDef.label || '') + ' — cliquer pour détacher')
-          : ('Emplacement ' + (slotDef.label || slotName)),
+          ? T('ui_click_to_detach', accDef.label || '')
+          : T('ui_slot_named', slotDef.label || slotName),
         acceptDefId: slotDef.item,
         // Slot chargeur : accepte n'importe quel item taggé magazine.
         acceptMagazine: isMagazineSlot,
@@ -1322,22 +1322,22 @@
 
     if (zone === 'ground') {
       actions.push({
-        label: 'Prendre',
+        label: T('target_take'),
         handler: () => postAction({ type: 'pickup', slot: slotIndex }),
       });
     } else {
       if (item.equipSlot && !state.equipment[item.equipSlot]) {
         actions.push({
-          label: 'Equiper',
+          label: T('ui_equip'),
           handler: () => postAction({ type: 'equip', containerId: container.id, slot: slotIndex }),
         });
       }
       actions.push({
-        label: 'Deposer',
+        label: T('ui_drop'),
         handler: () => {
           let qty = item.qty;
           if (item.maxStack > 1 && item.qty > 1) {
-            showInputModal('Quantité à déposer', item.qty, (inputQty) => {
+            showInputModal(T('ui_qty_to_drop'), item.qty, (inputQty) => {
               postAction({ type: 'drop', containerId: container.id, slot: slotIndex, qty: inputQty });
             });
             return;
@@ -1349,7 +1349,7 @@
 
     if (item.usable) {
       actions.push({
-        label: item.defId === 'pistolet_peinture' ? 'Remplir' : (item.defId === 'pochonweed' ? 'Vendre' : 'Utiliser'),
+        label: item.defId === 'pistolet_peinture' ? T('ui_fill') : (item.defId === 'pochonweed' ? T('ui_sell') : T('ui_use')),
         handler: () => postAction({ type: 'use', containerId: container.id, slot: slotIndex, fromType: zone }),
       });
     }
@@ -1358,14 +1358,14 @@
       const isOpen = state.containerOrder.some(e => e.containerId === item.containerId);
       if (isOpen) {
         actions.push({
-          label: 'Fermer',
+          label: T('close'),
           handler: () => {
             postAction({ type: 'close', containerId: item.containerId });
           },
         });
       } else {
         actions.push({
-          label: 'Ouvrir',
+          label: T('target_open'),
           handler: () => {
             postAction({ type: 'open', containerId: item.containerId });
           },
@@ -1375,9 +1375,9 @@
 
     if (item.maxStack > 1 && item.qty > 1 && zone !== 'ground') {
       actions.push({
-        label: 'Diviser',
+        label: T('ui_split'),
         handler: () => {
-          showInputModal('Quantité à séparer', 1, (qty) => {
+          showInputModal(T('ui_qty_to_split'), 1, (qty) => {
             postAction({ type: 'split', containerId: container.id, slot: slotIndex, qty });
           });
         },
@@ -1386,7 +1386,7 @@
 
     if (zone !== 'ground' && hasAttachmentsConfig(item)) {
       actions.push({
-        label: 'Accessoires',
+        label: T('ui_attachments'),
         handler: () => openAttachmentsView({
           location: 'container',
           containerId: container.id,
@@ -1397,9 +1397,9 @@
 
     if (zone !== 'ground') {
       actions.push({
-        label: 'Renommer',
+        label: T('ui_rename'),
         handler: () => {
-          showInputModal('Renommer l\'item', item.label || '', (newLabel) => {
+          showInputModal(T('ui_rename_item'), item.label || '', (newLabel) => {
             postAction({ type: 'rename', containerId: container.id, slot: slotIndex, label: newLabel });
           }, 'text');
         },
@@ -1427,11 +1427,11 @@
 
     const actions = [
       {
-        label: 'Retirer',
+        label: T('ui_remove'),
         handler: () => postAction({ type: 'unequip', slot }),
       },
       {
-        label: 'Deposer',
+        label: T('ui_drop'),
         handler: () => {
           postAction({ type: 'drop', fromType: 'equipment', slot });
         },
@@ -1440,21 +1440,21 @@
 
     if (item.usable) {
       actions.push({
-        label: item.defId === 'pistolet_peinture' ? 'Remplir' : (item.defId === 'pochonweed' ? 'Vendre' : 'Utiliser'),
+        label: item.defId === 'pistolet_peinture' ? T('ui_fill') : (item.defId === 'pochonweed' ? T('ui_sell') : T('ui_use')),
         handler: () => postAction({ type: 'use', fromType: 'equipment', slot: slot }),
       });
     }
 
     if (item.isContainer) {
       actions.push({
-        label: 'Ouvrir',
+        label: T('target_open'),
         handler: () => postAction({ type: 'open', containerId: item.containerId }),
       });
     }
 
     if (hasAttachmentsConfig(item)) {
       actions.push({
-        label: 'Accessoires',
+        label: T('ui_attachments'),
         handler: () => openAttachmentsView({
           location: 'equipment',
           equipSlot: slot,
@@ -1463,9 +1463,9 @@
     }
 
     actions.push({
-      label: 'Renommer',
+      label: T('ui_rename'),
       handler: () => {
-        showInputModal('Renommer l\'item', item.label || '', (newLabel) => {
+        showInputModal(T('ui_rename_item'), item.label || '', (newLabel) => {
           postAction({ type: 'rename', fromType: 'equipment', slot: slot, label: newLabel });
         }, 'text');
       },
@@ -1846,11 +1846,11 @@
     // Si activeContainerIsGround est true, on affiche "À proximité"
     // Si activeContainerIsGround est false et activeContainerId existe, c'est aussi un conteneur à proximité
     if (state.activeContainerIsGround) {
-      titleEl.textContent = 'À proximité';
+      titleEl.textContent = T('nearby_label');
     } else if (state.activeContainerId) {
-      titleEl.textContent = 'À proximité';
+      titleEl.textContent = T('nearby_label');
     } else {
-      titleEl.textContent = 'À proximité';
+      titleEl.textContent = T('nearby_label');
     }
   };
 
@@ -2014,7 +2014,7 @@
       renderAdminJobs(adminJobsData);
     } else if (data.action === 'requestLockerCode') {
       const containerId = data.containerId;
-      showInputModal('Code du casier', '', (code) => {
+      showInputModal(T('ui_locker_code'), '', (code) => {
         postAction({ type: 'open', containerId, lockerCode: String(code) });
       }, 'text');
     }
@@ -2334,21 +2334,21 @@
     if (!list) return;
     list.innerHTML = '';
     const weathers = [
-      { id: 'EXTRASUNNY', label: 'Très Ensoleillé' },
-      { id: 'CLEAR', label: 'Dégagé' },
-      { id: 'NEUTRAL', label: 'Neutre' },
-      { id: 'SMOG', label: 'Smog' },
-      { id: 'FOGGY', label: 'Brouillard' },
-      { id: 'OVERCAST', label: 'Couvert' },
-      { id: 'CLOUDS', label: 'Nuageux' },
-      { id: 'CLEARING', label: 'Éclaircies' },
-      { id: 'RAIN', label: 'Pluie' },
-      { id: 'THUNDER', label: 'Orage' },
-      { id: 'SNOW', label: 'Neige' },
-      { id: 'BLIZZARD', label: 'Blizzard' },
-      { id: 'SNOWLIGHT', label: 'Neige Légère' },
-      { id: 'XMAS', label: 'Noël' },
-      { id: 'HALLOWEEN', label: 'Halloween' }
+      { id: 'EXTRASUNNY', label: T('ui_weather_extrasunny') },
+      { id: 'CLEAR', label: T('ui_weather_clear') },
+      { id: 'NEUTRAL', label: T('ui_weather_neutral') },
+      { id: 'SMOG', label: T('ui_weather_smog') },
+      { id: 'FOGGY', label: T('ui_weather_foggy') },
+      { id: 'OVERCAST', label: T('ui_weather_overcast') },
+      { id: 'CLOUDS', label: T('ui_weather_clouds') },
+      { id: 'CLEARING', label: T('ui_weather_clearing') },
+      { id: 'RAIN', label: T('ui_weather_rain') },
+      { id: 'THUNDER', label: T('ui_weather_thunder') },
+      { id: 'SNOW', label: T('ui_weather_snow') },
+      { id: 'BLIZZARD', label: T('ui_weather_blizzard') },
+      { id: 'SNOWLIGHT', label: T('ui_weather_snowlight') },
+      { id: 'XMAS', label: T('ui_weather_xmas') },
+      { id: 'HALLOWEEN', label: T('ui_weather_halloween') }
     ];
 
     weathers.forEach(w => {
@@ -2414,7 +2414,7 @@
     const arr = toArray(jobs);
     console.log('[POP_INVENTORY][NUI] renderAdminJobs:', arr.length, 'jobs, raw:', JSON.stringify(jobs).slice(0, 200));
     if (arr.length === 0) {
-      list.innerHTML = '<div style="color:rgba(255,255,255,0.5); padding:10px; font-style:italic; text-align:center;">Aucun job (liste vide)</div>';
+      list.innerHTML = '<div style="color:rgba(255,255,255,0.5); padding:10px; font-style:italic; text-align:center;">' + escapeHtml(T('ui_no_jobs')) + '</div>';
       return;
     }
     try {
@@ -2442,10 +2442,10 @@
           <div style="display:flex; gap:6px;">
             <div class="admin-job-action-btn admin-job-add-grade" data-job="${job.name}" data-label="${safeLabel}"
               style="cursor:pointer; background:rgba(0,180,120,0.25); border:1px solid rgba(0,180,120,0.4); border-radius:2px; padding:2px 6px; color:#fff; font-size:10px; font-weight:600; transition:background 0.2s;"
-              title="Ajouter un Grade">+ Grade</div>
+              title="${escapeHtml(T('ui_add_grade'))}">${escapeHtml(T('ui_add_grade_btn'))}</div>
             <div class="admin-job-action-btn admin-job-add-money" data-job="${job.name}" data-label="${safeLabel}"
               style="cursor:pointer; background:rgba(0,120,240,0.25); border:1px solid rgba(0,120,240,0.4); border-radius:2px; padding:2px 6px; color:#fff; font-size:10px; font-weight:600; transition:background 0.2s;"
-              title="Ajouter de l'argent">+ Argent</div>
+              title="${escapeHtml(T('ui_add_money'))}">${escapeHtml(T('ui_add_money_btn'))}</div>
           </div>
         </div>
       `;
@@ -2474,7 +2474,7 @@
     });
     } catch (e) {
       console.error('[POP_INVENTORY][NUI] renderAdminJobs error:', e);
-      list.innerHTML = '<div style="color:#ff7070; padding:10px;">Erreur rendu : ' + (e && e.message || e) + '</div>';
+      list.innerHTML = '<div style="color:#ff7070; padding:10px;">' + escapeHtml(T('ui_render_error', (e && e.message) || e)) + '</div>';
       return;
     }
 
@@ -2486,7 +2486,7 @@
         const jobLabel = btn.getAttribute('data-label');
         
         document.getElementById('admin-add-grade-job').value = jobName;
-        document.getElementById('admin-add-grade-title').textContent = `Ajouter un Grade - ${jobLabel}`;
+        document.getElementById('admin-add-grade-title').textContent = T('ui_add_grade_title', jobLabel);
         document.getElementById('admin-add-grade-level').value = 0;
         document.getElementById('admin-add-grade-name').value = '';
         document.getElementById('admin-add-grade-label').value = '';
@@ -2503,7 +2503,7 @@
         const jobLabel = btn.getAttribute('data-label');
         
         document.getElementById('admin-add-money-job').value = jobName;
-        document.getElementById('admin-add-money-sub').textContent = `Entreprise : ${jobLabel} (${jobName})`;
+        document.getElementById('admin-add-money-sub').textContent = T('ui_company', jobLabel, jobName);
         document.getElementById('admin-add-money-input').value = 10000;
         
         document.getElementById('admin-add-money-overlay').style.display = 'flex';
@@ -2771,8 +2771,8 @@
     };
     const refresh = () => {
       if (display) display.textContent = `${pad(state.hour)}:${pad(state.minute)}`;
-      if (hourVal) hourVal.textContent = `${state.hour} h`;
-      if (minVal) minVal.textContent = `${pad(state.minute)} min`;
+      if (hourVal) hourVal.textContent = T('ui_hours_short', state.hour);
+      if (minVal) minVal.textContent = T('ui_minutes_short', pad(state.minute));
       fill(hourSlider);
       fill(minSlider);
       // Preset actif si l'heure correspond pile (et minute = 0).
@@ -2780,6 +2780,7 @@
         el.classList.toggle('active', state.minute === 0 && parseInt(el.dataset.h, 10) === state.hour);
       });
     };
+    window.addEventListener('pop:i18n', refresh);
     const sendTime = () => {
       fetch(`https://${GetParentResourceName()}/adminSetTime`, {
         method: 'POST',
@@ -3097,7 +3098,7 @@
   };
 
   const openShopPanel = (category, items) => {
-    shopCategory = category || "Boutique";
+    shopCategory = category || T('ui_shop');
     shopItems = items || [];
     selectedShopItem = null;
     shopQtyInput.value = 1;
@@ -3108,7 +3109,7 @@
     }
 
     if (shopSelectedName) {
-      shopSelectedName.textContent = "Sélectionnez un article";
+      shopSelectedName.textContent = T('ui_select_article');
       shopSelectedName.style.color = "rgba(255,255,255,0.4)";
     }
     if (shopTotalPriceEl) {

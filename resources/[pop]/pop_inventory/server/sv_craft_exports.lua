@@ -368,11 +368,7 @@ end
 
 RegisterNetEvent('pop_inventory:server:shopBuy', function(data)
     local src = source
-    local xPlayer = nil
-    if ESX then xPlayer = ESX.GetPlayerFromId(src) end
-    if QBCore then xPlayer = QBCore.Functions.GetPlayer(src) end
-
-    if not xPlayer then
+    if not Bridge.GetPlayer(src) then
         print("^1[Shop-Error]^7 Joueur non trouvé pour source:", src)
         return
     end
@@ -437,17 +433,8 @@ RegisterNetEvent('pop_inventory:server:shopBuy', function(data)
             success = true
         end
     elseif method == 'bank' then
-        if ESX then
-            if xPlayer.getAccount('bank').money >= finalPrice then
-                xPlayer.removeAccountMoney('bank', finalPrice)
-                success = true
-            end
-        elseif QBCore then
-            if xPlayer.Functions.GetMoney('bank') >= finalPrice then
-                xPlayer.Functions.RemoveMoney('bank', finalPrice)
-                success = true
-            end
-        end
+        -- Banque par le Bridge (solde vérifié avant le retrait).
+        success = Bridge.RemoveMoney(src, 'bank', finalPrice)
     end
 
     if success then
@@ -457,28 +444,26 @@ RegisterNetEvent('pop_inventory:server:shopBuy', function(data)
             if method == 'cash' then
                 GiveItem(src, 'cash', finalPrice)
             elseif method == 'bank' then
-                if ESX then xPlayer.addAccountMoney('bank', finalPrice)
-                elseif QBCore then xPlayer.Functions.AddMoney('bank', finalPrice) end
+                Bridge.AddMoney(src, 'bank', finalPrice)
             end
             notify(src, L('shop_inventory_full_refund'))
             return
         end
-        if Config.Debug then print("^2[Shop-Success]^7 Achat validé pour " .. xPlayer.getName() .. " (Incluant " .. taxAmount .. "$ TVA)") end
+        if Config.Debug then print("^2[Shop-Success]^7 Achat validé pour " .. tostring(Bridge.GetName(src)) .. " (Incluant " .. taxAmount .. "$ TVA)") end
         notify(src, L('shop_success', itemQtyTag(qty), itemData.label or itemId, taxAmount))
 
         -- Credit TVA to society_gouv for cash and bank methods
         if (method == 'cash' or method == 'bank') and taxAmount > 0 then
             local accountUsName = Config.GouvUSAccount or 'society_gouv'
-            TriggerEvent('esx_addonaccount:getSharedAccount', accountUsName, function(gouvAccount)
-                if gouvAccount then
-                    gouvAccount.addMoney(taxAmount)
-                else
+            Inv.AddSocietyAccountMoney(accountUsName, taxAmount, 'TVA', function()
+                -- Repli ESX d'origine : compte écrit directement en base (table addon_account_data).
+                if Bridge.Framework == 'esx' then
                     exports.oxmysql:execute('UPDATE addon_account_data SET money = money + ? WHERE account_name = ?', {taxAmount, accountUsName})
                 end
             end)
         end
     else
-        if Config.Debug then print("^1[Shop-Wait]^7 Fonds insuffisants pour " .. xPlayer.getName() .. " (" .. finalPrice .. "$ avec TVA)") end
+        if Config.Debug then print("^1[Shop-Wait]^7 Fonds insuffisants pour " .. tostring(Bridge.GetName(src)) .. " (" .. finalPrice .. "$ avec TVA)") end
         notify(src, L('shop_no_money', finalPrice))
     end
 end)

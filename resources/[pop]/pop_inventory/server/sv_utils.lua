@@ -30,20 +30,16 @@ function getIdentifier(source)
     return nil
   end
   source = tonumber(source) or source
-  if ESX then
-    local xPlayer = ESX.GetPlayerFromId(source)
-    if xPlayer and xPlayer.identifier then
-      SourceIdentifier[source] = xPlayer.identifier
-      return xPlayer.identifier
-    end
-    -- Pas de repli sur la license en ESX : un joueur pas encore chargé aurait
+  -- Identifiant du framework par le Bridge (identifier ESX, citizenid QBCore/Qbox, license en standalone).
+  local id = Bridge.GetIdentifier(source)
+  if id then
+    SourceIdentifier[source] = id
+    return id
+  end
+  if Bridge.Framework ~= 'standalone' then
+    -- Pas de repli sur la license avec un framework : un joueur pas encore chargé aurait
     -- sinon un inventaire vide (chargé sous sa license) et apparaîtrait en caleçon.
     return SourceIdentifier[source]
-  elseif QBCore then
-    local xPlayer = QBCore.Functions.GetPlayer(source)
-    if xPlayer and xPlayer.PlayerData.citizenid then
-      return xPlayer.PlayerData.citizenid
-    end
   end
 
   local license = GetPlayerIdentifierByType(source, 'license')

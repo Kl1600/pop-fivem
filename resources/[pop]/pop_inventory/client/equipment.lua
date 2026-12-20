@@ -258,7 +258,7 @@ local function playerReady()
   CreateThread(function()
     Wait(4000) -- laisse le temps au charcreator et à skinchanger de finir
     -- En ESX, on attend que le joueur soit chargé : sinon l'inventaire serait
-    -- demandé trop tôt (vide). esx:playerLoaded relancera playerReady.
+    -- demandé trop tôt (vide). Bridge.OnPlayerLoaded relancera playerReady.
     if not Bridge.IsLoaded() then return end
     local coords = GetEntityCoords(PlayerPedId())
     TriggerServerEvent('pop_inventory:server:playerReady', { x = coords.x, y = coords.y, z = coords.z })
@@ -284,11 +284,8 @@ AddEventHandler('skinchanger:loadSkin', function()
   reapplyEquipment(800)
 end)
 
-RegisterNetEvent('esx:playerLoaded', function()
-  playerReady()
-end)
-
-RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
+-- Personnage chargé (ESX, QBCore, Qbox ou standalone), par le Bridge.
+Bridge.OnPlayerLoaded(function()
   playerReady()
 end)
 

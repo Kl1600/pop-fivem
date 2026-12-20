@@ -9,7 +9,6 @@ description 'Inventaire POP : conteneurs, équipement, armes, coffres, boutiques
 
 dependencies {
   'oxmysql',
-  'es_extended',
   'ox_target',
   'utility_lib',
 }
@@ -41,7 +40,7 @@ shared_scripts {
 
 client_scripts {
   'bridge/client.lua',
-  'client/common.lua',   -- table Inv, ESX direct, notifications
+  'client/common.lua',   -- table Inv, notifications, petit bloc ESX isolé (affichage)
   'client/lib_shim.lua', -- lib.* minimal (pas d'ox_lib) : avant les modules
   'client/main.lua',
   'client/wheel.lua',

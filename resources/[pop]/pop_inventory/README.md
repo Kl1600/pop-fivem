@@ -14,7 +14,7 @@ C'est **l'inventaire détecté par le bridge** des autres scripts POP : `ensure 
 - Notifications : pop_notify via le bridge, même style qu'avant (titre, icône, badge).
 
 ## Dépendances
-oxmysql, es_extended, ox_target, utility_lib (props au sol). Optionnels : pop_notify, pop_v3dui, pop_clothes, pop_management (casiers, codes), pma-voice (radio), object_gizmo (déplacement des cartons), lb-phone, pop_dealing.
+oxmysql, ox_target, utility_lib (props au sol). Framework : ESX, QBCore, Qbox ou standalone, détecté par le bridge (`Config.Framework = 'auto'`) ; les outils admin des jobs (créer / supprimer un job, grades, budget de société, changer de job) restent réservés à ESX. Optionnels : pop_notify, pop_v3dui, pop_clothes, pop_management (casiers, codes), pma-voice (radio), object_gizmo (déplacement des cartons), lb-phone, pop_dealing.
 
 ## Fichiers
 | Fichier | Rôle |
@@ -26,16 +26,16 @@ oxmysql, es_extended, ox_target, utility_lib (props au sol). Optionnels : pop_no
 | `config/clothing.lua` | animations de port, restrictions, tenue « nue », vêtements |
 | `config/shops.lua`, `chests.lua`, `recipes.lua` | boutiques, coffres fixes / casiers, recettes / établis |
 | `config/paint.lua`, `chargeurs.lua`, `vehiclekeys.lua`, `douilles.lua`, `sabot.lua` | réglages des modules |
-| `locales/fr.lua` | tous les textes affichés par le Lua |
-| `client/common.lua` | table `Inv`, ESX direct, notifications |
+| `locales/*.lua` | textes en 5 langues (fr, en, es, de, ar), Lua et NUI (`Config.Locale`) |
+| `client/common.lua` | table `Inv`, notifications, petit bloc ESX isolé (affichage, avec repli natif) |
 | `client/main.lua`, `wheel.lua`, `admin.lua`, `drag.lua`, `state.lua`, `equipment.lua`, `zones.lua` | inventaire, roue, menu admin, glisser-déposer, état et exports, tenue et armes, établis / boutiques |
 | `client/containers/` | port des cartons / coffres, cibles ox_target |
 | `client/items/` | objets utilisables, menottes et escorte, roues, brancard |
 | `client/standby.lua`, `radio.lua`, `interactions.lua`, autres `client/*.lua` | coffres, radio, interactions, modules |
-| `server/common.lua` | socle serveur (`TabInventory`, `Inv`, ESX direct, état global) |
+| `server/common.lua` | socle serveur (`TabInventory`, `Inv`, état global, bloc framework isolé : comptes de société, chef d'entreprise) |
 | `server/sv_*.lua` | cœur de l'inventaire, même ordre de chargement qu'avant (globales partagées) |
 | `server/items/`, autres `server/*.lua` | objets et modules côté serveur |
-| `html/` | NUI (images en WebP) |
+| `html/` | NUI (images en WebP) ; `html/i18n.js` remplit les textes (`data-i18n`, `T('clé')`) depuis les locales, `dir="rtl"` en arabe |
 | `bridge/`, `shared/` | fichiers communs POP (ne pas modifier ici : `templates/pop_base`) |
 
 ## Commandes et touches

@@ -511,20 +511,20 @@
   <div id="attachments-view">
     <div class="attachments-backdrop"></div>
     <div class="attachments-header-row">
-      <div class="attachments-title" id="attachments-title">Arme</div>
-      <button type="button" class="attachments-close" id="attachments-close-btn" aria-label="Fermer">×</button>
+      <div data-i18n="ui_weapon" class="attachments-title" id="attachments-title">Arme</div>
+      <button data-i18n-aria="close" type="button" class="attachments-close" id="attachments-close-btn" aria-label="Fermer">×</button>
     </div>
     <svg class="attachments-lines" id="attachments-lines" viewBox="0 0 1318 707" preserveAspectRatio="none"></svg>
     <div class="attachments-weapon-center">
       <img id="attachments-weapon-img" src="img/unknown.webp" alt="" />
     </div>
     <!-- Zone de capture du glisser-souris pour tourner l'arme 3D (au centre, hors cellules) -->
-    <div id="attachments-3d-drag" title="Glissez pour tourner l'arme"></div>
+    <div data-i18n-title="ui_drag_rotate" id="attachments-3d-drag" title="Glissez pour tourner l'arme"></div>
     <div id="attachments-cells"></div>
 
     <!-- Liste des accessoires compatibles présents dans l'inventaire du joueur -->
     <div class="attachments-inventory" id="attachments-inventory">
-      <div class="attachments-inventory-title">Accessoires compatibles dans votre inventaire</div>
+      <div data-i18n="ui_compatible_attachments" class="attachments-inventory-title">Accessoires compatibles dans votre inventaire</div>
       <div class="attachments-inventory-list" id="attachments-inventory-list"></div>
     </div>
   </div>
@@ -743,17 +743,17 @@
 
     <!-- SECTION VÊTEMENTS -->
     <!-- Titre -->
-    <div
+    <div data-i18n="ui_clothes"
       style="width: 123px; height: 33px; left: 1029px; top: 1px; position: absolute; color: white; font-size: 17px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">
       Vêtements</div>
 
     <!-- Bouton : Changer le torse -->
     <div id="btn-change-torse" style="width: 92px; height: 17px; left: 1205px; top: 6px;">
-      <span class="btn-label">Changer le torse</span>
+      <span data-i18n="ui_change_torso" class="btn-label">Changer le torse</span>
     </div>
 
     <!-- Bouton ADMIN : Sélecteur d'items (à gauche de Changer le torse) - hidden par défaut, affiché si admin -->
-    <div id="btn-admin-items" title="Admin: Sélecteur d'items"
+    <div data-i18n-title="ui_admin_item_picker" id="btn-admin-items" title="Admin: Sélecteur d'items"
       style="display: none; width: 22px; height: 17px; left: 1188px; top: 13px; cursor: pointer; position: absolute; z-index: 60; background-color: rgba(255, 90, 90, 0.28); border-radius: 2px; align-items: center; justify-content: center; transition: background-color 150ms ease;">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none; opacity:0.95;">
         <path d="M14.7 6.3a3 3 0 0 0-3.4 4.2L3 18.8 5.2 21l8.3-8.3a3 3 0 0 0 4.2-3.4l-2 2-1.7-1.7 2-2z" stroke="white" stroke-width="1.6" stroke-linejoin="round"/>
@@ -762,19 +762,19 @@
     </div>
 
     <!-- SOUS-TITRES -->
-    <div
+    <div data-i18n="ui_head"
       style="width: 123px; height: 33px; left: 1036px; top: 88px; position: absolute; color: #ffe8f2; font-size: 15px; font-family: Segoe UI; font-weight: 400; word-wrap: break-word">
       Tête</div>
-    <div
+    <div data-i18n="ui_body"
       style="width: 123px; height: 33px; left: 1035px; top: 183px; position: absolute; color: #ffe8f2; font-size: 15px; font-family: Segoe UI; font-weight: 400; word-wrap: break-word">
       Corps</div>
-    <div
+    <div data-i18n="ui_legs"
       style="width: 123px; height: 33px; left: 1036px; top: 283px; position: absolute; color: #ffe8f2; font-size: 15px; font-family: Segoe UI; font-weight: 400; word-wrap: break-word">
       Bas</div>
-    <div
+    <div data-i18n="ui_utility"
       style="width: 123px; height: 33px; left: 1035px; top: 383px; position: absolute; color: #ffe8f2; font-size: 15px; font-family: Segoe UI; font-weight: 400; word-wrap: break-word">
       Utilitaire</div>
-    <div
+    <div data-i18n="ui_communication"
       style="width: 171px; height: 33px; left: 1036px; top: 480px; position: absolute; color: #ffe8f2; font-size: 15px; font-family: Segoe UI; font-weight: 400; word-wrap: break-word">
       Communication</div>
 
@@ -876,7 +876,7 @@
   </div>
 
   <div id="torso-grid-side" style="display: none;">
-    <div
+    <div data-i18n="ui_torsos"
       style="width: 150px; height: 33px; left: 1042px; top: 10px; position: absolute; color: white; font-size: 17px; font-family: Segoe UI; font-weight: 900; white-space: nowrap">
       Torses</div>
     <div id="btn-back-torso" class="back-arrow-btn" style="right: 5px; top: 10px;">
@@ -970,7 +970,7 @@
   <!-- SECTION PEINTURE (remplace les vêtements, layout calqué sur à proximité) -->
   <div id="paint-side" style="display: none; position: absolute; left: 1029px; top: 0; width: 281px; height: 702px; pointer-events: auto;">
     <!-- Titre -->
-    <div style="width: 123px; height: 33px; left: 0px; top: 1px; position: absolute; color: white; font-size: 17px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">
+    <div data-i18n="ui_paint" style="width: 123px; height: 33px; left: 0px; top: 1px; position: absolute; color: white; font-size: 17px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">
       Peinture
     </div>
     <!-- Bouton Retour -->
@@ -998,30 +998,30 @@
 
     <!-- Panel de détails de peinture en bas -->
     <div id="paint-details-panel" style="position: absolute; left: 0px; top: 540px; width: 281px; height: 150px; display: flex; flex-direction: column; gap: 8px;">
-      <div id="paint-selected-name" style="color: rgba(255,255,255,0.4); font-size: 14px; font-family: 'Segoe UI', sans-serif; font-weight: 700; text-align: center; margin-bottom: 2px;">
+      <div data-i18n="ui_select_paint" id="paint-selected-name" style="color: rgba(255,255,255,0.4); font-size: 14px; font-family: 'Segoe UI', sans-serif; font-weight: 700; text-align: center; margin-bottom: 2px;">
         Sélectionnez une peinture
       </div>
       <!-- Coûts des pigments -->
       <div style="display: flex; justify-content: space-between; gap: 4px;">
         <!-- Rouge -->
         <div style="flex: 1; background: rgba(245,245,245,0.05); padding: 6px; border-radius: 3px; text-align: center;">
-          <div style="font-size: 9px; color: #ff5252; font-weight: 700; margin-bottom: 2px;">ROUGE</div>
+          <div data-i18n="ui_red" style="font-size: 9px; color: #ff5252; font-weight: 700; margin-bottom: 2px;">ROUGE</div>
           <div id="paint-cost-red" style="font-size: 12px; color: white; font-weight: 700; font-family: 'Albert Sans', sans-serif;">0 <span style="font-size: 9px; color: rgba(255,255,255,0.4); font-weight: normal;">/ 0</span></div>
         </div>
         <!-- Jaune -->
         <div style="flex: 1; background: rgba(245,245,245,0.05); padding: 6px; border-radius: 3px; text-align: center;">
-          <div style="font-size: 9px; color: #ffd740; font-weight: 700; margin-bottom: 2px;">JAUNE</div>
+          <div data-i18n="ui_yellow" style="font-size: 9px; color: #ffd740; font-weight: 700; margin-bottom: 2px;">JAUNE</div>
           <div id="paint-cost-yellow" style="font-size: 12px; color: white; font-weight: 700; font-family: 'Albert Sans', sans-serif;">0 <span style="font-size: 9px; color: rgba(255,255,255,0.4); font-weight: normal;">/ 0</span></div>
         </div>
         <!-- Bleu -->
         <div style="flex: 1; background: rgba(245,245,245,0.05); padding: 6px; border-radius: 3px; text-align: center;">
-          <div style="font-size: 9px; color: #40c4ff; font-weight: 700; margin-bottom: 2px;">BLEU</div>
+          <div data-i18n="ui_blue" style="font-size: 9px; color: #40c4ff; font-weight: 700; margin-bottom: 2px;">BLEU</div>
           <div id="paint-cost-blue" style="font-size: 12px; color: white; font-weight: 700; font-family: 'Albert Sans', sans-serif;">0 <span style="font-size: 9px; color: rgba(255,255,255,0.4); font-weight: normal;">/ 0</span></div>
         </div>
       </div>
       <!-- Bouton Appliquer -->
       <div id="paint-btn-apply" style="width: 100%; height: 38px; background: #777777; opacity: 0.5; border-radius: 3px; cursor: not-allowed; display: flex; align-items: center; justify-content: center; user-select: none; transition: background 0.15s, opacity 0.15s; margin-top: 4px;">
-        <span style="color: white; font-size: 12px; font-family: 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;">Peindre</span>
+        <span data-i18n="ui_paint_apply" style="color: white; font-size: 12px; font-family: 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;">Peindre</span>
       </div>
     </div>
   </div>
@@ -1033,7 +1033,7 @@
        ADMIN : HUB PRINCIPAL
        ============================================= -->
   <div id="admin-hub-side" style="display: none; position: absolute; left: 1043px; top: 0; width: 275px; height: 707px; pointer-events: auto;">
-    <div style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
+    <div data-i18n="ui_admin" style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
       Administration
     </div>
     <div id="btn-back-admin-hub" class="back-arrow-btn" style="right: 5px; top: 10px;">
@@ -1044,45 +1044,45 @@
 
     <div style="position: absolute; left: 0; top: 84px; width: 275px; display: grid; grid-template-columns: repeat(3, 82px); gap: 14px 13px; pointer-events: auto;">
       <!-- Bouton Vêtements -->
-      <div id="btn-hub-clothes" class="hub-category-slot" title="Vêtements" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
+      <div data-i18n-title="ui_clothes" id="btn-hub-clothes" class="hub-category-slot" title="Vêtements" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
         <img src="svg/casual-t-shirt-.svg" class="hub-category-icon" style="width: 24px; height: 24px; filter: invert(1); opacity: 0.8;" />
-        <div class="hub-category-label">Habits</div>
+        <div data-i18n="ui_admin_clothes" class="hub-category-label">Habits</div>
       </div>
 
       <!-- Bouton Items -->
-      <div id="btn-hub-items" class="hub-category-slot" title="Items" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
+      <div data-i18n-title="ui_items" id="btn-hub-items" class="hub-category-slot" title="Items" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
         <img src="svg/box.svg" class="hub-category-icon" style="width: 24px; height: 24px; filter: invert(1); opacity: 0.8;" />
-        <div class="hub-category-label">Items</div>
+        <div data-i18n="ui_items" class="hub-category-label">Items</div>
       </div>
 
       <!-- Bouton Jobs -->
-      <div id="btn-hub-jobs" class="hub-category-slot" title="Jobs" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
+      <div data-i18n-title="ui_jobs" id="btn-hub-jobs" class="hub-category-slot" title="Jobs" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
         <img src="svg/briefcase.svg" class="hub-category-icon" style="width: 24px; height: 24px; filter: invert(1); opacity: 0.8;" />
-        <div class="hub-category-label">Jobs</div>
+        <div data-i18n="ui_jobs" class="hub-category-label">Jobs</div>
       </div>
 
       <!-- Bouton Véhicules -->
-      <div id="btn-hub-vehicles" class="hub-category-slot" title="Véhicules" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
+      <div data-i18n-title="ui_vehicles" id="btn-hub-vehicles" class="hub-category-slot" title="Véhicules" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
         <svg class="hub-category-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.8;">
           <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" fill="white"/>
         </svg>
-        <div class="hub-category-label">Véhicules</div>
+        <div data-i18n="ui_vehicles" class="hub-category-label">Véhicules</div>
       </div>
 
       <!-- Bouton Personnages -->
-      <div id="btn-hub-players" class="hub-category-slot" title="Personnages" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
+      <div data-i18n-title="ui_characters" id="btn-hub-players" class="hub-category-slot" title="Personnages" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
         <svg class="hub-category-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.8;">
           <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12ZM12 14C9.33 14 4 15.34 4 18V20H20V18C20 15.34 14.67 14 12 14Z" fill="white"/>
         </svg>
-        <div class="hub-category-label">Joueurs</div>
+        <div data-i18n="ui_players" class="hub-category-label">Joueurs</div>
       </div>
 
       <!-- Bouton Météo -->
-      <div id="btn-hub-weather" class="hub-category-slot" title="Météo" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
+      <div data-i18n-title="ui_weather" id="btn-hub-weather" class="hub-category-slot" title="Météo" style="width: 82px; height: 80px; background: rgba(245,245,245,0.15); border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; pointer-events: auto; position: relative;">
         <svg class="hub-category-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.8;">
           <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.8 1.42-1.42zM4 10.5H1v2h3v-2h-3zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-7.07 9.42l-1.79 1.8 1.41 1.41 1.8-1.79-1.42-1.42zM11 20.45h2V23.5h-2v-3.05z" fill="white"/>
         </svg>
-        <div class="hub-category-label">Météo</div>
+        <div data-i18n="ui_weather" class="hub-category-label">Météo</div>
       </div>
     </div>
   </div>
@@ -1091,7 +1091,7 @@
        ADMIN : SÉLECTEUR DE JOBS
        ============================================= -->
   <div id="admin-jobs-side" style="display: none; position: absolute; left: 1043px; top: 0; width: 275px; height: 620px; pointer-events: auto;">
-    <div style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap; pointer-events: none;">
+    <div data-i18n="ui_admin_jobs_title" style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap; pointer-events: none;">
       Jobs (Admin)
     </div>
     <div id="btn-back-admin-jobs" class="back-arrow-btn" style="right: 5px; top: 10px;">
@@ -1102,15 +1102,15 @@
 
     <!-- Barre de recherche et Bouton de Création (alignées avec les cases de gauche) -->
     <div style="position: absolute; left: 0; top: 84px; width: 100%; display: flex; gap: 8px; align-items: center; pointer-events: auto;">
-      <input id="admin-jobs-search" type="text" placeholder="Rechercher un job..."
+      <input data-i18n-placeholder="ui_search_job" id="admin-jobs-search" type="text" placeholder="Rechercher un job..."
         style="flex: 1; height: 28px; box-sizing: border-box; padding: 0 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.15); border-radius: 2px; color: white; font-size: 12px; font-family: 'Segoe UI', sans-serif; outline: none;" />
-      <div id="btn-admin-refresh-jobs" style="height: 28px; width: 28px; background: rgba(0,120,215,0.3); border: 1px solid rgba(0,120,215,0.5); border-radius: 2px; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s, transform 0.5s ease-in-out; pointer-events: auto;" title="Rafraîchir les Jobs">
+      <div data-i18n-title="ui_refresh_jobs" id="btn-admin-refresh-jobs" style="height: 28px; width: 28px; background: rgba(0,120,215,0.3); border: 1px solid rgba(0,120,215,0.5); border-radius: 2px; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s, transform 0.5s ease-in-out; pointer-events: auto;" title="Rafraîchir les Jobs">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M23 4v6h-6"></path>
           <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
         </svg>
       </div>
-      <div id="btn-admin-create-job" style="height: 28px; padding: 0 10px; background: rgba(0,180,120,0.3); border: 1px solid rgba(0,180,120,0.5); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; font-family: 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; white-space: nowrap; pointer-events: auto;" title="Créer un Job">
+      <div data-i18n-title="ui_create_job" data-i18n="ui_create_job_btn" id="btn-admin-create-job" style="height: 28px; padding: 0 10px; background: rgba(0,180,120,0.3); border: 1px solid rgba(0,180,120,0.5); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; font-family: 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; white-space: nowrap; pointer-events: auto;" title="Créer un Job">
         + Créer Job
       </div>
     </div>
@@ -1123,7 +1123,7 @@
 
   <div id="admin-items-side" style="display: none; position: absolute; left: 1043px; top: 0; width: 275px; height: 620px; pointer-events: auto;">
     <!-- Titre -->
-    <div style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
+    <div data-i18n="ui_admin_items_title" style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
       Items (Admin)
     </div>
     <!-- Bouton retour -->
@@ -1135,7 +1135,7 @@
 
     <!-- Barre de recherche (alignée avec les cases de gauche) -->
     <div style="position: absolute; left: 0; top: 84px; width: 100%;">
-      <input id="admin-items-search" type="text" placeholder="Rechercher un item..."
+      <input data-i18n-placeholder="ui_search_item" id="admin-items-search" type="text" placeholder="Rechercher un item..."
         style="width: 100%; height: 28px; box-sizing: border-box; padding: 0 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.15); border-radius: 2px; color: white; font-size: 12px; font-family: 'Segoe UI', sans-serif; outline: none;" />
     </div>
 
@@ -1150,7 +1150,7 @@
        ADMIN : GESTION DES VÉHICULES
        ============================================= -->
   <div id="admin-vehicles-side" style="display: none; position: absolute; left: 1043px; top: 0; width: 275px; height: 620px; pointer-events: auto;">
-    <div style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
+    <div data-i18n="ui_admin_entities_title" style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
       Entités (Admin)
     </div>
     <div id="btn-back-admin-vehicles" class="back-arrow-btn" style="right: 5px; top: 10px;">
@@ -1168,8 +1168,8 @@
           <i class="fas fa-key" style="color: #00ffaa; font-size: 14px;"></i>
         </div>
         <div>
-          <div style="color: white; font-size: 13px; font-weight: 600;">Prendre les clés</div>
-          <div style="color: rgba(255,255,255,0.4); font-size: 10px;">Véhicule actuel ou proche</div>
+          <div data-i18n="ui_take_keys" style="color: white; font-size: 13px; font-weight: 600;">Prendre les clés</div>
+          <div data-i18n="ui_take_keys_desc" style="color: rgba(255,255,255,0.4); font-size: 10px;">Véhicule actuel ou proche</div>
         </div>
       </div>
 
@@ -1179,8 +1179,8 @@
           <i class="fas fa-eye" style="color: #00aaff; font-size: 14px;"></i>
         </div>
         <div>
-          <div style="color: white; font-size: 13px; font-weight: 600;">Afficher les véhicules</div>
-          <div style="color: rgba(255,255,255,0.4); font-size: 10px;">Toggles les markers persistence</div>
+          <div data-i18n="ui_show_vehicles" style="color: white; font-size: 13px; font-weight: 600;">Afficher les véhicules</div>
+          <div data-i18n="ui_show_vehicles_desc" style="color: rgba(255,255,255,0.4); font-size: 10px;">Toggles les markers persistence</div>
         </div>
       </div>
 
@@ -1190,8 +1190,8 @@
           <i class="fas fa-magnifying-glass" style="color: #ffaa00; font-size: 14px;"></i>
         </div>
         <div>
-          <div style="color: white; font-size: 13px; font-weight: 600;">Afficher les douilles</div>
-          <div style="color: rgba(255,255,255,0.4); font-size: 10px;">Vue globale des douilles serveur</div>
+          <div data-i18n="ui_show_casings" style="color: white; font-size: 13px; font-weight: 600;">Afficher les douilles</div>
+          <div data-i18n="ui_show_casings_desc" style="color: rgba(255,255,255,0.4); font-size: 10px;">Vue globale des douilles serveur</div>
         </div>
       </div>
 
@@ -1202,7 +1202,7 @@
        ADMIN : SÉLECTEUR DE MÉTÉO
        ============================================= -->
   <div id="admin-weather-side" style="display: none; position: absolute; left: 1043px; top: 0; width: 275px; height: 620px; pointer-events: auto;">
-    <div style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
+    <div data-i18n="ui_admin_weather_title" style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
       Météo &amp; Temps (Admin)
     </div>
     <div id="btn-back-admin-weather" class="back-arrow-btn" style="right: 5px; top: 10px;">
@@ -1214,24 +1214,24 @@
     <!-- EASYTIME : contrôle de l'heure (carte moderne) -->
     <div style="position:absolute; left:0; top:42px; width:100%;">
       <div class="et-card">
-        <div class="et-label" style="margin-bottom:2px;">Heure</div>
+        <div data-i18n="ui_time" class="et-label" style="margin-bottom:2px;">Heure</div>
         <div id="admin-time-display" class="et-time" style="margin:2px 0 10px;">12:00</div>
         <input id="admin-time-hour" class="et-slider" type="range" min="0" max="23" value="12">
-        <div class="et-sub" style="margin-top:3px;"><span>Heures</span><span id="admin-time-hour-val">12 h</span></div>
+        <div class="et-sub" style="margin-top:3px;"><span data-i18n="ui_hours">Heures</span><span id="admin-time-hour-val">12 h</span></div>
         <input id="admin-time-minute" class="et-slider" type="range" min="0" max="59" value="0" style="margin-top:10px;">
-        <div class="et-sub" style="margin-top:3px;"><span>Minutes</span><span id="admin-time-min-val">00 min</span></div>
+        <div class="et-sub" style="margin-top:3px;"><span data-i18n="ui_minutes">Minutes</span><span id="admin-time-min-val">00 min</span></div>
         <div class="et-presets" style="margin-top:11px;">
-          <div class="admin-time-preset et-preset" data-h="6">Aube</div>
-          <div class="admin-time-preset et-preset" data-h="12">Midi</div>
-          <div class="admin-time-preset et-preset" data-h="18">Soir</div>
-          <div class="admin-time-preset et-preset" data-h="0">Nuit</div>
+          <div data-i18n="ui_dawn" class="admin-time-preset et-preset" data-h="6">Aube</div>
+          <div data-i18n="ui_noon" class="admin-time-preset et-preset" data-h="12">Midi</div>
+          <div data-i18n="ui_evening" class="admin-time-preset et-preset" data-h="18">Soir</div>
+          <div data-i18n="ui_night" class="admin-time-preset et-preset" data-h="0">Nuit</div>
         </div>
         <div class="et-seg" id="admin-time-seg" style="margin-top:11px;">
-          <div class="et-seg-btn active" data-frozen="1">❄ Figé</div>
-          <div class="et-seg-btn" data-frozen="0">▶ Réel</div>
+          <div data-i18n="ui_time_frozen_btn" class="et-seg-btn active" data-frozen="1">❄ Figé</div>
+          <div data-i18n="ui_time_real_btn" class="et-seg-btn" data-frozen="0">▶ Réel</div>
         </div>
       </div>
-      <div class="et-label" style="margin:14px 0 0;">Météo</div>
+      <div data-i18n="ui_weather" class="et-label" style="margin:14px 0 0;">Météo</div>
     </div>
 
     <!-- Liste météo (scrollable) -->
@@ -1243,13 +1243,13 @@
   <!-- Modal Quantité (admin items) -->
   <div id="admin-qty-overlay" style="display:none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center;">
     <div style="width: 280px; background: #1c1f24; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 18px 18px 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); font-family: 'Segoe UI', sans-serif;">
-      <div id="admin-qty-title" style="color: white; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Quantité</div>
+      <div data-i18n="ui_quantity" id="admin-qty-title" style="color: white; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Quantité</div>
       <div id="admin-qty-sub" style="color: rgba(255,255,255,0.55); font-size: 11px; margin-bottom: 12px;"></div>
       <input id="admin-qty-input" type="number" min="1" max="1000" value="1"
         style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 13px; outline: none;" />
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top: 14px;">
-        <div id="admin-qty-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
-        <div id="admin-qty-ok" style="cursor:pointer; padding: 6px 14px; background: rgba(0,180,120,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Donner</div>
+        <div data-i18n="cancel" id="admin-qty-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
+        <div data-i18n="ui_give" id="admin-qty-ok" style="cursor:pointer; padding: 6px 14px; background: rgba(0,180,120,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Donner</div>
       </div>
     </div>
   </div>
@@ -1257,23 +1257,23 @@
   <!-- Modal Créer Job -->
   <div id="admin-create-job-overlay" style="display:none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center;">
     <div style="width: 300px; background: #1c1f24; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 18px 18px 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); font-family: 'Segoe UI', sans-serif;">
-      <div style="color: white; font-size: 14px; font-weight: 600; margin-bottom: 12px;">Créer un Nouveau Job</div>
+      <div data-i18n="ui_create_new_job" style="color: white; font-size: 14px; font-weight: 600; margin-bottom: 12px;">Créer un Nouveau Job</div>
       
       <div style="margin-bottom: 10px;">
-        <label style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Nom du Job (ex: police, unic - minuscules, sans espaces)</label>
-        <input id="admin-create-job-name" type="text" placeholder="ex: unic"
+        <label data-i18n="ui_job_name_label" style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Nom du Job (ex: police, unic - minuscules, sans espaces)</label>
+        <input data-i18n-placeholder="ui_job_name_ph" id="admin-create-job-name" type="text" placeholder="ex: unic"
           style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 12px; outline: none; font-family: 'Segoe UI', sans-serif;" />
       </div>
 
       <div style="margin-bottom: 14px;">
-        <label style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Label du Job (ex: Unicorn)</label>
-        <input id="admin-create-job-label" type="text" placeholder="ex: Unicorn"
+        <label data-i18n="ui_job_label_label" style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Label du Job (ex: Unicorn)</label>
+        <input data-i18n-placeholder="ui_job_label_ph" id="admin-create-job-label" type="text" placeholder="ex: Unicorn"
           style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 12px; outline: none; font-family: 'Segoe UI', sans-serif;" />
       </div>
 
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <div id="admin-create-job-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
-        <div id="admin-create-job-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(0,180,120,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Créer</div>
+        <div data-i18n="cancel" id="admin-create-job-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
+        <div data-i18n="ui_create" id="admin-create-job-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(0,180,120,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Créer</div>
       </div>
     </div>
   </div>
@@ -1281,37 +1281,37 @@
   <!-- Modal Ajouter Grade -->
   <div id="admin-add-grade-overlay" style="display:none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center;">
     <div style="width: 300px; background: #1c1f24; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 18px 18px 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); font-family: 'Segoe UI', sans-serif;">
-      <div id="admin-add-grade-title" style="color: white; font-size: 14px; font-weight: 600; margin-bottom: 12px;">Ajouter un Grade</div>
+      <div data-i18n="ui_add_grade" id="admin-add-grade-title" style="color: white; font-size: 14px; font-weight: 600; margin-bottom: 12px;">Ajouter un Grade</div>
       <input type="hidden" id="admin-add-grade-job" />
 
       <div style="display: flex; gap: 8px; margin-bottom: 10px;">
         <div style="flex: 1;">
-          <label style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Niveau Grade</label>
+          <label data-i18n="ui_grade_level" style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Niveau Grade</label>
           <input id="admin-add-grade-level" type="number" min="0" max="100" value="0"
             style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 12px; outline: none; font-family: 'Segoe UI', sans-serif;" />
         </div>
         <div style="flex: 2;">
-          <label style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Code (ex: boss, officer)</label>
-          <input id="admin-add-grade-name" type="text" placeholder="ex: boss"
+          <label data-i18n="ui_grade_code" style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Code (ex: boss, officer)</label>
+          <input data-i18n-placeholder="ui_grade_code_ph" id="admin-add-grade-name" type="text" placeholder="ex: boss"
             style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 12px; outline: none; font-family: 'Segoe UI', sans-serif;" />
         </div>
       </div>
 
       <div style="margin-bottom: 10px;">
-        <label style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Label (ex: Patron, Officier)</label>
-        <input id="admin-add-grade-label" type="text" placeholder="ex: Patron"
+        <label data-i18n="ui_grade_label" style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Label (ex: Patron, Officier)</label>
+        <input data-i18n-placeholder="ui_grade_label_ph" id="admin-add-grade-label" type="text" placeholder="ex: Patron"
           style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 12px; outline: none; font-family: 'Segoe UI', sans-serif;" />
       </div>
 
       <div style="margin-bottom: 14px;">
-        <label style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Salaire</label>
+        <label data-i18n="ui_salary" style="color: rgba(255,255,255,0.6); font-size: 10px; display: block; margin-bottom: 4px;">Salaire</label>
         <input id="admin-add-grade-salary" type="number" min="0" value="100"
           style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 12px; outline: none; font-family: 'Segoe UI', sans-serif;" />
       </div>
 
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <div id="admin-add-grade-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
-        <div id="admin-add-grade-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(0,180,120,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Ajouter</div>
+        <div data-i18n="cancel" id="admin-add-grade-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
+        <div data-i18n="ui_add" id="admin-add-grade-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(0,180,120,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Ajouter</div>
       </div>
     </div>
   </div>
@@ -1319,13 +1319,13 @@
   <!-- Modal Confirmation Suppression Job -->
   <div id="admin-delete-job-overlay" style="display:none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center;">
     <div style="width: 300px; background: #1c1f24; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 18px 18px 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); font-family: 'Segoe UI', sans-serif;">
-      <div style="color: #ff7070; font-size: 14px; font-weight: 600; margin-bottom: 8px;">Supprimer ce job ?</div>
+      <div data-i18n="ui_delete_job_confirm" style="color: #ff7070; font-size: 14px; font-weight: 600; margin-bottom: 8px;">Supprimer ce job ?</div>
       <div id="admin-delete-job-sub" style="color: rgba(255,255,255,0.65); font-size: 11px; margin-bottom: 4px;"></div>
-      <div style="color: rgba(255,200,80,0.85); font-size: 10px; margin-bottom: 12px;">Les joueurs avec ce job seront réassignés à <strong>unemployed</strong>.</div>
+      <div style="color: rgba(255,200,80,0.85); font-size: 10px; margin-bottom: 12px;"><span data-i18n="ui_delete_job_desc">Les joueurs avec ce job seront réassignés à</span> <strong>unemployed</strong>.</div>
       <input type="hidden" id="admin-delete-job-name" />
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <div id="admin-delete-job-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
-        <div id="admin-delete-job-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(220,70,70,0.55); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Supprimer</div>
+        <div data-i18n="cancel" id="admin-delete-job-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
+        <div data-i18n="ui_delete" id="admin-delete-job-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(220,70,70,0.55); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Supprimer</div>
       </div>
     </div>
   </div>
@@ -1333,7 +1333,7 @@
   <!-- Modal Ajouter Argent Entreprise -->
   <div id="admin-add-money-overlay" style="display:none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center;">
     <div style="width: 280px; background: #1c1f24; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 18px 18px 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); font-family: 'Segoe UI', sans-serif;">
-      <div id="admin-add-money-title" style="color: white; font-size: 14px; font-weight: 600; margin-bottom: 4px;">Ajouter Budget</div>
+      <div data-i18n="ui_add_budget" id="admin-add-money-title" style="color: white; font-size: 14px; font-weight: 600; margin-bottom: 4px;">Ajouter Budget</div>
       <div id="admin-add-money-sub" style="color: rgba(255,255,255,0.55); font-size: 11px; margin-bottom: 12px;"></div>
       <input type="hidden" id="admin-add-money-job" />
       
@@ -1341,8 +1341,8 @@
         style="width: 100%; box-sizing: border-box; padding: 6px 10px; background: rgba(245,245,245,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 2px; color: white; font-size: 13px; outline: none; font-family: 'Segoe UI', sans-serif;" />
       
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top: 14px;">
-        <div id="admin-add-money-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
-        <div id="admin-add-money-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(0,120,240,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Ajouter</div>
+        <div data-i18n="cancel" id="admin-add-money-cancel" style="cursor:pointer; padding: 6px 14px; background: rgba(245,245,245,0.10); border-radius: 2px; color: white; font-size: 11px; user-select: none;">Annuler</div>
+        <div data-i18n="ui_add" id="admin-add-money-confirm" style="cursor:pointer; padding: 6px 14px; background: rgba(0,120,240,0.45); border-radius: 2px; color: white; font-size: 11px; font-weight: 600; user-select: none;">Ajouter</div>
       </div>
     </div>
   </div>
@@ -1351,7 +1351,7 @@
   <div id="craft-side" style="position: absolute; left: 1043px; top: 0; width: 275px; height: 707px; display: none;">
 
     <!-- En-tête -->
-    <div
+    <div data-i18n="ui_crafting"
       style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
       Fabrication</div>
     <div id="btn-back-craft" class="back-arrow-btn" style="right: 5px; top: 10px;">
@@ -1396,7 +1396,7 @@
       <!-- Bouton VALIDER -->
       <div id="craft-btn-validate"
         style="margin-top: 14px; width: 100%; height: 30px; background: #5695C8; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none;">
-        <span
+        <span data-i18n="ui_validate"
           style="color: white; font-size: 14px; font-family: 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: 1px;">VALIDER</span>
       </div>
     </div>
@@ -1405,7 +1405,7 @@
   <!-- SECTION BOUTIQUE -->
   <div id="shop-side" style="position: absolute; left: 1043px; top: 0; width: 275px; height: 707px; display: none;">
     <!-- En-tête -->
-    <div id="shop-title"
+    <div data-i18n="ui_shop" id="shop-title"
       style="position: absolute; left: 0; top: 10px; color: white; font-size: 17px; font-family: 'Segoe UI', sans-serif; font-weight: 900; white-space: nowrap;">
       Boutique
     </div>
@@ -1424,31 +1424,31 @@
     <!-- Détails achat -->
     <div id="shop-purchase-panel"
       style="position: absolute; left: 0; bottom: 150px; width: 274px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
-      <div id="shop-selected-name"
+      <div data-i18n="ui_select_article" id="shop-selected-name"
         style="color: rgba(255,255,255,0.4); font-size: 19px; font-family: 'Segoe UI', sans-serif; font-weight: 900;">
         Sélectionnez un article</div>
-      <div style="color: white; font-size: 14px; font-weight: 700; margin-top: 8px;">Total: <span
+      <div style="color: white; font-size: 14px; font-weight: 700; margin-top: 8px;"><span data-i18n="ui_total">Total:</span> <span
           id="shop-selected-total-price">0</span><span id="shop-total-unit">$</span></div>
 
       <div style="display: flex; gap: 12px; margin-top: 15px;">
         <div style="flex: 1;">
-          <div style="color: rgba(255,255,255,0.5); font-size: 10px; margin-bottom: 4px;">Qté</div>
+          <div data-i18n="ui_qty_short" style="color: rgba(255,255,255,0.5); font-size: 10px; margin-bottom: 4px;">Qté</div>
           <input type="number" id="shop-qty-input" value="1" min="1"
             style="width: 100%; box-sizing: border-box; height: 26px; background: rgba(245, 245, 245, 0.15); border: none; border-radius: 2px; color: white; padding: 0 8px; font-size: 12px; font-family: 'Segoe UI';">
         </div>
         <div style="flex: 1;">
-          <div style="color: rgba(255,255,255,0.5); font-size: 10px; margin-bottom: 4px;">Paiement</div>
+          <div data-i18n="ui_payment" style="color: rgba(255,255,255,0.5); font-size: 10px; margin-bottom: 4px;">Paiement</div>
           <select id="shop-payment-method"
             style="width: 100%; box-sizing: border-box; height: 26px; background: rgba(245, 245, 245, 0.15); border: none; border-radius: 2px; color: white; padding: 0 4px; font-size: 11px; font-family: 'Segoe UI';">
-            <option value="cash">Cash (item)</option>
-            <option value="bank">Banque</option>
+            <option data-i18n="ui_cash_item" value="cash">Cash (item)</option>
+            <option data-i18n="ui_bank" value="bank">Banque</option>
           </select>
         </div>
       </div>
 
       <div id="shop-btn-buy"
         style="margin-top: 20px; width: 100%; height: 34px; background: #5695C8; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none;">
-        <span
+        <span data-i18n="ui_buy"
           style="color: white; font-size: 14px; font-family: 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: 1px;">ACHETER</span>
       </div>
     </div>
@@ -1457,8 +1457,8 @@
 
   <div
     style="width: 72px; height: 33px; left: 284px; top: 648px; position: absolute; color: white; font-size: 21px; font-family: Segoe UI; font-weight: 900; word-wrap: break-word">
-    Armes<br /></div>
-  <div id="ground-title"
+    <span data-i18n="weapons_label">Armes</span><br /></div>
+  <div data-i18n="nearby_label" id="ground-title"
     style="width: 150px; height: 33px; left: 0px; top: 0px; position: absolute; color: white; font-size: 17px; font-family: Segoe UI; font-weight: 900; white-space: nowrap">
     À proximité</div>
 
@@ -2417,11 +2417,11 @@
 <!-- Modal d'input personnalisé -->
 <div id="inputModal" class="input-modal">
   <div class="input-modal-content">
-    <div class="input-modal-title" id="inputModalTitle">Entrez une valeur</div>
+    <div data-i18n="ui_enter_value" class="input-modal-title" id="inputModalTitle">Entrez une valeur</div>
     <input type="number" id="inputModalInput" class="input-modal-input" placeholder="0" />
     <div class="input-modal-buttons">
-      <button class="input-modal-btn input-modal-btn-cancel" id="inputModalCancel">Annuler</button>
-      <button class="input-modal-btn input-modal-btn-confirm" id="inputModalConfirm">Confirmer</button>
+      <button data-i18n="cancel" class="input-modal-btn input-modal-btn-cancel" id="inputModalCancel">Annuler</button>
+      <button data-i18n="confirm" class="input-modal-btn input-modal-btn-confirm" id="inputModalConfirm">Confirmer</button>
     </div>
   </div>
 </div>
@@ -2455,12 +2455,12 @@
       </div>
       <!-- Overlay boutons du skin 80s (SECURECOM) : visible seulement en mode 80s -->
       <div class="radio80s">
-        <button class="button80s" id="r80_man"   title="Fréquence"></button>
-        <button class="button80s" id="r80_up"    title="Volume +"></button>
-        <button class="button80s" id="r80_ok"    title="Valider la fréquence"></button>
-        <button class="button80s" id="r80_mute"  title="Mute"></button>
-        <button class="button80s" id="r80_down"  title="Volume -"></button>
-        <button class="button80s" id="r80_power" title="On / Off"></button>
+        <button data-i18n-title="radio_freq_label" class="button80s" id="r80_man"   title="Fréquence"></button>
+        <button data-i18n-title="ui_volume_up" class="button80s" id="r80_up"    title="Volume +"></button>
+        <button data-i18n-title="ui_validate_freq" class="button80s" id="r80_ok"    title="Valider la fréquence"></button>
+        <button data-i18n-title="ui_mute" class="button80s" id="r80_mute"  title="Mute"></button>
+        <button data-i18n-title="ui_volume_down" class="button80s" id="r80_down"  title="Volume -"></button>
+        <button data-i18n-title="ui_on_off" class="button80s" id="r80_power" title="On / Off"></button>
       </div>
     </div>
   </div>
@@ -2478,6 +2478,7 @@
     })();
   </script>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="paint_picker.js"></script>
   <script src="wheel.js"></script>

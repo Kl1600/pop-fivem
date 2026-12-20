@@ -4,14 +4,15 @@
 -- SendNUIMessage cible directement la page de l'inventaire -> pas de relais.
 -- Alimentation pilotée par l'équipement (pop_inventory:client:setRadioPower).
 -- =====================================================
--- ESX direct (client/common.lua) : données du job pour les fréquences réservées.
-local PlayerData = {}
+-- Job du joueur pour les fréquences réservées, par le Bridge (tous frameworks).
+local PlayerData = { job = { name = 'unemployed' } }
 
-CreateThread(function()
-    while ESX.GetPlayerData().job == nil do
-        Wait(500)
-    end
-    PlayerData = ESX.GetPlayerData()
+Bridge.OnPlayerLoaded(function()
+    PlayerData.job = Bridge.GetJob() or PlayerData.job
+end)
+
+Bridge.OnJobUpdate(function(job)
+    if job then PlayerData.job = job end
 end)
 
 local function SetFieldValueFromNameEncode(stringName, data)
@@ -23,15 +24,6 @@ local function GetFieldValueFromName(stringName)
     return data and json.decode(data) or {}
 end
 
-RegisterNetEvent('esx:playerLoaded')
-AddEventHandler('esx:playerLoaded', function(xPlayer)
-    PlayerData = xPlayer
-end)
-
-RegisterNetEvent('esx:setJob')
-AddEventHandler('esx:setJob', function(job)
-    PlayerData.job = job
-end)
 
 local radioOpen = false
 
@@ -271,7 +263,7 @@ RegisterCommand("+volumeUp", function()
     if radioFreq == 1 and currentVolume >= 0 and currentVolume < 100 then
         currentVolume = currentVolume + 5
         exports['pma-voice']:setRadioVolume(currentVolume)
-        ESX.DrawMissionText(L('radio_volume', math.floor(currentVolume)), 2000)
+        Inv.MissionText(L('radio_volume', math.floor(currentVolume)), 2000)
     end
 end)
 
@@ -280,7 +272,7 @@ RegisterCommand("+volumeDown", function()
     if radioFreq == 1 and currentVolume > 0 then
         currentVolume = currentVolume - 5
         exports['pma-voice']:setRadioVolume(currentVolume)
-        ESX.DrawMissionText(L('radio_volume', math.floor(currentVolume)), 2000)
+        Inv.MissionText(L('radio_volume', math.floor(currentVolume)), 2000)
     end
 end)
 
@@ -302,7 +294,7 @@ end)
 RegisterNUICallback('requestFreq', function(data, cb)
     RadioActived = true
     SendNUIMessage({ type = "showIconsRadioOn" })
-    if ESX.KeyboardInput then
+    if ESX and ESX.KeyboardInput then -- clavier ESX (framework direct, client/common.lua)
         SetNuiFocus(false, false)
         local frequence = ESX.KeyboardInput(L('radio_freq_label'), 5)
 
@@ -424,7 +416,7 @@ RegisterNUICallback('volumeUp', function(data, cb)
     if radioFreq and RadioActived and currentVolume >= 0 and currentVolume < 100 then
         currentVolume = currentVolume + 5
         exports['pma-voice']:setRadioVolume(currentVolume)
-        ESX.DrawMissionText(L('radio_volume_nui', math.floor(currentVolume)), 2000)
+        Inv.MissionText(L('radio_volume_nui', math.floor(currentVolume)), 2000)
         PlaySoundFrontend(-1, "NAV_UP_DOWN", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
     end
     if cb then cb('ok') end
@@ -434,7 +426,7 @@ RegisterNUICallback('volumeDown', function(data, cb)
     if radioFreq and RadioActived and currentVolume > 0 then
         currentVolume = currentVolume - 5
         exports['pma-voice']:setRadioVolume(currentVolume)
-        ESX.DrawMissionText(L('radio_volume_nui', math.floor(currentVolume)), 2000)
+        Inv.MissionText(L('radio_volume_nui', math.floor(currentVolume)), 2000)
         PlaySoundFrontend(-1, "NAV_UP_DOWN", "HUD_FRONTEND_DEFAULT_SOUNDSET", true)
     end
     if cb then cb('ok') end

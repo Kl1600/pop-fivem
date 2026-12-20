@@ -198,7 +198,7 @@
   function updateSelectedDetails() {
     if (!selectedColor) {
       if (selectedName) {
-        selectedName.textContent = 'Sélectionnez une peinture';
+        selectedName.textContent = T('ui_select_paint');
         selectedName.style.color = 'rgba(255,255,255,0.4)';
       }
       if (costRed) costRed.innerHTML = `0 <span style="font-size: 9px; color: rgba(255,255,255,0.4); font-weight: normal;">/ 0</span>`;

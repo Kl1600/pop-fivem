@@ -93,7 +93,7 @@ function autoRepairMissingJobGrades(cb)
             completed = completed + 1
             if completed == #missingGradesJobs then
               if Config.Debug then print('[POP_INVENTORY] Reparation des grades terminee !') end
-              if type(ESX.RefreshJobs) == 'function' then
+              if ESX and type(ESX.RefreshJobs) == 'function' then
                 pcall(ESX.RefreshJobs)
               end
               if cb then cb() end
