@@ -19,10 +19,20 @@ local function unb(fn, ...)
     return ok, res
 end
 
---- Notification (Unbbound Notify, else POP bridge).
+--- Notification: Unbbound Notify, else pop_notify, else the POP bridge. ESX notifications are
+--- skipped when esx_notify is not installed (ESX.ShowNotification errors without it).
 function Ice.Notify(msg, notifyType)
     notifyType = notifyType or 'info'
     if Ice.UseUnbbound() and unb('Notify', msg, notifyType, Config.NotifyDuration) then return end
+    if GetResourceState('pop_notify') == 'started' and pcall(function()
+        exports.pop_notify:ShowNotify({ message = msg, type = notifyType, duration = Config.NotifyDuration })
+    end) then return end
+    if Bridge.Framework == 'esx' and GetResourceState('esx_notify') ~= 'started' then
+        BeginTextCommandThefeedPost('STRING')
+        AddTextComponentSubstringPlayerName(msg)
+        EndTextCommandThefeedPostTicker(false, true)
+        return
+    end
     Bridge.Notify(msg, notifyType, Config.NotifyDuration)
 end
 

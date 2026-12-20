@@ -1,10 +1,22 @@
--- TEMPORAIRE (tests) : /patinoire [numéro de patinoire] téléporte au comptoir. Admins seulement
--- (ACE pop.admin ou groupe admin). À supprimer avec client/tp_temp.lua et les 2 lignes du fxmanifest.
+-- TEMPORAIRE (tests) : /patinoire [numéro de patinoire] téléporte au comptoir. Staff seulement
+-- (ACE pop.admin, groupe admin, ou tout groupe ESX autre que 'user').
+-- À supprimer avec client/tp_temp.lua et les 2 lignes du fxmanifest.
+
+local function isStaff(src)
+    if Bridge.IsAdmin(src) then return true end
+    local p = Bridge.GetPlayer(src)
+    local ok, group = pcall(function() return p and p.getGroup and p.getGroup() end)
+    return ok and type(group) == 'string' and group ~= 'user'
+end
 
 RegisterCommand('patinoire', function(src, args)
-    if src == 0 or not Bridge.IsAdmin(src) then return end
+    if src == 0 then return end
+    if not isStaff(src) then
+        return TriggerClientEvent('pop_iceskate:client:notify', src, L('no_permission'), 'error')
+    end
     local index = math.tointeger(tonumber(args[1])) or 1
-    local rink = Config.Rinks[index]
-    if not rink then return end
+    if not Config.Rinks[index] then
+        return TriggerClientEvent('pop_iceskate:client:notify', src, L('error'), 'error')
+    end
     TriggerClientEvent('pop_iceskate:client:tpTemp', src, index)
 end, false)
