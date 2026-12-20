@@ -1,0 +1,23 @@
+-- Deutsch
+Locales['de'] = {
+    title_connect          = 'Spieler beigetreten',
+    title_disconnect       = 'Spieler gegangen',
+    title_death            = 'Tod',
+    title_kill             = 'Von einem Spieler getötet',
+    title_chat             = 'Chatnachricht',
+    title_dropped          = 'Logs verworfen',
+    field_player           = 'Spieler',
+    field_id               = 'ID',
+    field_identifiers      = 'Kennungen',
+    field_job              = 'Beruf',
+    field_reason           = 'Grund',
+    field_killer           = 'Täter',
+    field_weapon           = 'Waffe',
+    field_cause            = 'Ursache',
+    field_message          = 'Nachricht',
+    field_position         = 'Position',
+    field_unknown          = 'Unbekannt',
+    field_count            = 'Anzahl',
+    cause_suicide_or_world = 'Allein (Sturz, Ertrinken, Unfall)',
+    dropped_text           = '%s Logs wurden verworfen (Warteschlange voll).',
+}

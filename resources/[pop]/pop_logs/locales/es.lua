@@ -1,0 +1,23 @@
+-- Español
+Locales['es'] = {
+    title_connect          = 'Jugador conectado',
+    title_disconnect       = 'Jugador desconectado',
+    title_death            = 'Muerte',
+    title_kill             = 'Asesinado por un jugador',
+    title_chat             = 'Mensaje del chat',
+    title_dropped          = 'Logs perdidos',
+    field_player           = 'Jugador',
+    field_id               = 'ID',
+    field_identifiers      = 'Identificadores',
+    field_job              = 'Trabajo',
+    field_reason           = 'Motivo',
+    field_killer           = 'Asesino',
+    field_weapon           = 'Arma',
+    field_cause            = 'Causa',
+    field_message          = 'Mensaje',
+    field_position         = 'Posición',
+    field_unknown          = 'Desconocido',
+    field_count            = 'Cantidad',
+    cause_suicide_or_world = 'Solo (caída, ahogamiento, accidente)',
+    dropped_text           = 'Se descartaron %s logs (cola llena).',
+}

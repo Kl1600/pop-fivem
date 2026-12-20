@@ -1,0 +1,23 @@
+-- English (default and fallback)
+Locales['en'] = {
+    title_connect          = 'Player joined',
+    title_disconnect       = 'Player left',
+    title_death            = 'Death',
+    title_kill             = 'Killed by a player',
+    title_chat             = 'Chat message',
+    title_dropped          = 'Logs dropped',
+    field_player           = 'Player',
+    field_id               = 'ID',
+    field_identifiers      = 'Identifiers',
+    field_job              = 'Job',
+    field_reason           = 'Reason',
+    field_killer           = 'Killer',
+    field_weapon           = 'Weapon',
+    field_cause            = 'Cause',
+    field_message          = 'Message',
+    field_position         = 'Position',
+    field_unknown          = 'Unknown',
+    field_count            = 'Count',
+    cause_suicide_or_world = 'Alone (fall, drowning, accident)',
+    dropped_text           = '%s logs were dropped (queue full).',
+}

@@ -1,0 +1,23 @@
+-- Français
+Locales['fr'] = {
+    title_connect          = 'Connexion',
+    title_disconnect       = 'Déconnexion',
+    title_death            = 'Mort',
+    title_kill             = 'Tué par un joueur',
+    title_chat             = 'Message du chat',
+    title_dropped          = 'Logs perdus',
+    field_player           = 'Joueur',
+    field_id               = 'ID',
+    field_identifiers      = 'Identifiants',
+    field_job              = 'Métier',
+    field_reason           = 'Raison',
+    field_killer           = 'Tueur',
+    field_weapon           = 'Arme',
+    field_cause            = 'Cause',
+    field_message          = 'Message',
+    field_position         = 'Position',
+    field_unknown          = 'Inconnu',
+    field_count            = 'Nombre',
+    cause_suicide_or_world = 'Seul (chute, noyade, accident)',
+    dropped_text           = '%s logs ont été ignorés (file pleine).',
+}
