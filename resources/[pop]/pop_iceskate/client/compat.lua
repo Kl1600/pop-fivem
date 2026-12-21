@@ -259,6 +259,24 @@ end
 function Ice.AddCounter(index, rink, handlers)
     local c = rink.counter
     addSign(c.coords)
+    -- One "Rent N min" choice per duration, then "Return".
+    local unbOptions, targetOptions = {}, {}
+    for tier, d in ipairs(Config.Durations) do
+        local label = L('rent_option', d.minutes)
+        local function onRent() handlers.rent(tier) end
+        unbOptions[#unbOptions + 1] = { message = label, icon = 'person-skating', onPress = onRent }
+        targetOptions[#targetOptions + 1] = {
+            label = label, icon = 'fas fa-person-skating', distance = 2.5,
+            canInteract = function() return not handlers.hasSkates() end,
+            onSelect = onRent,
+        }
+    end
+    unbOptions[#unbOptions + 1] = { message = L('give_back'), icon = 'rotate-left', onPress = handlers.giveBack }
+    targetOptions[#targetOptions + 1] = {
+        label = L('give_back'), icon = 'fas fa-rotate-left', distance = 2.5,
+        canInteract = function() return handlers.hasSkates() end,
+        onSelect = handlers.giveBack,
+    }
     if Ice.UseUnbbound() then
         local ok, id = unb('addInteractionPoint', {
             coords = c.coords.xyz,
@@ -268,10 +286,7 @@ function Ice.AddCounter(index, rink, handlers)
             heading = c.coords.w,
             ped = c.pedModel,
             scenario = c.scenario,
-            options = {
-                { message = L('rent'), icon = 'person-skating', onPress = handlers.rent },
-                { message = L('give_back'), icon = 'rotate-left', onPress = handlers.giveBack },
-            },
+            options = unbOptions,
         })
         if ok and id then
             counters[#counters + 1] = { kind = 'unbbound', id = id }
@@ -280,20 +295,8 @@ function Ice.AddCounter(index, rink, handlers)
     end
 
     local ped = spawnCounterPed(c)
-    local options = {
-        {
-            label = L('rent'), icon = 'fas fa-person-skating', distance = 2.5,
-            canInteract = function() return not handlers.hasSkates() end,
-            onSelect = handlers.rent,
-        },
-        {
-            label = L('give_back'), icon = 'fas fa-rotate-left', distance = 2.5,
-            canInteract = function() return handlers.hasSkates() end,
-            onSelect = handlers.giveBack,
-        },
-    }
     local id = Bridge.Target.AddBoxZone('pop_iceskate_counter_' .. index, c.coords.xyz,
-        vec3(1.6, 1.6, 2.2), c.coords.w, options)
+        vec3(1.6, 1.6, 2.2), c.coords.w, targetOptions)
     counters[#counters + 1] = { kind = 'bridge', id = id, ped = ped }
 end
 

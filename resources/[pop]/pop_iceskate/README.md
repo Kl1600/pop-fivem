@@ -12,9 +12,9 @@ Patinoire : location de patins au comptoir, puis glisse sur la glace avec une vr
 Pas de base de données, pas d'objet à déclarer.
 
 ### Fonctionnement
-1. Au comptoir : **Louer des patins**. Le serveur vérifie l'argent, puis tu laces tes patins (3,5 s, annulable). Location + caution prélevées.
+1. Au comptoir : **Louer 15 min / 30 min / 1 h** (`Config.Durations`). Le serveur vérifie l'argent, une confirmation affiche le prix, puis tu laces tes patins (3,5 s, annulable). Location + caution prélevées.
 2. Sur la glace (zone de la patinoire) la glisse s'active toute seule, et s'arrête quand tu sors de la zone.
-3. Au comptoir : **Rendre les patins**. Caution remboursée.
+3. Au comptoir : **Rendre les patins** avant la fin du temps. Caution remboursée. Rappels à 5 min et 1 min (`Config.TimeWarnings`) ; temps écoulé = patins repris, caution perdue.
 4. Si tu t'éloignes trop avec les patins (`Config.AutoReturnDistance`), la caution est perdue.
 
 ### Touches
@@ -34,7 +34,7 @@ Si la ressource `unbbound` tourne (et `Config.Unbbound = true`) :
 | `addInteractionPoint` | comptoir avec PNJ et deux choix (molette) |
 | `Notify` | notifications |
 | `showKeyHints` / `hideKeyHints` | barre de touches pendant la glisse |
-| `registerVariableCategory` / `registerVariable` / `getVariable` | prix et caution modifiables en direct depuis le panel (catégorie « Patinoire ») |
+| `registerVariableCategory` / `registerVariable` / `getVariable` | prix de chaque durée et caution modifiables en direct depuis le panel (catégorie « Patinoire ») |
 | `log` | location, retour et caution perdue (catégorie ECONOMY) |
 | `listenHook('deathscreen:dead')` | arrêt immédiat de la glisse |
 | state bag `cuffed` | pas de location ni de glisse menotté |
@@ -42,13 +42,13 @@ Si la ressource `unbbound` tourne (et `Config.Unbbound = true`) :
 Sans Unbbound : `Bridge.Target` (ox_target, qb-target ou touche E), `Bridge.Notify`, texte d'aide GTA, prix de `config.lua`.
 
 ### Sécurité
-Le client n'envoie que l'index de la patinoire. Le serveur vérifie la distance au comptoir, l'état (menotté, mort), l'argent, et calcule lui-même prix et caution. Anti-spam de 1,5 s par joueur. La caution est remboursée seulement si le serveur connaît la location.
+Le client n'envoie que l'index de la patinoire et celui de la durée. Le serveur vérifie la distance au comptoir, l'état (menotté, mort), l'argent, et calcule lui-même prix et caution. Anti-spam de 1,5 s par joueur. La caution est remboursée seulement si le serveur connaît la location.
 
 ### Évènements
 | Nom | Sens | Rôle |
 |---|---|---|
-| callback `pop_iceskate:canRent` (index) | client vers serveur | vérifie avant de lacer : ok, raison, prix, caution |
-| `pop_iceskate:server:rent` (index) | client vers serveur | paiement et pose des patins |
+| callback `pop_iceskate:canRent` (index, durée) | client vers serveur | vérifie avant de lacer : ok, raison, prix, caution, minutes |
+| `pop_iceskate:server:rent` (index, durée) | client vers serveur | paiement et pose des patins |
 | `pop_iceskate:server:return` (index) | client vers serveur | retour et remboursement |
 | `pop_iceskate:client:notify` (msg, type) | serveur vers client | notification |
 | `pop_iceskate:client:forceStop` | serveur vers client | coupe la glisse |

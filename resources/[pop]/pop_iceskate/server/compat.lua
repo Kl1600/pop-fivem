@@ -1,4 +1,4 @@
--- pop_iceskate: server side of the Unbbound (AllSide) integration. Panel variables (price and
+-- pop_iceskate: server side of the Unbbound (AllSide) integration. Panel variables (prices and
 -- deposit editable live), logs to the panel / Discord, death hook. Without Unbbound: config values.
 -- (Intégration Unbbound côté serveur, sinon valeurs de config.lua.)
 
@@ -17,11 +17,13 @@ local function unb(fn, ...)
     return ok, res
 end
 
---- Price and deposit: Unbbound panel variable if declared, else config.lua.
-function IceServer.GetPrices()
-    local price, deposit = Config.Price, Config.Deposit
+local function priceVar(d) return ('pop_iceskate_price_%d'):format(d.minutes) end
+
+--- Price of a duration and deposit: Unbbound panel variables if declared, else config.lua.
+function IceServer.GetPrices(duration)
+    local price, deposit = duration.price, Config.Deposit
     if IceServer.UseUnbbound() then
-        local ok1, p = unb('getVariable', CATEGORY, 'pop_iceskate_price')
+        local ok1, p = unb('getVariable', CATEGORY, priceVar(duration))
         local ok2, d = unb('getVariable', CATEGORY, 'pop_iceskate_deposit')
         if ok1 and tonumber(p) then price = tonumber(p) end
         if ok2 and tonumber(d) then deposit = tonumber(d) end
@@ -55,10 +57,12 @@ end
 CreateThread(function()
     if not IceServer.UseUnbbound() then return end
     unb('registerVariableCategory', CATEGORY, L('var_category'), nil, nil)
-    unb('registerVariable', 'pop_iceskate_price', {
-        category = CATEGORY, label = L('var_price'), type = 'number',
-        value = Config.Price, min = 0, max = 1000, step = 5, unit = '$', runtime = true,
-    })
+    for _, d in ipairs(Config.Durations) do
+        unb('registerVariable', priceVar(d), {
+            category = CATEGORY, label = L('var_price', d.minutes), type = 'number',
+            value = d.price, min = 0, max = 1000, step = 5, unit = '$', runtime = true,
+        })
+    end
     unb('registerVariable', 'pop_iceskate_deposit', {
         category = CATEGORY, label = L('var_deposit'), type = 'number',
         value = Config.Deposit, min = 0, max = 1000, step = 5, unit = '$', runtime = true,

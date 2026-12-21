@@ -28,11 +28,20 @@ Config.Unbbound = true
 -- pop_iceskate
 ------------------------------------------------------------------------
 
--- Money account used to pay ('cash' | 'bank'). With Unbbound, price and deposit can be
+-- Money account used to pay ('cash' | 'bank'). With Unbbound, prices and deposit can be
 -- changed live from the panel (category "pop_iceskate"); these values are the defaults.
 Config.Account = 'cash'
-Config.Price   = 25   -- rental fee, kept (prix de location)
-Config.Deposit = 50   -- deposit, refunded when the skates are returned at the counter (caution)
+Config.Deposit = 50   -- deposit, refunded when the skates are returned in time (caution)
+
+-- Rental durations offered at the counter (one choice each). price = fee, kept.
+-- Time up before the skates are returned = skates taken back, deposit lost.
+-- (Durées de location : temps écoulé = patins repris, caution perdue.)
+Config.Durations = {
+    { minutes = 15, price = 15 },
+    { minutes = 30, price = 25 },
+    { minutes = 60, price = 40 },
+}
+Config.TimeWarnings = { 5, 1 } -- reminders, in minutes left (rappels avant la fin)
 
 -- Leaving further than this from the rink centre with rented skates = deposit lost (m).
 Config.AutoReturnDistance = 80.0
