@@ -454,6 +454,8 @@ RegisterNUICallback('quickAction', function(data, cb)
         AdminToggleSpec()
     elseif id == 'shownames' then
         AdminToggleNames()
+    elseif id == 'vehspeed' then
+        AdminSetVehicleSpeed(tonumber(data.kmh) or 0)
     elseif id == 'spawnveh' then
         AdminSpawnVehicle(data.model)
     elseif id == 'dv' then

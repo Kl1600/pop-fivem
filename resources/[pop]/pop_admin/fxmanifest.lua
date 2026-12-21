@@ -45,7 +45,8 @@ client_scripts {
     'client/dashboard.lua',
     'client/reports.lua',
     'client/sanctions.lua',
-    'client/teleports.lua'
+    'client/teleports.lua',
+    'client/vehspeed.lua'
 }
 
 server_scripts {

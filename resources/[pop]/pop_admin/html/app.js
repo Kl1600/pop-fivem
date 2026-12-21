@@ -119,6 +119,7 @@ function listValue(key, options, def = 0) {
 const optLabel = (o) => (Array.isArray(o) ? o[0] : String(o));
 
 const QTY = [1, 5, 10, 25, 50, 100];
+const SPEEDS = () => [[T('ui_speed_default'), 0], ...[60, 100, 150, 200, 250, 300, 400, 500, 750, 1000].map(v => [v + ' km/h', v])];
 const accounts = () => [[T('ui_acc_cash'), 'money'], [T('ui_acc_bank'), 'bank'], [T('ui_acc_black'), 'black_money']];
 const GROUPS = ['user', 'mod', 'admin', 'superadmin'];
 const styles = () => [[T('ui_style_list'), 'list'], [T('ui_style_big'), 'big']];
@@ -602,6 +603,8 @@ const MENUS = {
             field(T('ui_model'), 'veh_model', { placeholder: 'adder' }),
             btn(T('ui_spawn'), () => post('quickAction', { id: 'spawnveh', model: (vals.veh_model || '').trim() || 'adder' })),
             btn(T('ui_fix_mine'), () => post('quickAction', { id: 'fix' })),
+            list(T('ui_speed'), 'veh_speed', SPEEDS()),
+            btn(T('ui_speed_apply'), () => post('quickAction', { id: 'vehspeed', kmh: listValue('veh_speed', SPEEDS()) })),
             btn(T('ui_delete_mine'), () => post('quickAction', { id: 'dv' })),
             sub(T('ui_persist'), 'persist', null, { onEnter: () => post('requestVehicles') }),
             sep(T('ui_quick_spawn')),

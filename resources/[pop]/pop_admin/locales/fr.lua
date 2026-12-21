@@ -536,4 +536,9 @@ Locales['fr'] = {
     ui_logs_clear            = 'Vider les logs',
     ui_n_entries             = '%s entrée(s)',
     ui_log_goto_hint         = '[ENTRÉE] pour aller au point',
+    ui_speed                 = "Vitesse max",
+    ui_speed_apply           = "Appliquer la vitesse",
+    ui_speed_default         = "D'origine",
+    veh_speed_set            = "Vitesse max : %s km/h",
+    veh_speed_reset          = "Vitesse d'origine remise",
 }

@@ -536,4 +536,9 @@ Locales['de'] = {
     ui_logs_clear            = 'Logs leeren',
     ui_n_entries             = '%s Einträge',
     ui_log_goto_hint         = '[ENTER] um hinzugehen',
+    ui_speed                 = "Höchstgeschwindigkeit",
+    ui_speed_apply           = "Geschwindigkeit anwenden",
+    ui_speed_default         = "Standard",
+    veh_speed_set            = "Höchstgeschwindigkeit: %s km/h",
+    veh_speed_reset          = "Standardgeschwindigkeit wiederhergestellt",
 }
