@@ -156,6 +156,13 @@ REPLACE = [
 ]
 
 
+# Map objects removed on request: (resource, model). Model and archetype files deleted, so
+# the map's placement of it is simply skipped.
+REMOVE_MODELS = [
+    ('olentrix_mpc_market', 'xv_w_pickup'),   # red pickup with the Christmas tree (parking)
+]
+
+
 def lua_value(v, indent=1):
     pad = '    ' * indent
     if isinstance(v, dict):
@@ -206,6 +213,18 @@ def patch(out):
                 for i, label in enumerate(labels, 1):
                     lines.append(f"if Config.{key} and Config.{key}[{i}] then Config.{key}[{i}].label = {lua_value(label)} end")
         write(cfg, read(cfg) + '\n'.join(lines) + '\n')
+
+    for res, model in REMOVE_MODELS:
+        root = os.path.join(out, res)
+        if not os.path.isdir(root):
+            continue
+        for ext in ('.ydr', '.yft', '.ydd', '.ytyp'):
+            path = os.path.join(root, 'stream', model + ext)
+            if os.path.exists(path):
+                os.remove(path)
+        manifest = os.path.join(root, 'fxmanifest.lua')
+        lines = [l for l in read(manifest).splitlines() if f'stream/{model}.ytyp' not in l]
+        write(manifest, '\n'.join(lines) + '\n')
 
     for rel, old, new in REPLACE:
         path = os.path.join(out, rel)
