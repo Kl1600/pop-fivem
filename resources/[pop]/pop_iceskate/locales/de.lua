@@ -19,6 +19,7 @@ Locales['de'] = {
     -- Textes propres au script :
     blip_name       = "Eisbahn",
     counter         = "Schlittschuhverleih",
+    counter_sign    = "SCHLITTSCHUHVERLEIH",
     rent            = "Schlittschuhe leihen",
     give_back       = "Schlittschuhe zurückgeben",
     lacing          = "Du schnürst deine Schlittschuhe",

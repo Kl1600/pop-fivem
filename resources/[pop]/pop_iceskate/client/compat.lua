@@ -181,10 +181,48 @@ local function spawnCounterPed(c)
     return ped
 end
 
+-- Sign above the counter clerk's head ("LOCATION PATINS"). Drawn only within 20 m;
+-- far away the loop sleeps 1 s. (Texte au-dessus du loueur.)
+local signs = {}
+
+local function drawSign(pos, text, scale)
+    SetDrawOrigin(pos.x, pos.y, pos.z, 0)
+    SetTextFont(4)
+    SetTextScale(0.0, scale)
+    SetTextColour(255, 255, 255, 235)
+    SetTextOutline()
+    SetTextCentre(true)
+    BeginTextCommandDisplayText('STRING')
+    AddTextComponentSubstringPlayerName(text)
+    EndTextCommandDisplayText(0.0, 0.0)
+    ClearDrawOrigin()
+end
+
+local function addSign(coords)
+    signs[#signs + 1] = vector3(coords.x, coords.y, coords.z + (Config.SignHeight or 1.15))
+    if #signs > 1 then return end
+    CreateThread(function()
+        local text = L('counter_sign')
+        while #signs > 0 do
+            local p = GetEntityCoords(PlayerPedId())
+            local near = false
+            for _, pos in ipairs(signs) do
+                local d = #(p - pos)
+                if d < 20.0 then
+                    near = true
+                    drawSign(pos, text, 0.55 - d * 0.015)
+                end
+            end
+            Wait(near and 0 or 1000)
+        end
+    end)
+end
+
 --- Counter of a rink: "Rent" and "Return" choices.
 --- handlers = { rent = fn(), giveBack = fn(), hasSkates = fn() -> bool }
 function Ice.AddCounter(index, rink, handlers)
     local c = rink.counter
+    addSign(c.coords)
     if Ice.UseUnbbound() then
         local ok, id = unb('addInteractionPoint', {
             coords = c.coords.xyz,
@@ -254,4 +292,5 @@ AddEventHandler('onResourceStop', function(res)
         end
     end
     for _, b in ipairs(blips) do RemoveBlip(b) end
+    signs = {}
 end)

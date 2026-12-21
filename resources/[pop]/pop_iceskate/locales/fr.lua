@@ -19,6 +19,7 @@ Locales['fr'] = {
     -- Textes propres au script :
     blip_name       = "Patinoire",
     counter         = "Comptoir des patins",
+    counter_sign    = "LOCATION PATINS",
     rent            = "Louer des patins",
     give_back       = "Rendre les patins",
     lacing          = "Tu laces tes patins",

@@ -19,6 +19,7 @@ Locales['en'] = {
     -- Textes propres au script :
     blip_name       = "Ice rink",
     counter         = "Skate counter",
+    counter_sign    = "SKATE RENTAL",
     rent            = "Rent skates",
     give_back       = "Return skates",
     lacing          = "Lacing up your skates",

@@ -20,6 +20,7 @@ Locales['ar'] = {
     -- Textes propres au script :
     blip_name       = "حلبة التزلج",
     counter         = "كشك الزلاجات",
+    counter_sign    = "تأجير الزلاجات",
     rent            = "استئجار زلاجات",
     give_back       = "إرجاع الزلاجات",
     lacing          = "تربط زلاجاتك",
