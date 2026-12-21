@@ -17,6 +17,11 @@ for _, g in ipairs(Config.StaffGroups or {}) do staffGroups[g] = true end
 
 local function isStaff(src)
     if Bridge.IsAdmin(src) then return true end
+    -- POP admin menu (pop_admin roles), when it runs.
+    if GetResourceState('pop_admin') == 'started' then
+        local ok, admin = pcall(function() return exports.pop_admin:IsAdmin(src) end)
+        if ok and admin then return true end
+    end
     if unbbound() then
         local ok, allowed = unb('can', src, PERM)
         if ok and allowed then return true end
