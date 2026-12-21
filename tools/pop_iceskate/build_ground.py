@@ -123,7 +123,11 @@ def material(name, img):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
-    bsdf = nodes.get('Principled BSDF')
+    # By type, not by name: a French Blender names the node "BSDF guidé".
+    bsdf = next((n for n in nodes if n.type == 'BSDF_PRINCIPLED'), None) or nodes.new('ShaderNodeBsdfPrincipled')
+    out = next((n for n in nodes if n.type == 'OUTPUT_MATERIAL'), None) or nodes.new('ShaderNodeOutputMaterial')
+    if not out.inputs['Surface'].is_linked:
+        mat.node_tree.links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
     node = nodes.new('ShaderNodeTexImage')
     node.image = img
     mat.node_tree.links.new(node.outputs['Color'], bsdf.inputs['Base Color'])
