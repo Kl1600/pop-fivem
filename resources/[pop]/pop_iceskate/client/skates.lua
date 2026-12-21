@@ -152,7 +152,7 @@ local function calibrate()
         local timeout = GetGameTimer() + 15000
         -- Wait for a neutral standing pose: no task anim, on foot, not moving.
         while GetGameTimer() < timeout do
-            if not IsPedInAnyVehicle(ped, false) and not IsPedRagdoll(ped) and not Bridge.IsBusy()
+            if not IsPedInAnyVehicle(ped, false) and not IsPedRagdoll(ped) and not Ice.IsBusy()
                 and GetEntitySpeed(ped) < 0.05 and not IsEntityInAir(ped) then
                 break
             end

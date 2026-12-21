@@ -27,7 +27,7 @@ end
 
 local function canSkate(ped)
     return not IsPedInAnyVehicle(ped, false) and not IsEntityDead(ped) and not Ice.IsCuffed()
-        and not Bridge.IsBusy()
+        and not Ice.IsBusy()
 end
 
 -- Watcher: every 250 ms, glide on inside the rink, off outside. Stops with the skates.
@@ -66,15 +66,12 @@ end)
 
 local function lacing(label)
     local a = Config.Anims.lacing
-    return Bridge.Progress(label, Config.LacingTime, {
-        canCancel = true,
-        anim = a and { dict = a.dict, clip = a.clip, flag = a.flag or 1 } or nil,
-    })
+    return Ice.Progress(label, Config.LacingTime, a and { dict = a.dict, clip = a.clip, flag = a.flag or 1 } or nil)
 end
 
 local function rent(index)
-    dbg('rent clicked, rink %s, busy=%s, rented=%s', index, tostring(Bridge.IsBusy()), tostring(rentedRink()))
-    if Bridge.IsBusy() then return end
+    dbg('rent clicked, rink %s, busy=%s, rented=%s', index, tostring(Ice.IsBusy()), tostring(rentedRink()))
+    if Ice.IsBusy() then return end
     if rentedRink() then return Ice.Notify(L('already_rented'), 'error') end
     if Ice.IsCuffed() then return Ice.Notify(L('cuffed'), 'error') end
     CreateThread(function()
@@ -82,7 +79,7 @@ local function rent(index)
         local ok, reason, price, deposit = Callback.Await('pop_iceskate:canRent', index)
         dbg('canRent -> ok=%s reason=%s price=%s deposit=%s', tostring(ok), tostring(reason), tostring(price), tostring(deposit))
         if not ok then return Ice.Notify(reason or L('error'), 'error') end
-        Ice.Notify(L('rent_info', price, deposit), 'info')
+        if not Ice.Confirm(L('rent_title'), L('rent_info', price, deposit), L('rent_button')) then return end
         local laced = lacing(L('lacing'))
         dbg('lacing done=%s', tostring(laced))
         if laced then
@@ -92,7 +89,7 @@ local function rent(index)
 end
 
 local function giveBack(index)
-    if Bridge.IsBusy() then return end
+    if Ice.IsBusy() then return end
     if rentedRink() ~= index then return Ice.Notify(L('no_skates'), 'error') end
     CreateThread(function()
         Skate.Stop()

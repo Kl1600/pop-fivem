@@ -40,6 +40,73 @@ RegisterNetEvent('pop_iceskate:client:notify', function(msg, notifyType)
     Ice.Notify(msg, notifyType)
 end)
 
+--- Progress bar: Unbbound StartProgress (visual only, so the wait, the animation and the
+--- cancel key are handled here), else the POP bridge. Returns true when finished.
+local progressBusy = false
+
+function Ice.IsBusy()
+    return progressBusy or Bridge.IsBusy()
+end
+
+function Ice.Progress(label, duration, anim)
+    if not Ice.UseUnbbound() or not unb('StartProgress', { label = label, duration = duration }) then
+        return Bridge.Progress(label, duration, { canCancel = true, anim = anim })
+    end
+    progressBusy = true
+    local ped = PlayerPedId()
+    if anim and anim.dict then
+        RequestAnimDict(anim.dict)
+        local timeout = GetGameTimer() + 2000
+        while not HasAnimDictLoaded(anim.dict) and GetGameTimer() < timeout do Wait(0) end
+        if HasAnimDictLoaded(anim.dict) then
+            TaskPlayAnim(ped, anim.dict, anim.clip, 3.0, 3.0, -1, anim.flag or 1, 0.0, false, false, false)
+        end
+    end
+    local finish, cancelled = GetGameTimer() + duration, false
+    while GetGameTimer() < finish do
+        DisableControlAction(0, 30, true) -- move left / right
+        DisableControlAction(0, 31, true) -- move forward / back
+        DisableControlAction(0, 21, true) -- sprint
+        DisableControlAction(0, 22, true) -- jump
+        DisableControlAction(0, 24, true) -- attack
+        DisableControlAction(0, 25, true) -- aim
+        if IsEntityDead(ped) or IsPedRagdoll(ped) or IsControlJustPressed(0, Config.Keys.Cancel.control) then
+            cancelled = true
+            break
+        end
+        Wait(0)
+    end
+    if cancelled then unb('CancelProgress') end
+    if anim and anim.dict then
+        StopAnimTask(ped, anim.dict, anim.clip, 1.0)
+        RemoveAnimDict(anim.dict)
+    end
+    progressBusy = false
+    if cancelled then Ice.Notify(L('progress_cancelled'), 'error') end
+    return not cancelled
+end
+
+--- Confirmation before paying: Unbbound createPrompt (in a thread). Without Unbbound, no
+--- window: the price is shown in a notification and the rental goes on.
+--- Returns true (confirmed), false (refused / closed).
+function Ice.Confirm(title, description, confirmLabel)
+    if not Ice.UseUnbbound() then
+        Ice.Notify(description, 'info')
+        return true
+    end
+    local okOpen, open = unb('isPromptOpen')
+    if okOpen and open then return false end
+    local p = promise.new()
+    local ok = unb('createPrompt', title, description, confirmLabel, function(accepted)
+        p:resolve(accepted == true)
+    end)
+    if not ok then
+        Ice.Notify(description, 'info')
+        return true
+    end
+    return Citizen.Await(p)
+end
+
 --- Key hints while skating. Unbbound: hint bar with the player's real keys.
 --- Fallback: GTA help text with key icons, shown a few seconds.
 function Ice.ShowHints()
