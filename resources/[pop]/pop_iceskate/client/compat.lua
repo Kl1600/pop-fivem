@@ -282,7 +282,7 @@ function Ice.AddCounter(index, rink, handlers)
             coords = c.coords.xyz,
             message = L('counter'),
             icon = 'person-skating',
-            dist = 2.0 + (Config.CounterReach or 1.6),
+            dist = (Config.InteractDistance or 3.0) + (Config.CounterReach or 1.6),
             heading = c.coords.w,
             ped = c.pedModel,
             scenario = c.scenario,
@@ -301,11 +301,35 @@ function Ice.AddCounter(index, rink, handlers)
     local h = math.rad(c.coords.w)
     local reach = Config.CounterReach or 1.6
     local front = c.coords.xyz + vector3(-math.sin(h) * reach, math.cos(h) * reach, 0.0)
-    counters[#counters + 1] = { kind = 'own', coords = front, ped = ped, options = targetOptions }
+    counters[#counters + 1] = { kind = 'own', rink = index, coords = front, ped = ped, options = targetOptions }
     Ice.StartInteractions()
 end
 
 local interacting = false
+
+--- Moves the clerk of a rink (tuning command). Only the counters drawn by this script
+--- (without Unbbound) move live; the values are printed to be copied into config.lua.
+function Ice.PlaceClerk(index, pos, heading)
+    local rink = Config.Rinks[index]
+    if not rink then return false end
+    rink.counter.coords = vector4(pos.x, pos.y, pos.z, heading)
+    local moved = false
+    for _, c in ipairs(counters) do
+        if c.kind == 'own' and c.rink == index then
+            if c.ped and DoesEntityExist(c.ped) then
+                FreezeEntityPosition(c.ped, false)
+                SetEntityCoordsNoOffset(c.ped, pos.x, pos.y, pos.z - 1.0, false, false, false)
+                SetEntityHeading(c.ped, heading)
+                FreezeEntityPosition(c.ped, true)
+            end
+            local h = math.rad(heading)
+            local reach = Config.CounterReach or 1.6
+            c.coords = pos + vector3(-math.sin(h) * reach, math.cos(h) * reach, 0.0)
+            moved = true
+        end
+    end
+    return moved
+end
 
 local function visibleOptions(c)
     local out = {}
@@ -325,7 +349,7 @@ function Ice.StartInteractions()
         while interacting do
             local me = PlayerPedId()
             local p = GetEntityCoords(me)
-            local near, nearDist = nil, 2.0
+            local near, nearDist = nil, Config.InteractDistance or 3.0
             for _, c in ipairs(counters) do
                 if c.kind == 'own' then
                     local d = #(p - c.coords)

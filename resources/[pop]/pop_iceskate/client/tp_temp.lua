@@ -57,3 +57,43 @@ TriggerEvent('chat:addSuggestion', '/patins', 'Régler les patins (test) : reset
     { name = 'mode', help = 'reset, hauteur, left, right ou both' },
     { name = 'x' }, { name = 'y' }, { name = 'z' }, { name = 'rx' }, { name = 'ry' }, { name = 'rz' },
 })
+
+-- TEMPORAIRE (placement de la loueuse) :
+--   /loueuse                     -> la met à tes pieds, tournée dans la direction où tu regardes
+--   /loueuse avant|arriere 0.2   -> la décale vers l'avant / l'arrière (de son point de vue)
+--   /loueuse gauche|droite 0.2   -> la décale sur le côté
+--   /loueuse haut|bas 0.05       -> hauteur
+--   /loueuse tourne 10           -> la tourne (degrés, négatif = l'autre sens)
+-- Chaque fois, la valeur à recopier dans config.lua (counter.coords) s'affiche en F8.
+RegisterCommand('loueuse', function(_, args)
+    local index = 1
+    local rink = Config.Rinks[index]
+    if not rink then return end
+    local c = rink.counter.coords
+    local pos, heading = vector3(c.x, c.y, c.z), c.w
+    local mode, v = args[1], tonumber(args[2]) or 0.1
+    local h = math.rad(heading)
+    local fwd, right = vector3(-math.sin(h), math.cos(h), 0.0), vector3(math.cos(h), math.sin(h), 0.0)
+    if not mode then
+        local ped = PlayerPedId()
+        pos, heading = GetEntityCoords(ped), GetEntityHeading(ped)
+    elseif mode == 'avant' then pos = pos + fwd * v
+    elseif mode == 'arriere' then pos = pos - fwd * v
+    elseif mode == 'droite' then pos = pos + right * v
+    elseif mode == 'gauche' then pos = pos - right * v
+    elseif mode == 'haut' then pos = pos + vector3(0.0, 0.0, v)
+    elseif mode == 'bas' then pos = pos - vector3(0.0, 0.0, v)
+    elseif mode == 'tourne' then heading = (heading + (tonumber(args[2]) or 10.0)) % 360.0
+    else
+        return print('[pop_iceskate] /loueuse [avant|arriere|gauche|droite|haut|bas <m> | tourne <deg>]')
+    end
+    Ice.PlaceClerk(index, pos, heading)
+    local line = ('coords = vector4(%.2f, %.2f, %.2f, %.1f),'):format(pos.x, pos.y, pos.z, heading)
+    print('[pop_iceskate] loueuse : ' .. line)
+    Ice.Notify(line, 'info')
+end, false)
+
+TriggerEvent('chat:addSuggestion', '/loueuse', 'Placer la loueuse (test) : sans argument = à tes pieds', {
+    { name = 'mode', help = 'avant, arriere, gauche, droite, haut, bas ou tourne' },
+    { name = 'valeur', help = 'mètres (0.1 par défaut) ou degrés' },
+})

@@ -50,6 +50,8 @@ Config.AutoReturnDistance = 80.0
 Config.CounterDistance = 5.0
 -- The E prompt is this far in front of the clerk, on the customer's side (m).
 Config.CounterReach = 1.6
+-- The E prompt shows within this distance of that point (m).
+Config.InteractDistance = 3.0
 
 -- Rinks. zone = oriented box where skating is active (centre, length, width, heading, height).
 -- Legion Square rink of the Olentrix Christmas map (ice 30 x 20 m, read from the map files).
