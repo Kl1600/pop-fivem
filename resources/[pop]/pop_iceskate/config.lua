@@ -50,19 +50,21 @@ Config.AutoReturnDistance = 80.0
 Config.CounterDistance = 4.0
 
 -- Rinks. zone = oriented box where skating is active (centre, length, width, heading, height).
--- EXAMPLE coordinates (Legion Square): replace them with your own rink mapping.
--- (Coordonnées d'EXEMPLE : remplace-les par ta patinoire.)
+-- Legion Square rink of the Olentrix Christmas map (ice 30 x 20 m, read from the map files).
+-- Without that map, there is no ice here: replace with your own rink.
+-- (Patinoire de la map de Noël Olentrix à Legion Square.)
 Config.Rinks = {
     {
         zone = {
-            center  = vector3(195.0, -934.0, 30.69),
-            length  = 32.0,
-            width   = 22.0,
-            heading = 325.0,
+            center  = vector3(211.23, -885.77, 30.3),
+            length  = 29.0,
+            width   = 19.0,
+            heading = 95.0,
             height  = 6.0,
         },
         counter = {
-            coords   = vector4(181.2, -951.6, 30.09, 325.0),
+            -- Olentrix "skates" cabin, south of the rink (adjust the clerk's spot in game if needed)
+            coords   = vector4(204.60, -910.68, 30.2, 154.5),
             pedModel = 'a_f_y_hipster_02',        -- nil = no ped (pas de PNJ)
             scenario = 'WORLD_HUMAN_CLIPBOARD',
         },

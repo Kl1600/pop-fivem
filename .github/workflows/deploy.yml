@@ -80,6 +80,6 @@ jobs:
             open --env-password -u '$SFTP_USER' -p ${SFTP_PORT:-22} sftp://$SFTP_HOST;
             mkdir -p -f '$SFTP_REMOTE_PATH';
             lcd 'resources/[pop]';
-            mirror -R --parallel=8 --verbose --delete --exclude-glob .gitkeep --exclude-glob SPEC.md --exclude-glob diag_save.log --exclude-glob bans.json --exclude-glob staff_characters.json --exclude-glob disconnect_logs.json --exclude-glob plants.json --exclude-glob overrides.json --exclude-glob doors.json --exclude-glob mapfix.json . '$SFTP_REMOTE_PATH';
+            mirror -R --parallel=8 --verbose --delete --exclude-glob .gitkeep --exclude-glob SPEC.md --exclude-glob diag_save.log --exclude-glob bans.json --exclude-glob staff_characters.json --exclude-glob disconnect_logs.json --exclude-glob plants.json --exclude-glob overrides.json --exclude-glob doors.json --exclude-glob mapfix.json --exclude-glob 'olentrix_mpc_*/' . '$SFTP_REMOTE_PATH';
             bye
           "

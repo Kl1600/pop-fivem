@@ -1,0 +1,112 @@
+"""Prepare the Olentrix "Mirror Park Christmas" map for a Legion Square only install.
+
+The map is NOT stored in this repository (licence: no re-uploading or sharing). The
+"Install Legion Christmas map" workflow downloads the official release on the runner, runs
+this script, then uploads the result straight to the server.
+
+Usage: python3 prepare_legion.py <furnished folder> <output folder> [--full]
+
+Output resources:
+  olentrix_mpc_legion, _life, _neon, _gorilla  (Legion Square; the coaster is skipped: it
+                                                 needs the Mirror Park coaster)
+  olentrix_mpc_houses                           (required by Legion)
+  olentrix_mpc_market                           (prop library only: Mirror Park ymaps, the
+                                                 occluders and the Ferris wheel script are
+                                                 removed; unless --full, only the models
+                                                 Legion uses are kept)
+"""
+import glob
+import os
+import re
+import shutil
+import struct
+import sys
+import zlib
+
+LEGION = ['olentrix_mpc_legion', 'olentrix_mpc_legion_life', 'olentrix_mpc_legion_neon',
+          'olentrix_mpc_legion_gorilla']
+MODEL_EXT = ('.ydr', '.ytyp', '.ydd', '.ycd', '.yft', '.ybn')
+
+
+def joaat(s):
+    h = 0
+    for c in s.lower().encode():
+        h = (h + c) & 0xffffffff
+        h = (h + (h << 10)) & 0xffffffff
+        h ^= h >> 6
+    h = (h + (h << 3)) & 0xffffffff
+    h ^= h >> 11
+    return (h + (h << 15)) & 0xffffffff
+
+
+def find_dir(root, name):
+    for path, dirs, _ in os.walk(root):
+        if name in dirs:
+            return os.path.join(path, name)
+    sys.exit('missing resource: ' + name)
+
+
+def rsc_body(path):
+    data = open(path, 'rb').read()
+    return zlib.decompress(data[16:], -15) if data[:4] == b'RSC7' else data
+
+
+def main():
+    src, out = sys.argv[1], sys.argv[2]
+    full = '--full' in sys.argv
+    os.makedirs(out, exist_ok=True)
+
+    legion_dirs = []
+    for name in LEGION:
+        d = find_dir(src, name)
+        legion_dirs.append(d)
+        shutil.copytree(d, os.path.join(out, name), dirs_exist_ok=True)
+    shutil.copytree(find_dir(src, 'olentrix_mpc_houses'), os.path.join(out, 'olentrix_mpc_houses'),
+                    dirs_exist_ok=True)
+
+    market_src = find_dir(src, 'olentrix_mpc_market')
+    market = os.path.join(out, 'olentrix_mpc_market')
+    shutil.copytree(market_src, market, dirs_exist_ok=True)
+    stream = os.path.join(market, 'stream')
+
+    # Mirror Park placements and the Ferris wheel script go: only the props stay.
+    for f in glob.glob(os.path.join(glob.escape(stream), '*.ymap')):
+        os.remove(f)
+    if os.path.exists(os.path.join(market, 'client.lua')):
+        os.remove(os.path.join(market, 'client.lua'))
+
+    keep = None
+    if not full:
+        blob = b''
+        text = ''
+        for d in legion_dirs:
+            e = glob.escape(d)
+            for f in glob.glob(os.path.join(e, 'stream', '*.ymap')) + glob.glob(os.path.join(e, 'stream', '*.ytyp')):
+                blob += rsc_body(f)
+            for f in glob.glob(os.path.join(e, '*.lua')) + glob.glob(os.path.join(e, '*.json')):
+                text += open(f, errors='ignore').read().lower()
+        names = {os.path.splitext(f)[0] for f in os.listdir(stream) if f.endswith(MODEL_EXT)}
+        keep = {n for n in names if struct.pack('<I', joaat(n)) in blob or n.lower() in text}
+        for f in os.listdir(stream):
+            base, ext = os.path.splitext(f)
+            if ext in MODEL_EXT and base not in keep:
+                os.remove(os.path.join(stream, f))
+
+    manifest = os.path.join(market, 'fxmanifest.lua')
+    lines = []
+    for line in open(manifest, encoding='utf-8').read().splitlines():
+        if re.match(r"\s*client_script\s+'client\.lua'", line):
+            continue
+        m = re.search(r"stream/([^'\"]+)\.ytyp", line)
+        if m and not os.path.exists(os.path.join(stream, m.group(1) + '.ytyp')):
+            continue
+        lines.append(line)
+    open(manifest, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+
+    size = sum(os.path.getsize(os.path.join(p, f)) for p, _, fs in os.walk(out) for f in fs)
+    print('market models kept:', 'all' if keep is None else len(keep))
+    print('total size: %d MB' % (size // 1_000_000))
+
+
+if __name__ == '__main__':
+    main()
