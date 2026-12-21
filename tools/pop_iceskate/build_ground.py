@@ -267,6 +267,7 @@ def export(drawable, out_dir, formats=None):
 def main(base_dir=None, formats=None):
     base = base_dir or HERE or os.path.dirname(bpy.data.filepath) or os.path.expanduser('~')
     out = os.path.join(base, 'export_ground')
+    os.makedirs(out, exist_ok=True)
     LINES.clear()
     try:
         name, _p, _d = sollumz_modules()
@@ -281,6 +282,7 @@ def main(base_dir=None, formats=None):
             log('fichier :', os.path.relpath(p, out), os.path.getsize(p), 'octets')
     with open(os.path.join(out, 'rapport.txt'), 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(LINES))
+    print('[pop_iceskate] rapport : ' + os.path.join(out, 'rapport.txt'))
 
 
 if __name__ == '__main__':
