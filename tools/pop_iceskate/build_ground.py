@@ -187,17 +187,29 @@ def build_mesh():
 
 
 def sollumz_modules():
+    """Find Sollumz whatever its install (classic add-on or Blender extension), enable it."""
     import addon_utils
-    name = next((m for m in sys.modules if m.lower().endswith('sollumz') and m + '.sollumz_preferences' in sys.modules), None)
+
+    def loaded():
+        for m in list(sys.modules):
+            if 'sollumz' in m.lower() and m + '.sollumz_preferences' in sys.modules:
+                return m
+        return None
+
+    name = loaded()
     if name is None:
-        for mod in addon_utils.modules():
-            if mod.__name__.lower().endswith('sollumz'):
-                addon_utils.enable(mod.__name__, default_set=True, persistent=True)
+        for key in list(bpy.context.preferences.addons.keys()):
+            if 'sollumz' in key.lower():
+                name = key
+        for mod in addon_utils.modules(refresh=True):
+            if name is None and 'sollumz' in mod.__name__.lower():
                 name = mod.__name__
-                break
+        if name is None:
+            raise RuntimeError("Sollumz introuvable : installe-le et active-le (Edition > Préférences > "
+                               "Extensions / Add-ons), puis relance le script.")
+        addon_utils.enable(name, default_set=True, persistent=True)
+        name = loaded() or name
     return name, sys.modules.get(name + '.sollumz_preferences'), sys.modules.get(name + '.dependencies')
-
-
 
 
 def build(out_dir):
