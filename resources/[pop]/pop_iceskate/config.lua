@@ -92,6 +92,17 @@ Config.Anims = {
 Config.SkateProp = {
     model = 'pop_iceskate_skate',
     ShowDistance = 60.0,
+    -- true: the fit under each foot is measured automatically the first time (recommended).
+    -- false: the offset / rotation values below are used as they are.
+    autoCalibrate = true,
+    lift = 0.03,          -- height of the boot sole above the ground; the blade sinks into the ice (m)
+    forwardShift = 0.06,  -- from the ankle bone to the middle of the foot (m)
+    -- Shoes are swapped for bare feet while skating so they never show through the boots.
+    -- [ped model] = { drawable, texture } for component 6 (feet). nil = keep the shoes.
+    bareFeet = {
+        mp_m_freemode_01 = { 34, 0 },
+        mp_f_freemode_01 = { 35, 0 },
+    },
     left  = { bone = 14201, offset = vector3(0.0, 0.0, 0.0), rotation = vector3(0.0, 0.0, 0.0) },
     right = { bone = 52301, offset = vector3(0.0, 0.0, 0.0), rotation = vector3(0.0, 0.0, 0.0) },
 }
