@@ -139,3 +139,44 @@ RegisterNetEvent('pop_iceskate:client:tpSpot', function(spot)
     while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < timeout do Wait(0) end
     DoScreenFadeIn(300)
 end)
+
+-- TEMPORAIRE (placement du marché de Noël) :
+--   /marche ici                  -> centre de la glace à tes pieds, orienté comme ton regard
+--   /marche avant|arriere|gauche|droite 1.0, /marche haut|bas 0.1, /marche tourne 5
+-- Le marché, la zone de glisse et la loueuse suivent en direct. La valeur à recopier dans
+-- config.lua (Config.Market.anchor) s'affiche en F8.
+RegisterCommand('marche', function(_, args)
+    local m = Config.Market
+    local a = m.anchor
+    local pos, heading = vector3(a.x, a.y, a.z), a.w
+    local mode, v = args[1], tonumber(args[2]) or 1.0
+    local h = math.rad(heading)
+    local fwd, right = vector3(-math.sin(h), math.cos(h), 0.0), vector3(math.cos(h), math.sin(h), 0.0)
+    if mode == 'ici' then
+        local ped = PlayerPedId()
+        pos, heading = GetEntityCoords(ped), GetEntityHeading(ped)
+    elseif mode == 'avant' then pos = pos + fwd * v
+    elseif mode == 'arriere' then pos = pos - fwd * v
+    elseif mode == 'droite' then pos = pos + right * v
+    elseif mode == 'gauche' then pos = pos - right * v
+    elseif mode == 'haut' then pos = pos + vector3(0.0, 0.0, tonumber(args[2]) or 0.1)
+    elseif mode == 'bas' then pos = pos - vector3(0.0, 0.0, tonumber(args[2]) or 0.1)
+    elseif mode == 'tourne' then heading = (heading + (tonumber(args[2]) or 5.0)) % 360.0
+    else
+        return print('[pop_iceskate] /marche ici | avant|arriere|gauche|droite|haut|bas <m> | tourne <deg>')
+    end
+    m.anchor = vector4(pos.x, pos.y, pos.z, heading)
+    local z = Config.Rinks[1].zone
+    z.center, z.heading = vector3(pos.x, pos.y, pos.z + 0.2), heading
+    local clerk = Config.MarketPoint(-26.14, 8.21, 0.2, 6.3)
+    Ice.PlaceClerk(1, clerk.xyz, clerk.w)
+    Ice.RespawnMarket()
+    local line = ('anchor = vector4(%.2f, %.2f, %.2f, %.1f),'):format(pos.x, pos.y, pos.z, heading)
+    print('[pop_iceskate] marché : ' .. line)
+    Ice.Notify(line, 'info')
+end, false)
+
+TriggerEvent('chat:addSuggestion', '/marche', 'Placer le marché de Noël (test)', {
+    { name = 'mode', help = 'ici, avant, arriere, gauche, droite, haut, bas ou tourne' },
+    { name = 'valeur', help = 'mètres ou degrés' },
+})

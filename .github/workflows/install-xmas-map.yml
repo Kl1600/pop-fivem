@@ -22,11 +22,11 @@ on:
         type: choice
         options: [install, remove]
       places:
-        description: "mirror = marché de Mirror Park seulement ; legion = Legion Square seulement ; legion_mirror = les deux"
+        description: "market = objets du marché pour pop_iceskate (patinoire posée où on veut) ; mirror = marché de Mirror Park ; legion = Legion Square ; legion_mirror = les deux"
         required: true
-        default: mirror
+        default: market
         type: choice
-        options: [mirror, legion, legion_mirror]
+        options: [market, mirror, legion, legion_mirror]
       full:
         description: "Garder tous les objets du marché (plus lourd). Par défaut : seulement ceux de Legion Square"
         required: false
@@ -66,7 +66,7 @@ jobs:
           mkdir -p work/src work/out
           curl -fL --retry 3 -o work/map.zip "$MAP_URL"
           unzip -q work/map.zip -d work/src
-          python3 -I tools/olentrix/prepare_legion.py work/src work/out ${{ inputs.full && '--full' || '' }} ${{ inputs.places == 'legion_mirror' && '--mirror' || '' }} ${{ inputs.places == 'mirror' && '--mirror-only' || '' }}
+          python3 -I tools/olentrix/prepare_legion.py work/src work/out ${{ inputs.full && '--full' || '' }} ${{ inputs.places == 'legion_mirror' && '--mirror' || '' }} ${{ inputs.places == 'mirror' && '--mirror-only' || '' }} ${{ inputs.places == 'market' && '--market' || '' }}
           ls work/out
 
       - name: Upload to the server

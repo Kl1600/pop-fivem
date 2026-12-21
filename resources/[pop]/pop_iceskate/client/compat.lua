@@ -237,7 +237,8 @@ end
 
 local function addSign(coords)
     signs[#signs + 1] = vector3(coords.x, coords.y, coords.z + (Config.SignHeight or 1.15))
-    if #signs > 1 then return end
+    local index = #signs
+    if index > 1 then return index end
     CreateThread(function()
         while #signs > 0 do
             local p = GetEntityCoords(PlayerPedId())
@@ -252,13 +253,14 @@ local function addSign(coords)
             Wait(near and 0 or 1000)
         end
     end)
+    return index
 end
 
 --- Counter of a rink: "Rent" and "Return" choices.
 --- handlers = { rent = fn(), giveBack = fn(), hasSkates = fn() -> bool }
 function Ice.AddCounter(index, rink, handlers)
     local c = rink.counter
-    addSign(c.coords)
+    local signIndex = addSign(c.coords)
     -- One "Rent N min" choice per duration, then "Return".
     local unbOptions, targetOptions = {}, {}
     for tier, d in ipairs(Config.Durations) do
@@ -301,7 +303,8 @@ function Ice.AddCounter(index, rink, handlers)
     local h = math.rad(c.coords.w)
     local reach = Config.CounterReach or 1.6
     local front = c.coords.xyz + vector3(-math.sin(h) * reach, math.cos(h) * reach, 0.0)
-    counters[#counters + 1] = { kind = 'own', rink = index, coords = front, ped = ped, options = targetOptions }
+    counters[#counters + 1] = { kind = 'own', rink = index, coords = front, ped = ped, options = targetOptions,
+        sign = signIndex }
     Ice.StartInteractions()
 end
 
@@ -325,6 +328,9 @@ function Ice.PlaceClerk(index, pos, heading)
             local h = math.rad(heading)
             local reach = Config.CounterReach or 1.6
             c.coords = pos + vector3(-math.sin(h) * reach, math.cos(h) * reach, 0.0)
+            if c.sign and signs[c.sign] then
+                signs[c.sign] = vector3(pos.x, pos.y, pos.z + (Config.SignHeight or 1.15))
+            end
             moved = true
         end
     end
