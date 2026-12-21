@@ -87,6 +87,15 @@ def main():
                 text += open(f, errors='ignore').read().lower()
         names = {os.path.splitext(f)[0] for f in os.listdir(stream) if f.endswith(MODEL_EXT)}
         keep = {n for n in names if struct.pack('<I', joaat(n)) in blob or n.lower() in text}
+        # Some archetypes live in a shared .ytyp (e.g. xv_rink_ice in xv_lod.ytyp): keep every
+        # .ytyp that defines one of the kept models.
+        hashes = [struct.pack('<I', joaat(n)) for n in keep]
+        for f in os.listdir(stream):
+            base, ext = os.path.splitext(f)
+            if ext == '.ytyp' and base not in keep:
+                body = rsc_body(os.path.join(stream, f))
+                if any(h in body for h in hashes):
+                    keep.add(base)
         for f in os.listdir(stream):
             base, ext = os.path.splitext(f)
             if ext in MODEL_EXT and base not in keep:
