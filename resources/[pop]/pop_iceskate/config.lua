@@ -64,6 +64,17 @@ Config.Market = {
     radius        = 45.0,   -- props kept around the rink (m)
     spawnDistance = 220.0,
     skip          = {},     -- model names not to place, e.g. { 'xv_tree_main' }
+    -- Custom paved ground under the market (tools/pop_iceskate/build_ground.py -> stream/),
+    -- centred at (x, y) from the anchor. No collision: it sits 3 cm above the game ground and
+    -- hides the parking marks. Placed only if the model is streamed.
+    ground        = { model = 'pop_iceskate_ground', x = 0.0, y = 10.0, lift = 0.03 },
+    -- The parking under the market: no parked cars, and these props hidden (meters, barriers...).
+    clearRadius   = 50.0,
+    hide          = {
+        'prop_parknmeter_01', 'prop_parknmeter_02', 'prop_parkingpay', 'prop_park_ticket_01',
+        'prop_barrier_work05', 'prop_bollard_02a', 'prop_bollard_02b', 'prop_bollard_02c',
+        'prop_sign_road_03m', 'prop_traffic_lightset_01',
+    },
 }
 
 -- Position relative to the market anchor (x to the right of the layout, y forward).
