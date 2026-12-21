@@ -70,6 +70,8 @@ Config.Skate = {
     StrideSway    = 0.6,   -- sideways push of each stride, left then right (m/s)
     Friction      = 0.22,  -- natural slowdown per second (glisse)
     BrakeFriction = 2.4,   -- slowdown while braking (freinage en chasse-neige)
+    BackPushForce = 1.0,   -- S once stopped: speed added by each backward stride (reculer)
+    BackMaxSpeed  = 3.0,   -- top speed backward
     Grip          = 3.2,   -- how fast the blades bite in a turn (higher = less drift)
     TurnRate      = 130.0, -- degrees/s with the side keys
     CameraSteer   = true,  -- while pushing, the skater turns toward the camera

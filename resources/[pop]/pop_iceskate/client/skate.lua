@@ -106,8 +106,18 @@ local function step(ped, dt, now)
     local h = rad(heading)
     local dx, dy = -sin(h), cos(h)
 
+    -- S: brakes while going forward; once (almost) stopped, it pushes backward instead.
+    local backing = brake and not fwd and (vx * dx + vy * dy) < 0.5
+    local braking = brake and not backing
+
     -- Strides: one impulse every PushInterval while forward is held.
     local striding = now - lastPush < cfg.StrideTime
+    if backing and now - lastPush >= cfg.PushInterval then
+        lastPush, striding = now, true
+        vx, vy = vx - dx * cfg.BackPushForce, vy - dy * cfg.BackPushForce
+        playStride(ped, true)
+        leftFoot = not leftFoot
+    end
     if fwd and not brake and now - lastPush >= cfg.PushInterval then
         lastPush, striding = now, true
         vx, vy = vx + dx * cfg.PushForce, vy + dy * cfg.PushForce
@@ -127,13 +137,15 @@ local function step(ped, dt, now)
     end
 
     -- Friction (much stronger while braking).
-    local m = max(0.0, 1.0 - (brake and cfg.BrakeFriction or cfg.Friction) * dt)
+    local m = max(0.0, 1.0 - (braking and cfg.BrakeFriction or cfg.Friction) * dt)
     vx, vy = vx * m, vy * m
 
+    -- Speed limit (lower when skating backward).
     speed = sqrt(vx * vx + vy * vy)
-    if speed > cfg.MaxSpeed then
-        local s = cfg.MaxSpeed / speed
-        vx, vy, speed = vx * s, vy * s, cfg.MaxSpeed
+    local limit = (vx * dx + vy * dy) < 0.0 and cfg.BackMaxSpeed or cfg.MaxSpeed
+    if speed > limit then
+        local s = limit / speed
+        vx, vy, speed = vx * s, vy * s, limit
     end
 
     -- Crash: we push fast but the ped barely moves = it hit something.
@@ -169,7 +181,7 @@ local function step(ped, dt, now)
     SetEntityVelocity(ped, vx + dy * sway, vy - dx * sway, vz)
     lastSetSpeed = speed
 
-    if brake then
+    if braking then
         playAnim(ped, 'brake')
     elseif not striding then
         playAnim(ped, 'glide')
