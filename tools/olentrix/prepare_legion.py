@@ -28,6 +28,9 @@ import struct
 import sys
 import zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import patch_ui  # noqa: E402  (AllSide look + French texts)
+
 LEGION = ['olentrix_mpc_legion', 'olentrix_mpc_legion_life', 'olentrix_mpc_legion_neon',
           'olentrix_mpc_legion_gorilla', 'olentrix_mpc_legion_coaster']
 MODEL_EXT = ('.ydr', '.ytyp', '.ydd', '.ycd', '.yft', '.ybn')
@@ -78,6 +81,7 @@ def main():
         mirror_park(src, out, legion)
         size = sum(os.path.getsize(os.path.join(p, f)) for p, _, fs in os.walk(out) for f in fs)
         print('Mirror Park%s, total size: %d MB' % (' + Legion' if legion else '', size // 1_000_000))
+        patch_ui.patch(out)
         return
 
     legion_dirs = []
@@ -137,6 +141,7 @@ def main():
     open(manifest, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 
     size = sum(os.path.getsize(os.path.join(p, f)) for p, _, fs in os.walk(out) for f in fs)
+    patch_ui.patch(out)
     print('market models kept:', 'all' if keep is None else len(keep))
     print('total size: %d MB' % (size // 1_000_000))
 
