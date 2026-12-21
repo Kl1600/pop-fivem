@@ -4,38 +4,81 @@
   --adv-block: rgba(24, 25, 22, 0.70);
   --adv-solid: rgba(28, 28, 29, 0.94);
   --adv-muted: #BABABB;
+  --xmas-red: #B3283A;
+  --xmas-red-dark: #7E1B29;
+  --xmas-green: #1F5D3A;
+  --xmas-green-dark: #133D26;
+  --xmas-gold: #E8C170;
   --pop-font: "Montserrat", "Poppins", system-ui, "Segoe UI", "Noto Sans", "Noto Sans Arabic", sans-serif;
 }
 .pop-hud { display: none; }
 
 .adv-window {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 620px; padding: 26px 28px 20px; background: var(--adv-solid); border-radius: 4px;
+  width: 620px; padding: 40px 28px 20px; background: var(--adv-solid); border-radius: 4px;
+  overflow: hidden;
+  background-image: radial-gradient(ellipse at 50% -20%, rgba(179, 40, 58, .28), transparent 60%);
 }
+/* Garland of fir with baubles along the top, falling snow behind the content. */
+.adv-garland { position: absolute; top: 0; left: 0; width: 100%; height: 34px; }
+.adv-snow { position: absolute; inset: 0; pointer-events: none; }
+.adv-flake {
+  position: absolute; top: -10px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .7;
+  animation: adv-fall linear infinite;
+}
+@keyframes adv-fall { to { transform: translate3d(var(--drift, 20px), 460px, 0); opacity: 0; } }
+.adv-window > :not(.adv-snow):not(.adv-garland) { position: relative; }
 .adv-over { font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--adv-muted); }
 .adv-title { font-size: 28px; font-weight: 800; margin: 6px 0 4px; }
+.adv-title::before { content: '★'; color: var(--xmas-gold); margin-inline-end: 10px; font-size: 22px; vertical-align: 3px; }
 .adv-title::after { content: ''; display: block; width: 34px; height: 3px; background: var(--pop-accent); margin-top: 10px; }
 .adv-hint { font-size: 13px; color: var(--adv-muted); margin: 12px 0 18px; }
 
 .adv-days { display: flex; gap: 10px; }
 .adv-day {
-  flex: 1; min-height: 168px; padding: 16px 14px; box-sizing: border-box; background: var(--adv-block);
+  position: relative; flex: 1; min-height: 176px; padding: 16px 14px; box-sizing: border-box;
   border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  border: 2px solid transparent; transition: transform 150ms linear;
+  border: 2px solid transparent; transition: transform 150ms linear; overflow: hidden;
 }
-.adv-num { font-size: 48px; font-weight: 800; line-height: 1; }
-.adv-month { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--adv-muted); }
-.adv-state { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--adv-muted); }
-.adv-reward { font-size: 14px; font-weight: 800; color: #fff; text-align: center; }
+/* Closed boxes = wrapped presents (red / green paper, gold ribbon). */
+.adv-day.is-today, .adv-day.is-later {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 7px), var(--xmas-gold) calc(50% - 7px), var(--xmas-gold) calc(50% + 7px), transparent calc(50% + 7px)),
+    linear-gradient(0deg, transparent calc(50% - 7px), var(--xmas-gold) calc(50% - 7px), var(--xmas-gold) calc(50% + 7px), transparent calc(50% + 7px)),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 8px, transparent 8px 16px),
+    var(--xmas-red);
+}
+.adv-day.is-later:nth-child(even) { background-color: var(--xmas-green); }
+.adv-day.is-later {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 7px), var(--xmas-gold) calc(50% - 7px), var(--xmas-gold) calc(50% + 7px), transparent calc(50% + 7px)),
+    linear-gradient(0deg, transparent calc(50% - 7px), var(--xmas-gold) calc(50% - 7px), var(--xmas-gold) calc(50% + 7px), transparent calc(50% + 7px)),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 8px, transparent 8px 16px),
+    var(--xmas-green);
+}
+.adv-day.is-open, .adv-day.is-missed { background: var(--adv-block); }
+.adv-tag {
+  background: rgba(20, 20, 20, .82); border-radius: 4px; padding: 8px 14px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px;
+}
+.adv-num { font-size: 44px; font-weight: 800; line-height: 1; }
+.adv-month { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--adv-muted); }
+.adv-state { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: rgba(20,20,20,.82); padding: 4px 10px; border-radius: 3px; }
+.adv-gift { font-size: 30px; line-height: 1; }
+.adv-reward { font-size: 15px; font-weight: 800; color: var(--xmas-gold); text-align: center; }
 .adv-btn {
   font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
   color: #fff; background: var(--pop-accent); border: 0; border-radius: 3px; padding: 10px 22px; cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(20,20,20,.82);
 }
 .adv-btn:hover { filter: brightness(1.08); }
-.adv-day.is-today { border-color: var(--pop-accent); }
-.adv-day.is-today:hover { transform: translateY(-2px); }
-.adv-day.is-later, .adv-day.is-missed { opacity: .55; }
-.adv-day.is-open .adv-state { color: #6FCF7C; }
+.adv-day.is-today { border-color: var(--pop-accent); animation: adv-glow 1.6s ease-in-out infinite; }
+.adv-day.is-today:hover { transform: translateY(-3px) rotate(-1deg); }
+@keyframes adv-glow { 50% { box-shadow: 0 0 18px rgba(245, 120, 147, .55); } }
+.adv-day.is-later { opacity: .6; }
+.adv-day.is-missed { opacity: .45; }
+.adv-day.is-open .adv-state { color: #6FCF7C; background: transparent; padding: 0; }
+.adv-day.is-open { border-color: rgba(232, 193, 112, .5); }
 
 .adv-footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; font-weight: 700; }
 .adv-key {
