@@ -21,6 +21,12 @@ on:
         default: install
         type: choice
         options: [install, remove]
+      places:
+        description: "legion = Legion Square seulement ; legion_mirror = Legion Square + marché de Mirror Park (pour comparer)"
+        required: true
+        default: legion
+        type: choice
+        options: [legion, legion_mirror]
       full:
         description: "Garder tous les objets du marché (plus lourd). Par défaut : seulement ceux de Legion Square"
         required: false
@@ -60,14 +66,15 @@ jobs:
           mkdir -p work/src work/out
           curl -fL --retry 3 -o work/map.zip "$MAP_URL"
           unzip -q work/map.zip -d work/src
-          python3 -I tools/olentrix/prepare_legion.py work/src work/out ${{ inputs.full && '--full' || '' }}
+          python3 -I tools/olentrix/prepare_legion.py work/src work/out ${{ inputs.full && '--full' || '' }} ${{ inputs.places == 'legion_mirror' && '--mirror' || '' }}
           ls work/out
 
       - name: Upload to the server
         if: inputs.action == 'install'
         run: |
-          # One mirror per map resource: nothing else in [pop] is touched.
-          CMDS=""
+          # Old map resources first (switching Legion only <-> Legion + Mirror Park), then one
+          # mirror per map resource: nothing else in [pop] is touched.
+          CMDS="cd '$SFTP_REMOTE_PATH'; glob -a rm -rf olentrix_mpc_*;"
           for d in work/out/olentrix_mpc_*; do
             n="$(basename "$d")"
             CMDS="$CMDS mirror -R --parallel=8 --delete '$d' '$SFTP_REMOTE_PATH/$n';"
@@ -89,6 +96,6 @@ jobs:
             set sftp:auto-confirm yes;
             open --env-password -u '$SFTP_USER' -p ${SFTP_PORT:-22} sftp://$SFTP_HOST;
             cd '$SFTP_REMOTE_PATH';
-            rm -rf olentrix_mpc_market olentrix_mpc_houses olentrix_mpc_coaster olentrix_mpc_legion olentrix_mpc_legion_life olentrix_mpc_legion_neon olentrix_mpc_legion_gorilla olentrix_mpc_legion_coaster;
+            glob -a rm -rf olentrix_mpc_*;
             bye
           "

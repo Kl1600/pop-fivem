@@ -4,7 +4,10 @@ The map is NOT stored in this repository (licence: no re-uploading or sharing). 
 "Install Legion Christmas map" workflow downloads the official release on the runner, runs
 this script, then uploads the result straight to the server.
 
-Usage: python3 prepare_legion.py <furnished folder> <output folder> [--full]
+Usage: python3 prepare_legion.py <furnished folder> <output folder> [--full] [--mirror]
+
+--mirror: also the whole Mirror Park Christmas market (every resource of
+[olentrix_mirror_park_christmas], untouched), to compare both places.
 
 Output resources:
   olentrix_mpc_legion, _life, _neon, _gorilla, _coaster  (Legion Square; the coaster also
@@ -51,10 +54,26 @@ def rsc_body(path):
     return zlib.decompress(data[16:], -15) if data[:4] == b'RSC7' else data
 
 
+def mirror_park(src, out):
+    root = find_dir(src, '[olentrix_mirror_park_christmas]')
+    for name in sorted(os.listdir(root)):
+        if os.path.isdir(os.path.join(root, name)):
+            shutil.copytree(os.path.join(root, name), os.path.join(out, name), dirs_exist_ok=True)
+    for dep in ('olentrix_mpc_houses',):
+        shutil.copytree(find_dir(src, dep), os.path.join(out, dep), dirs_exist_ok=True)
+    for name in LEGION:
+        shutil.copytree(find_dir(src, name), os.path.join(out, name), dirs_exist_ok=True)
+
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
     full = '--full' in sys.argv
     os.makedirs(out, exist_ok=True)
+    if '--mirror' in sys.argv:
+        mirror_park(src, out)
+        size = sum(os.path.getsize(os.path.join(p, f)) for p, _, fs in os.walk(out) for f in fs)
+        print('Mirror Park + Legion, total size: %d MB' % (size // 1_000_000))
+        return
 
     legion_dirs = []
     for name in LEGION:

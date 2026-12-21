@@ -21,3 +21,19 @@ RegisterNetEvent('pop_iceskate:server:tpTemp', function(index)
     end
     TriggerClientEvent('pop_iceskate:client:tpTemp', src, index)
 end)
+
+-- /noel legion|mirror : TP sur les maps de Noël Olentrix (comparaison). Staff seulement.
+local SPOTS = {
+    legion = vector4(196.24, -933.36, 29.20, 0.0),
+    mirror = vector4(1372.00, -735.00, 66.60, 0.0),
+}
+
+RegisterNetEvent('pop_iceskate:server:tpSpot', function(name)
+    local src = source
+    if not isStaff(src) then
+        return TriggerClientEvent('pop_iceskate:client:notify', src, L('no_permission'), 'error')
+    end
+    local spot = SPOTS[name]
+    if not spot then return end
+    TriggerClientEvent('pop_iceskate:client:tpSpot', src, spot)
+end)

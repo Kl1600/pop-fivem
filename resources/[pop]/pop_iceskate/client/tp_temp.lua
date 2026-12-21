@@ -119,3 +119,23 @@ RegisterNUICallback('ice:copied', function(_, cb)
 end)
 
 TriggerEvent('chat:addSuggestion', '/coords', 'Position + direction du regard (copiée dans le presse-papiers)')
+
+-- TEMPORAIRE : /noel legion | /noel mirror -> TP sur la map de Noël (comparaison).
+RegisterCommand('noel', function(_, args)
+    TriggerServerEvent('pop_iceskate:server:tpSpot', args[1] == 'mirror' and 'mirror' or 'legion')
+end, false)
+
+TriggerEvent('chat:addSuggestion', '/noel', 'TP map de Noël (test)', {
+    { name = 'lieu', help = 'legion ou mirror' },
+})
+
+RegisterNetEvent('pop_iceskate:client:tpSpot', function(spot)
+    local ped = PlayerPedId()
+    DoScreenFadeOut(300)
+    while not IsScreenFadedOut() do Wait(0) end
+    RequestCollisionAtCoord(spot.x, spot.y, spot.z)
+    SetEntityCoords(ped, spot.x, spot.y, spot.z, false, false, false, false)
+    local timeout = GetGameTimer() + 3000
+    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < timeout do Wait(0) end
+    DoScreenFadeIn(300)
+end)
