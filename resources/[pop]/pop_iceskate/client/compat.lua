@@ -185,16 +185,53 @@ end
 -- far away the loop sleeps 1 s. (Texte au-dessus du loueur.)
 local signs = {}
 
-local function drawSign(pos, text, scale)
-    SetDrawOrigin(pos.x, pos.y, pos.z, 0)
-    SetTextFont(4)
+-- AllSide look: black translucent block, small spaced grey over-title ("PATINOIRE"),
+-- bold white title, short pink segment under it (like the active tab of the base menus).
+local SIGN_FONT = 0
+local OVER_SCALE, TITLE_SCALE = 0.26, 0.42
+
+local function spaced(text)
+    if Locales[Config.Locale] and Locales[Config.Locale]._rtl then return text end
+    local out = {}
+    for _, c in utf8.codes(text) do out[#out + 1] = utf8.char(c) end
+    return table.concat(out, ' ')
+end
+
+local function textWidth(text, scale)
+    SetTextFont(SIGN_FONT)
     SetTextScale(0.0, scale)
-    SetTextColour(255, 255, 255, 235)
-    SetTextOutline()
+    BeginTextCommandGetWidth('STRING')
+    AddTextComponentSubstringPlayerName(text)
+    return EndTextCommandGetWidth(true)
+end
+
+local function drawText(text, scale, y, r, g, b, a)
+    SetTextFont(SIGN_FONT)
+    SetTextScale(0.0, scale)
+    SetTextColour(r, g, b, a)
     SetTextCentre(true)
     BeginTextCommandDisplayText('STRING')
     AddTextComponentSubstringPlayerName(text)
-    EndTextCommandDisplayText(0.0, 0.0)
+    EndTextCommandDisplayText(0.0, y)
+end
+
+local sign = nil -- cached sizes (computed once, same text for every counter)
+
+local function drawSign(pos, alpha)
+    if not sign then
+        local over, title = spaced(L('blip_name'):upper()), L('counter_sign')
+        local w = math.max(textWidth(over, OVER_SCALE), textWidth(title, TITLE_SCALE))
+        local h1 = GetRenderedCharacterHeight(OVER_SCALE, SIGN_FONT)
+        local h2 = GetRenderedCharacterHeight(TITLE_SCALE, SIGN_FONT)
+        sign = { over = over, title = title, w = w + 0.022, h1 = h1, h2 = h2, h = h1 + h2 + 0.022 }
+    end
+    local top = -sign.h / 2
+    SetDrawOrigin(pos.x, pos.y, pos.z, 0)
+    DrawRect(0.0, 0.0, sign.w, sign.h, 24, 25, 22, math.floor(175 * alpha))
+    drawText(sign.over, OVER_SCALE, top + 0.006, 186, 186, 187, math.floor(255 * alpha))
+    drawText(sign.title, TITLE_SCALE, top + 0.006 + sign.h1 + 0.002, 255, 255, 255, math.floor(255 * alpha))
+    local barW = math.min(sign.w * 0.3, 0.03)
+    DrawRect(0.0, top + sign.h - 0.0035, barW, 0.003, 245, 120, 147, math.floor(255 * alpha))
     ClearDrawOrigin()
 end
 
@@ -202,7 +239,6 @@ local function addSign(coords)
     signs[#signs + 1] = vector3(coords.x, coords.y, coords.z + (Config.SignHeight or 1.15))
     if #signs > 1 then return end
     CreateThread(function()
-        local text = L('counter_sign')
         while #signs > 0 do
             local p = GetEntityCoords(PlayerPedId())
             local near = false
@@ -210,7 +246,7 @@ local function addSign(coords)
                 local d = #(p - pos)
                 if d < 20.0 then
                     near = true
-                    drawSign(pos, text, 0.55 - d * 0.015)
+                    drawSign(pos, d < 15.0 and 1.0 or (20.0 - d) / 5.0)
                 end
             end
             Wait(near and 0 or 1000)

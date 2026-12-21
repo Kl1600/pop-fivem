@@ -59,9 +59,13 @@ local function playStride(ped, slow)
     animDict, animClip = a.dict, a.clip
 end
 
+local walking = false -- S held while stopped: the ped walks with its normal on-foot movement
+
 local function disableControls()
-    DisableControlAction(0, 30, true)  -- move left/right
-    DisableControlAction(0, 31, true)  -- move up/down
+    if not walking then
+        DisableControlAction(0, 30, true)  -- move left/right
+        DisableControlAction(0, 31, true)  -- move up/down
+    end
     DisableControlAction(0, 21, true)  -- sprint
     DisableControlAction(0, 22, true)  -- jump (handled here)
     DisableControlAction(0, 36, true)  -- duck
@@ -106,18 +110,25 @@ local function step(ped, dt, now)
     local h = rad(heading)
     local dx, dy = -sin(h), cos(h)
 
-    -- S: brakes while going forward; once (almost) stopped, it pushes backward instead.
-    local backing = brake and not fwd and (vx * dx + vy * dy) < 0.5
-    local braking = brake and not backing
+    -- S: brakes while going forward; once (almost) stopped, the ped walks back with the
+    -- normal GTA on-foot movement (no glide). Only the blade height is kept.
+    if brake and not fwd and (vx * dx + vy * dy) < 0.5 then
+        if not walking then
+            walking = true
+            stopAnim(ped)
+        end
+        vx, vy, lastSetSpeed, slowFrames, sway = 0.0, 0.0, 0.0, 0, 0.0
+        heading = GetEntityHeading(ped)
+        local v = GetEntityVelocity(ped)
+        local hag = GetEntityHeightAboveGround(ped)
+        SetEntityVelocity(ped, v.x, v.y, max(-1.25, min(1.35, (cfg.RideHeight - hag) * 8.0)))
+        return
+    end
+    walking = false
+    local braking = brake
 
     -- Strides: one impulse every PushInterval while forward is held.
     local striding = now - lastPush < cfg.StrideTime
-    if backing and now - lastPush >= cfg.PushInterval then
-        lastPush, striding = now, true
-        vx, vy = vx - dx * cfg.BackPushForce, vy - dy * cfg.BackPushForce
-        playStride(ped, true)
-        leftFoot = not leftFoot
-    end
     if fwd and not brake and now - lastPush >= cfg.PushInterval then
         lastPush, striding = now, true
         vx, vy = vx + dx * cfg.PushForce, vy + dy * cfg.PushForce
@@ -140,12 +151,10 @@ local function step(ped, dt, now)
     local m = max(0.0, 1.0 - (braking and cfg.BrakeFriction or cfg.Friction) * dt)
     vx, vy = vx * m, vy * m
 
-    -- Speed limit (lower when skating backward).
     speed = sqrt(vx * vx + vy * vy)
-    local limit = (vx * dx + vy * dy) < 0.0 and cfg.BackMaxSpeed or cfg.MaxSpeed
-    if speed > limit then
-        local s = limit / speed
-        vx, vy, speed = vx * s, vy * s, limit
+    if speed > cfg.MaxSpeed then
+        local s = cfg.MaxSpeed / speed
+        vx, vy, speed = vx * s, vy * s, cfg.MaxSpeed
     end
 
     -- Crash: we push fast but the ped barely moves = it hit something.
@@ -221,7 +230,7 @@ function Skate.Start()
     local v = GetEntityVelocity(ped)
     vx, vy, heading = v.x, v.y, GetEntityHeading(ped)
     lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
-    leftFoot, sway, jumpUntil = true, 0.0, 0
+    leftFoot, sway, jumpUntil, walking = true, 0.0, 0, false
     Skate.active = true
     SetPedCanLegIk(ped, false) -- the feet stay in the boots, not pulled down to the ground
     Ice.ShowHints()
