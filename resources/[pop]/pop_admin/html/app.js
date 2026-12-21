@@ -603,13 +603,18 @@ const MENUS = {
             field(T('ui_model'), 'veh_model', { placeholder: 'adder' }),
             btn(T('ui_spawn'), () => post('quickAction', { id: 'spawnveh', model: (vals.veh_model || '').trim() || 'adder' })),
             btn(T('ui_fix_mine'), () => post('quickAction', { id: 'fix' })),
-            list(T('ui_speed'), 'veh_speed', SPEEDS()),
-            btn(T('ui_speed_apply'), () => post('quickAction', { id: 'vehspeed', kmh: listValue('veh_speed', SPEEDS()) })),
+            sub(T('ui_speed'), 'vehspeed'),
             btn(T('ui_delete_mine'), () => post('quickAction', { id: 'dv' })),
             sub(T('ui_persist'), 'persist', null, { onEnter: () => post('requestVehicles') }),
             sep(T('ui_quick_spawn')),
             ...S.cfg.quickVehicles.map(m => btn(m, () => post('quickAction', { id: 'spawnveh', model: m }))),
         ],
+    }),
+
+    // Vitesse max du véhicule conduit : un clic = appliqué.
+    vehspeed: () => ({
+        title: T('ui_speed'), sub: T('ui_speed_apply'),
+        items: SPEEDS().map(([label, kmh]) => btn(label, () => post('quickAction', { id: 'vehspeed', kmh }))),
     }),
 
     persist: () => {

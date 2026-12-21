@@ -61,6 +61,7 @@ function AdminSetVehicleSpeed(kmh)
     ModifyVehicleTopSpeed(veh, 1.0) -- applique la nouvelle fiche
     SetEntityMaxSpeed(veh, kmh / 3.6)
     AdminNotify(L('veh_speed_set', kmh), 'success')
+    print(('[pop_admin] vitesse %d km/h (origine %d km/h, avion %s)'):format(kmh, math.floor(active.base), tostring(active.plane)))
 
     if not first then return end
     CreateThread(function()
