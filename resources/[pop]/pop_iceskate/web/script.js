@@ -17,12 +17,20 @@
 
   // Tuning command: copy a line to the clipboard.
   Pop.on('ice:copy', function (d) {
+    var text = d.text || '';
     var area = document.createElement('textarea');
-    area.value = d.text || '';
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
     document.body.appendChild(area);
+    window.focus();
+    area.focus();
     area.select();
-    try { document.execCommand('copy'); } catch (e) { /* not available */ }
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(area);
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+    Pop.post('ice:copied');
   });
 
   Pop.on('ice:accent', function (d) { Pop.setAccent(d.color); });

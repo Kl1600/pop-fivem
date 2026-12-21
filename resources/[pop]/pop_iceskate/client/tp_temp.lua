@@ -107,7 +107,15 @@ RegisterCommand('coords', function()
     local line = ('vector4(%.2f, %.2f, %.2f, %.1f)'):format(p.x, p.y, p.z, GetEntityHeading(ped))
     print(('[pop_iceskate] coords : %s  -- caméra : %.1f'):format(line, cam))
     Ice.Notify(line, 'info')
+    -- The game page only gets the clipboard while it has focus: focus for a moment, copy, release.
+    SetNuiFocus(true, false)
     SendNUIMessage({ action = 'ice:copy', text = line })
+    SetTimeout(500, function() SetNuiFocus(false, false) end)
 end, false)
+
+RegisterNUICallback('ice:copied', function(_, cb)
+    SetNuiFocus(false, false)
+    cb('ok')
+end)
 
 TriggerEvent('chat:addSuggestion', '/coords', 'Position + direction du regard (copiée dans le presse-papiers)')
