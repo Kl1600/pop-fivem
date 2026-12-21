@@ -206,7 +206,10 @@ local function detach(id)
     for _, obj in ipairs({ a.left, a.right }) do
         if obj and DoesEntityExist(obj) then DeleteEntity(obj) end
     end
-    if a.ped == PlayerPedId() then setBareFeet(a.ped, false) end
+    if a.ped == PlayerPedId() then
+        setBareFeet(a.ped, false)
+        Skate.SetWorn(false)
+    end
     attached[id] = nil
 end
 
@@ -216,6 +219,7 @@ local function attach(id, ped)
     attached[id] = { ped = ped, left = attachOne(ped, 'left'), right = attachOne(ped, 'right') }
     if ped == PlayerPedId() then
         setBareFeet(ped, true)
+        Skate.SetWorn(true)
         if not calib then calibrate() end
     end
 end

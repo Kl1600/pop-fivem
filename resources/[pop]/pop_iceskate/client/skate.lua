@@ -3,7 +3,7 @@
 -- is set by our own momentum model: strides, low friction, carving, braking, jump, falls.
 -- (Physique de glisse : tourne seulement pendant que le joueur patine.)
 
-Skate = { active = false }
+Skate = { active = false, worn = false }
 
 local cfg = Config.Skate
 local sqrt, rad, sin, cos, min, max = math.sqrt, math.rad, math.sin, math.cos, math.min, math.max
@@ -192,7 +192,7 @@ local function loop()
     end
     local ped = PlayerPedId()
     stopAnim(ped)
-    SetPedCanLegIk(ped, true)
+    if not Skate.worn then SetPedCanLegIk(ped, true) end
     for dict in pairs(loadedDicts) do RemoveAnimDict(dict) end
     loadedDicts = {}
 end
@@ -216,8 +216,42 @@ function Skate.Stop()
     Ice.HideHints()
 end
 
+-- Skates on, off the ice (walking to / from the rink): keep the same blade height so the
+-- boots never sink into the ground. Only the vertical speed is touched; walking is unchanged.
+-- Runs only while the local player wears skates. (Hauteur de lame aussi hors de la glace.)
+local wornGen = 0
+local function wornLoop(gen)
+    while Skate.worn and gen == wornGen do
+        local ped = PlayerPedId()
+        if not Skate.active and not IsPedInAnyVehicle(ped, false) and not IsPedRagdoll(ped)
+            and not IsPedGettingUp(ped) and not IsPedSwimming(ped) and not IsPedJumping(ped)
+            and not IsPedClimbing(ped) then
+            local hag = GetEntityHeightAboveGround(ped)
+            if hag < cfg.RideHeight + 0.35 then
+                local v = GetEntityVelocity(ped)
+                SetEntityVelocity(ped, v.x, v.y, max(-1.25, min(1.35, (cfg.RideHeight - hag) * 8.0)))
+            end
+        end
+        Wait(0)
+    end
+    if not Skate.worn then SetPedCanLegIk(PlayerPedId(), true) end
+end
+
+--- Called by the visible skates when the local player puts them on / takes them off.
+function Skate.SetWorn(on)
+    if on == Skate.worn then return end
+    Skate.worn = on
+    if on then
+        SetPedCanLegIk(PlayerPedId(), false)
+        wornGen = wornGen + 1
+        local gen = wornGen
+        CreateThread(function() wornLoop(gen) end)
+    end
+end
+
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
+    Skate.worn = false
     if Skate.active then
         Skate.active = false
         stopAnim(PlayerPedId())
