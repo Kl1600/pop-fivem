@@ -28,6 +28,13 @@ server_scripts {
     'server/tp_temp.lua', -- TEMPORAIRE
 }
 
+ui_page 'web/index.html'
+
+files {
+    'web/index.html',
+    'web/**',
+}
+
 escrow_ignore {
     'config.lua',
     'locales/*.lua',

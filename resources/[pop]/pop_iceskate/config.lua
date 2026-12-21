@@ -9,7 +9,7 @@ Config.Framework = 'auto' -- 'esx' | 'qbcore' | 'qbox' | 'standalone'
 Config.Inventory = 'auto'
 Config.Target    = 'auto' -- 'ox_target' | 'qb-target' | 'prompt'
 Config.Notify    = 'auto'
-Config.AccentColor = '#ffffff'
+Config.AccentColor = '#F57893' -- AllSide pink (used by the script's own UI without Unbbound)
 Config.CashItem = 'cash'
 Config.Keys = {
     Interact = { control = 38, label = 'E' },

@@ -19,21 +19,11 @@ local function unb(fn, ...)
     return ok, res
 end
 
---- Notification: Unbbound Notify, else pop_notify, else the POP bridge. ESX notifications are
---- skipped when esx_notify is not installed (ESX.ShowNotification errors without it).
+--- Notification: Unbbound Notify, else the script's own NUI in the AllSide look.
 function Ice.Notify(msg, notifyType)
     notifyType = notifyType or 'info'
     if Ice.UseUnbbound() and unb('Notify', msg, notifyType, Config.NotifyDuration) then return end
-    if GetResourceState('pop_notify') == 'started' and pcall(function()
-        exports.pop_notify:ShowNotify({ message = msg, type = notifyType, duration = Config.NotifyDuration })
-    end) then return end
-    if Bridge.Framework == 'esx' and GetResourceState('esx_notify') ~= 'started' then
-        BeginTextCommandThefeedPost('STRING')
-        AddTextComponentSubstringPlayerName(msg)
-        EndTextCommandThefeedPostTicker(false, true)
-        return
-    end
-    Bridge.Notify(msg, notifyType, Config.NotifyDuration)
+    SendNUIMessage({ action = 'ice:notify', message = msg, type = notifyType, duration = Config.NotifyDuration })
 end
 
 RegisterNetEvent('pop_iceskate:client:notify', function(msg, notifyType)
@@ -89,26 +79,55 @@ end
 --- Confirmation before paying: Unbbound createPrompt (in a thread). Without Unbbound, no
 --- window: the price is shown in a notification and the rental goes on.
 --- Returns true (confirmed), false (refused / closed).
-function Ice.Confirm(title, description, confirmLabel)
-    if not Ice.UseUnbbound() then
-        Ice.Notify(description, 'info')
-        return true
+local confirmPending = nil
+
+RegisterNUICallback('ice:confirm', function(data, cb)
+    SetNuiFocus(false, false)
+    if confirmPending then
+        local p = confirmPending
+        confirmPending = nil
+        p:resolve(data and data.accepted == true)
     end
+    cb('ok')
+end)
+
+local function nuiConfirm(title, description, confirmLabel)
+    if confirmPending then return false end
+    confirmPending = promise.new()
+    local p = confirmPending
+    SendNUIMessage({
+        action = 'ice:confirm', overtitle = L('blip_name'), title = title, description = description,
+        confirm = confirmLabel, cancel = L('cancel'),
+    })
+    SetNuiFocus(true, true)
+    return Citizen.Await(p)
+end
+
+function Ice.Confirm(title, description, confirmLabel)
+    if not Ice.UseUnbbound() then return nuiConfirm(title, description, confirmLabel) end
     local okOpen, open = unb('isPromptOpen')
     if okOpen and open then return false end
     local p = promise.new()
     local ok = unb('createPrompt', title, description, confirmLabel, function(accepted)
         p:resolve(accepted == true)
     end)
-    if not ok then
-        Ice.Notify(description, 'info')
-        return true
-    end
+    if not ok then return nuiConfirm(title, description, confirmLabel) end
     return Citizen.Await(p)
 end
 
 --- Key hints while skating. Unbbound: hint bar with the player's real keys.
---- Fallback: GTA help text with key icons, shown a few seconds.
+--- Fallback: the script's own NUI pills (bottom right), with the player's real keys too.
+local KEY_FALLBACK = { [32] = 'W', [33] = 'S', [34] = 'A', [35] = 'D', [22] = 'SPACE' }
+
+local function keyName(control)
+    local btn = GetControlInstructionalButton(0, control, true) or ''
+    local name = btn:match('^t_(.+)$')
+    if name and name ~= '' then return name:upper() end
+    return KEY_FALLBACK[control] or '?'
+end
+
+local hintsShown = false
+
 function Ice.ShowHints()
     if Ice.UseUnbbound() then
         local ok = unb('showKeyHints', HINTS_ID, {
@@ -119,14 +138,21 @@ function Ice.ShowHints()
         }, { anchor = 'bottom-right', direction = 'row' })
         if ok then return end
     end
-    AddTextEntry('POP_ICESKATE_HINT', ('~INPUT_MOVE_UP_ONLY~ %s  ~INPUT_MOVE_DOWN_ONLY~ %s  ~INPUT_MOVE_LEFT_ONLY~ ~INPUT_MOVE_RIGHT_ONLY~ %s  ~INPUT_JUMP~ %s')
-        :format(L('hint_push'), L('hint_brake'), L('hint_turn'), L('hint_jump')))
-    BeginTextCommandDisplayHelp('POP_ICESKATE_HINT')
-    EndTextCommandDisplayHelp(0, false, true, 7000)
+    hintsShown = true
+    SendNUIMessage({ action = 'ice:hints', show = true, items = {
+        { keys = { keyName(32) }, label = L('hint_push') },
+        { keys = { keyName(33) }, label = L('hint_brake') },
+        { keys = { keyName(34), keyName(35) }, label = L('hint_turn') },
+        { keys = { keyName(22) }, label = L('hint_jump') },
+    } })
 end
 
 function Ice.HideHints()
     if Ice.UseUnbbound() then unb('hideKeyHints', HINTS_ID) end
+    if hintsShown then
+        hintsShown = false
+        SendNUIMessage({ action = 'ice:hints', show = false })
+    end
 end
 
 local function loadModel(model)

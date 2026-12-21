@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title>pop_iceskate</title>
+  <link rel="stylesheet" href="kit/pop.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Used only when Unbbound is not running: same look as the AllSide interfaces. -->
+
+  <!-- Confirmation (like Unbbound createPrompt) -->
+  <div id="confirm" class="ice-confirm pop-fade">
+    <div class="ice-overtitle" id="confirm-over"></div>
+    <div class="ice-title" id="confirm-title"></div>
+    <div class="ice-desc" id="confirm-desc"></div>
+    <div class="ice-buttons">
+      <button class="ice-btn ice-btn-primary" id="confirm-yes"></button>
+      <button class="ice-btn ice-btn-secondary" id="confirm-no"></button>
+    </div>
+  </div>
+
+  <!-- Key hints while skating (like Unbbound showKeyHints) -->
+  <div id="hints" class="ice-hints pop-fade"></div>
+
+  <!-- Notifications -->
+  <div id="toasts" class="ice-toasts"></div>
+
+  <script src="kit/pop.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
