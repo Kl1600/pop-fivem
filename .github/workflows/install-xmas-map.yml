@@ -89,6 +89,6 @@ jobs:
             set sftp:auto-confirm yes;
             open --env-password -u '$SFTP_USER' -p ${SFTP_PORT:-22} sftp://$SFTP_HOST;
             cd '$SFTP_REMOTE_PATH';
-            rm -rf olentrix_mpc_market olentrix_mpc_houses olentrix_mpc_legion olentrix_mpc_legion_life olentrix_mpc_legion_neon olentrix_mpc_legion_gorilla;
+            rm -rf olentrix_mpc_market olentrix_mpc_houses olentrix_mpc_coaster olentrix_mpc_legion olentrix_mpc_legion_life olentrix_mpc_legion_neon olentrix_mpc_legion_gorilla olentrix_mpc_legion_coaster;
             bye
           "

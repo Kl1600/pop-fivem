@@ -7,9 +7,9 @@ this script, then uploads the result straight to the server.
 Usage: python3 prepare_legion.py <furnished folder> <output folder> [--full]
 
 Output resources:
-  olentrix_mpc_legion, _life, _neon, _gorilla  (Legion Square; the coaster is skipped: it
-                                                 needs the Mirror Park coaster)
-  olentrix_mpc_houses                           (required by Legion)
+  olentrix_mpc_legion, _life, _neon, _gorilla, _coaster  (Legion Square; the coaster also
+                                                 closes the openings of its tunnel in the square)
+  olentrix_mpc_houses, olentrix_mpc_coaster     (required by Legion / by its coaster)
   olentrix_mpc_market                           (prop library only: Mirror Park ymaps, the
                                                  occluders and the Ferris wheel script are
                                                  removed; unless --full, only the models
@@ -24,7 +24,7 @@ import sys
 import zlib
 
 LEGION = ['olentrix_mpc_legion', 'olentrix_mpc_legion_life', 'olentrix_mpc_legion_neon',
-          'olentrix_mpc_legion_gorilla']
+          'olentrix_mpc_legion_gorilla', 'olentrix_mpc_legion_coaster']
 MODEL_EXT = ('.ydr', '.ytyp', '.ydd', '.ycd', '.yft', '.ybn')
 
 
@@ -61,8 +61,8 @@ def main():
         d = find_dir(src, name)
         legion_dirs.append(d)
         shutil.copytree(d, os.path.join(out, name), dirs_exist_ok=True)
-    shutil.copytree(find_dir(src, 'olentrix_mpc_houses'), os.path.join(out, 'olentrix_mpc_houses'),
-                    dirs_exist_ok=True)
+    for dep in ('olentrix_mpc_houses', 'olentrix_mpc_coaster'):
+        shutil.copytree(find_dir(src, dep), os.path.join(out, dep), dirs_exist_ok=True)
 
     market_src = find_dir(src, 'olentrix_mpc_market')
     market = os.path.join(out, 'olentrix_mpc_market')
