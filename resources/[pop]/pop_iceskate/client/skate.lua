@@ -144,9 +144,17 @@ local function step(ped, dt, now)
         slowFrames = 0
     end
 
+    -- Ride height: the blades lift the skater above the ice (like the original skates script),
+    -- otherwise the boots sink into the ground. Springs toward RideHeight unless jumping.
     local vz = cur.z
+    if now - lastJump > 700 then
+        local hag = GetEntityHeightAboveGround(ped)
+        if hag < cfg.RideHeight + 0.35 then
+            vz = max(-1.25, min(1.35, (cfg.RideHeight - hag) * 8.0))
+        end
+    end
     if IsDisabledControlJustPressed(0, 22) and now - lastJump >= cfg.JumpCooldown
-        and GetEntityHeightAboveGround(ped) < 1.3 then
+        and GetEntityHeightAboveGround(ped) < cfg.RideHeight + 0.3 then
         lastJump = now
         vz = cfg.JumpForce
     end
@@ -172,7 +180,7 @@ local function loop()
             vx, vy, lastSetSpeed, slowFrames = 0.0, 0.0, 0.0, 0
             animState = nil
             heading = GetEntityHeading(ped)
-        elseif IsEntityInAir(ped) then
+        elseif IsEntityInAir(ped) and GetEntityHeightAboveGround(ped) > cfg.RideHeight + 0.35 then
             -- Jump: keep the horizontal momentum, gravity does the rest.
             local cur = GetEntityVelocity(ped)
             SetEntityVelocity(ped, vx, vy, cur.z)
@@ -184,6 +192,7 @@ local function loop()
     end
     local ped = PlayerPedId()
     stopAnim(ped)
+    SetPedCanLegIk(ped, true)
     for dict in pairs(loadedDicts) do RemoveAnimDict(dict) end
     loadedDicts = {}
 end
@@ -196,6 +205,7 @@ function Skate.Start()
     lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
     leftFoot, sway = true, 0.0
     Skate.active = true
+    SetPedCanLegIk(ped, false) -- the feet stay in the boots, not pulled down to the ground
     Ice.ShowHints()
     CreateThread(loop)
 end
@@ -211,5 +221,6 @@ AddEventHandler('onResourceStop', function(res)
     if Skate.active then
         Skate.active = false
         stopAnim(PlayerPedId())
+        SetPedCanLegIk(PlayerPedId(), true)
     end
 end)
