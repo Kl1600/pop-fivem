@@ -97,3 +97,17 @@ TriggerEvent('chat:addSuggestion', '/loueuse', 'Placer la loueuse (test) : sans 
     { name = 'mode', help = 'avant, arriere, gauche, droite, haut, bas ou tourne' },
     { name = 'valeur', help = 'mètres (0.1 par défaut) ou degrés' },
 })
+
+-- TEMPORAIRE : /coords -> ta position et la direction où tu regardes, au format config.lua.
+-- Affiché en F8 + notification, et copié dans le presse-papiers.
+RegisterCommand('coords', function()
+    local ped = PlayerPedId()
+    local p = GetEntityCoords(ped)
+    local cam = GetGameplayCamRot(2).z % 360.0
+    local line = ('vector4(%.2f, %.2f, %.2f, %.1f)'):format(p.x, p.y, p.z, GetEntityHeading(ped))
+    print(('[pop_iceskate] coords : %s  -- caméra : %.1f'):format(line, cam))
+    Ice.Notify(line, 'info')
+    SendNUIMessage({ action = 'ice:copy', text = line })
+end, false)
+
+TriggerEvent('chat:addSuggestion', '/coords', 'Position + direction du regard (copiée dans le presse-papiers)')

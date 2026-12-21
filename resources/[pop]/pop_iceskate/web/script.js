@@ -15,6 +15,16 @@
     Pop.post('ice:confirm', { accepted: accepted });
   }
 
+  // Tuning command: copy a line to the clipboard.
+  Pop.on('ice:copy', function (d) {
+    var area = document.createElement('textarea');
+    area.value = d.text || '';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); } catch (e) { /* not available */ }
+    document.body.removeChild(area);
+  });
+
   Pop.on('ice:accent', function (d) { Pop.setAccent(d.color); });
 
   Pop.on('ice:confirm', function (d) {
