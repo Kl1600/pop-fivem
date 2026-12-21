@@ -31,7 +31,13 @@ end)
 -- TEMPORAIRE (réglage des patins) :
 --   /patins reset                     -> refait le calibrage automatique
 --   /patins <left|right|both> x y z rx ry rz -> valeurs manuelles (gardées sur ce PC)
+--   /patins hauteur 1.06              -> hauteur du patineur au-dessus de la glace (en direct)
 RegisterCommand('patins', function(_, args)
+    if args[1] == 'hauteur' then
+        local h = tonumber(args[2])
+        if h then Config.Skate.RideHeight = h end
+        return print(('[pop_iceskate] RideHeight = %.3f'):format(Config.Skate.RideHeight))
+    end
     if args[1] == 'reset' then
         print('[pop_iceskate] recalibrage des patins')
         return Ice.Recalibrate()
@@ -47,7 +53,7 @@ RegisterCommand('patins', function(_, args)
     end
 end, false)
 
-TriggerEvent('chat:addSuggestion', '/patins', 'Régler les patins (test) : reset, ou left/right/both x y z rx ry rz', {
-    { name = 'mode', help = 'reset, left, right ou both' },
+TriggerEvent('chat:addSuggestion', '/patins', 'Régler les patins (test) : reset, hauteur h, ou left/right/both x y z rx ry rz', {
+    { name = 'mode', help = 'reset, hauteur, left, right ou both' },
     { name = 'x' }, { name = 'y' }, { name = 'z' }, { name = 'rx' }, { name = 'ry' }, { name = 'rz' },
 })

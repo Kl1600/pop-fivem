@@ -74,7 +74,7 @@ Config.Skate = {
     TurnRate      = 130.0, -- degrees/s with the side keys
     CameraSteer   = true,  -- while pushing, the skater turns toward the camera
     CameraTurnRate = 150.0,
-    RideHeight    = 1.12,  -- ped height above the ice while skating (standing = about 1.0): blade height
+    RideHeight    = 1.06,  -- ped height above the ice while skating (standing = about 1.0): blade height
     JumpForce     = 4.2,
     JumpCooldown  = 1200,
     CrashSpeed    = 5.0,   -- hitting something above this speed = fall (chute)
