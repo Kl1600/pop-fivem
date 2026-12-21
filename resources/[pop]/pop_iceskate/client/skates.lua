@@ -32,10 +32,10 @@ local function loadModel()
     return true
 end
 
--- Values for a side: saved values (calibration or /patins), else config.
+-- Values for a side: automatic calibration if enabled, else config.
 local function sideValues(side)
     local s = cfg[side]
-    if calib and calib[side] then
+    if cfg.autoCalibrate ~= false and calib and calib[side] then
         local c = calib[side]
         return vector3(c.offset[1], c.offset[2], c.offset[3]), vector3(c.rotation[1], c.rotation[2], c.rotation[3])
     end

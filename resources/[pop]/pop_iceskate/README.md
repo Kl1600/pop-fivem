@@ -7,7 +7,7 @@ Patinoire : location de patins au comptoir, puis glisse sur la glace avec une vr
 ### Installation en 3 étapes
 1. Mets le dossier `pop_iceskate` dans tes ressources.
 2. Ajoute `ensure pop_iceskate` dans ton server.cfg, **après** `ensure unbbound` (ou après ton framework).
-3. Place ta patinoire : remplace les coordonnées d'exemple de `Config.Rinks` (mets `Config.Debug = true` pour voir la zone en jeu).
+3. La patinoire est réglée sur la map de Noël Olentrix de Mirror Park (ressources `olentrix_mpc_*`, à lancer aussi). Pour une autre patinoire, change `Config.Rinks` (mets `Config.Debug = true` pour voir la zone en jeu).
 
 Pas de base de données, pas d'objet à déclarer.
 

@@ -19,14 +19,12 @@ client_scripts {
     'client/main.lua',
     'client/skates.lua',
     'client/market.lua',
-    'client/tp_temp.lua', -- TEMPORAIRE
 }
 
 server_scripts {
     'bridge/server.lua',
     'server/compat.lua',
     'server/main.lua',
-    'server/tp_temp.lua', -- TEMPORAIRE
 }
 
 ui_page 'web/index.html'
