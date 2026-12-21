@@ -459,8 +459,14 @@ end
 
 -- Pose un drop : crée TOUJOURS sa propre pile (pas de fusion) devant le joueur,
 -- décalée si nécessaire pour ne pas chevaucher une pile existante.
-function createDropPile(source, coordsOverride)
+function createDropPile(source, coordsOverride, placed)
   ensureGroundLoaded()
+  -- `placed` : le client a déjà posé l'objet au sol (aperçu local) et envoie cet endroit exact.
+  -- Le serveur le garde s'il est à moins de 3 m du joueur, sinon il recalcule lui-même.
+  local exact = placed and safeCoordsOverride(source, coordsOverride, 3.0) or nil
+  if exact then
+    return createGroundPile(findFreeGroundSpot(exact))
+  end
   local coords = safeCoordsOverride(source, coordsOverride) or getPlayerCoords(source)
   if not coords then
     return nil

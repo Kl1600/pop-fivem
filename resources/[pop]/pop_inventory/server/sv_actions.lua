@@ -98,7 +98,7 @@ RegisterNetEvent('pop_inventory:server:action', function(action)
   elseif actionType == 'drop' then
     local fromType = action.fromType or 'container'
     local origin = { type = fromType, slot = action.slot, containerId = action.containerId }
-    local ok, err = dropToGround(src, store, origin, action.qty, action.coords)
+    local ok, err = dropToGround(src, store, origin, action.qty, action.coords, action.placed == true)
     if not ok then
       notify(src, err or L('action_impossible'))
     end

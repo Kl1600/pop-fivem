@@ -47,6 +47,7 @@ client_scripts {
   'client/admin.lua',
   'client/drag.lua',
   'client/state.lua',
+  'client/ground_preview.lua', -- aperçu local quand on jette un objet
   'client/equipment.lua',
   'client/backpack.lua',   -- sac visible dans le dos (idée de wasabi_backpack)
   'client/zones.lua',

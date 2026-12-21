@@ -262,6 +262,15 @@ end)
 RegisterNUICallback('action', function(data, cb)
   local coords = GetEntityCoords(PlayerPedId())
   data.coords = { x = coords.x, y = coords.y, z = coords.z }
+  -- Jeter au sol : l'objet apparaît tout de suite chez le joueur (aperçu local),
+  -- le serveur valide puis l'affiche à tout le monde (voir client/ground_preview.lua).
+  if data.type == 'drop' and Inv.GroundPreview then
+    local spot = Inv.GroundPreview(data)
+    if spot then
+      data.coords = spot
+      data.placed = true
+    end
+  end
   TriggerServerEvent('pop_inventory:server:action', data)
   cb('ok')
 end)

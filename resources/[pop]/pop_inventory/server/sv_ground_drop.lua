@@ -42,7 +42,7 @@ function resolveOriginItem(store, origin)
   return nil
 end
 
-function dropToGround(src, store, origin, qty, coords)
+function dropToGround(src, store, origin, qty, coords, placed)
   local itemId = resolveOriginItem(store, origin)
   if not itemId then
     return false, L('slot_empty')
@@ -78,7 +78,7 @@ function dropToGround(src, store, origin, qty, coords)
     return groundContainer, targetSlot, nil
   end
 
-  local pile = createDropPile(src, coords)
+  local pile = createDropPile(src, coords, placed)
   local groundContainer, targetSlot, err = tryGetSlot(pile) -- luacheck: ignore 231
   if not targetSlot then
     local coordsVec = pile and pile.coords and vector3(pile.coords.x, pile.coords.y, pile.coords.z) or toVector3(coords) or getPlayerCoords(src)
