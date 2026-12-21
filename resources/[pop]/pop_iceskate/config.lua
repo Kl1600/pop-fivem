@@ -58,7 +58,7 @@ Config.InteractDistance = 3.0
 -- placed by this script around `anchor` = centre of the ice. Spawned only within
 -- spawnDistance, locally, frozen; nothing runs far away. (Marché de Noël autour de la patinoire.)
 Config.Market = {
-    enabled       = true,
+    enabled       = false,  -- off: the full Olentrix Mirror Park map is used (places = mirror)
     resource      = 'olentrix_mpc_market',
     anchor        = vector4(-329.02, -931.02, 31.08, 13.4), -- centre of the ice, heading of the layout
     radius        = 45.0,   -- props kept around the rink (m)
@@ -87,24 +87,27 @@ end
 Config.MarketPoint = marketPoint
 
 -- Rinks. zone = oriented box where skating is active (centre, length, width, heading, height).
--- Rink 1 follows the market anchor (ice 30 x 20 m). Without the market there is no ice there.
-local clerk = marketPoint(-26.14, 8.21, 0.2, 6.3) -- clerk in the "Skate Hire" cabin
+-- Mirror Park rink of the Olentrix Christmas map (ice 30 x 20 m at z 66.29, read from the
+-- map files). Without that map there is no ice here: replace with your own rink.
+-- (Patinoire du marché de Noël Olentrix à Mirror Park.)
+-- With Config.Market.enabled, use Config.MarketPoint(...) instead to follow the market anchor.
 Config.Rinks = {
     {
         zone = {
-            center  = vector3(Config.Market.anchor.x, Config.Market.anchor.y, Config.Market.anchor.z + 0.2),
+            center  = vector3(1357.5, -776.1, 67.3),
             length  = 29.0,
             width   = 19.0,
-            heading = Config.Market.anchor.w,
+            heading = 0.0,
             height  = 6.0,
         },
         counter = {
-            coords   = clerk, -- clerk behind the counter, facing out
+            -- Olentrix "Skate Hire" cabin, west of the rink
+            coords   = vector4(1331.36, -767.89, 67.37, 6.3), -- clerk behind the counter, facing out
             pedModel = 'a_f_y_hipster_02',        -- nil = no ped (pas de PNJ)
             scenario = 'WORLD_HUMAN_CLIPBOARD',
         },
         -- GTA has no ice skate icon: 92 = radar_air_hockey (the closest). coords = blip position.
-        blip = { coords = clerk.xyz, sprite = 92, color = 3, scale = 0.8 }, -- nil = no blip
+        blip = { coords = vector3(1331.36, -767.89, 67.37), sprite = 92, color = 3, scale = 0.8 }, -- nil = no blip
     },
 }
 

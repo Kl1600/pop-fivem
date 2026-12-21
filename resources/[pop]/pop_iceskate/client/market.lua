@@ -112,6 +112,7 @@ end
 --- Re-place the market (tuning command, after moving the anchor).
 function Ice.RespawnMarket()
     despawn()
+    if not cfg.enabled then return end
     if #(GetEntityCoords(PlayerPedId()) - cfg.anchor.xyz) < cfg.spawnDistance then spawn() end
 end
 

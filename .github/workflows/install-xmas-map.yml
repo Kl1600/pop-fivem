@@ -24,7 +24,7 @@ on:
       places:
         description: "market = objets du marché pour pop_iceskate (patinoire posée où on veut) ; mirror = marché de Mirror Park ; legion = Legion Square ; legion_mirror = les deux"
         required: true
-        default: market
+        default: mirror
         type: choice
         options: [market, mirror, legion, legion_mirror]
       full:
