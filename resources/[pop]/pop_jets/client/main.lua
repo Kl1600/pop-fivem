@@ -14,6 +14,9 @@ local function tune(veh)
     if base and base > 0.0 and Config.ThrustMultiplier ~= 1.0 then
         SetVehicleHandlingFloat(veh, 'CFlyingHandlingData', 'fThrust', base * Config.ThrustMultiplier)
     end
+    -- La vitesse max d'un véhicule vient aussi de sa fiche (fInitialDriveMaxFlatVel) : on la relève.
+    SetVehicleHandlingFloat(veh, 'CHandlingData', 'fInitialDriveMaxFlatVel', Config.MaxSpeed)
+    ModifyVehicleTopSpeed(veh, 1.0)
     SetEntityMaxSpeed(veh, maxMs)
 end
 
@@ -41,7 +44,11 @@ CreateThread(function()
                     SetEntityVelocity(veh, v.x * k, v.y * k, v.z * k)
                 elseif Config.Boost > 0.0 and IsEntityInAir(veh) and GetIsVehicleEngineRunning(veh)
                     and IsControlPressed(0, 87) then -- gaz (W en avion), seulement en vol
-                    ApplyForceToEntityCenterOfMass(veh, 1, 0.0, Config.Boost * 0.1, 0.0, false, true, false, false)
+                    -- Accélération directe dans l'axe de l'avion : Config.Boost m/s² en plus.
+                    local v = GetEntityVelocity(veh)
+                    local f = GetEntityForwardVector(veh)
+                    local add = Config.Boost * GetFrameTime()
+                    SetEntityVelocity(veh, v.x + f.x * add, v.y + f.y * add, v.z + f.z * add)
                 end
             end
             restore(veh)

@@ -7,9 +7,9 @@ Config.MaxSpeed = 1000.0
 -- (les avions de GTA plafonnent vers 350 km/h d'origine). 1.0 = poussée d'origine.
 Config.ThrustMultiplier = 3.0
 
--- Aide à l'accélération : poussée en plus quand on met les gaz et qu'on est sous la vitesse max.
--- 0.0 = désactivée. Augmenter si les avions n'atteignent pas la vitesse max en jeu.
-Config.Boost = 6.0
+-- Aide à l'accélération en vol, en m/s² en plus quand on met les gaz sous la vitesse max.
+-- 25 = environ 0 à 1000 km/h en 11 s. 0.0 = désactivée.
+Config.Boost = 25.0
 
 -- Modèles concernés.
 Config.Jets = {
