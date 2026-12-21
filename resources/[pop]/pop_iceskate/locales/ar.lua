@@ -45,6 +45,7 @@ Locales['ar'] = {
     hint_brake      = "فرملة / رجوع",
     hint_turn       = "انعطاف",
     hint_jump       = "قفز",
+    wheel_hint      = "عجلة الفأرة: اختيار",
     var_category    = "حلبة التزلج",
     var_price       = "سعر الإيجار %s دقيقة",
     var_deposit     = "التأمين",

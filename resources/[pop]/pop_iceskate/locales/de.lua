@@ -44,6 +44,7 @@ Locales['de'] = {
     hint_brake      = "Bremsen / rückwärts",
     hint_turn       = "Lenken",
     hint_jump       = "Springen",
+    wheel_hint      = "Mausrad: wählen",
     var_category    = "Eisbahn",
     var_price       = "Mietpreis %s Min.",
     var_deposit     = "Pfand",

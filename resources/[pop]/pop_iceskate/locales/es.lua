@@ -44,6 +44,7 @@ Locales['es'] = {
     hint_brake      = "Frenar / atrás",
     hint_turn       = "Girar",
     hint_jump       = "Saltar",
+    wheel_hint      = "Rueda: elegir",
     var_category    = "Pista de hielo",
     var_price       = "Precio de alquiler %s min",
     var_deposit     = "Fianza",

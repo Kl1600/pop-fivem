@@ -44,6 +44,7 @@ Locales['en'] = {
     hint_brake      = "Brake / back",
     hint_turn       = "Turn",
     hint_jump       = "Jump",
+    wheel_hint      = "Mouse wheel: choose",
     var_category    = "Ice rink",
     var_price       = "Rental price %s min",
     var_deposit     = "Deposit",

@@ -148,3 +148,47 @@
 }
 .ice-toast.is-success { border-inline-start-color: #6FCF7C; }
 .ice-toast.is-error { border-inline-start-color: #ef4444; }
+
+/* ---- Counter interaction: right of centre, like a 3D prompt ---- */
+.ice-interact {
+  position: fixed;
+  top: 52%;
+  left: 54%;
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[dir="rtl"] .ice-interact { left: auto; right: 54%; }
+.ice-interact-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px 8px 8px;
+  background: var(--ice-block-solid);
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.ice-interact-options { display: flex; flex-direction: column; gap: 3px; }
+.ice-option {
+  padding: 8px 12px;
+  background: var(--ice-block);
+  border-radius: 4px;
+  border-inline-start: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ice-muted);
+}
+.ice-option.is-selected {
+  background: var(--ice-block-solid);
+  border-inline-start-color: var(--pop-accent);
+  color: #fff;
+  font-weight: 800;
+}
+.ice-interact-wheel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ice-muted);
+  padding-inline-start: 4px;
+}

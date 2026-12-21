@@ -35,6 +35,24 @@
     else if (e.key === 'Enter') answer(true);
   });
 
+  // Counter interaction: d.options = ['Louer 15 min', ...], d.selected = 1-based index.
+  var interact = document.getElementById('interact');
+  Pop.on('ice:interact', function (d) {
+    if (!d.show) { Pop.show(interact, false); return; }
+    document.getElementById('interact-key').textContent = d.key || 'E';
+    document.getElementById('interact-title').textContent = d.title || '';
+    var list = document.getElementById('interact-options');
+    list.textContent = '';
+    (d.options || []).forEach(function (label, i) {
+      var row = document.createElement('div');
+      row.className = 'ice-option' + (i + 1 === d.selected ? ' is-selected' : '');
+      row.textContent = label;
+      list.appendChild(row);
+    });
+    document.getElementById('interact-wheel').textContent = d.wheel ? Pop.t('wheel_hint') : '';
+    Pop.show(interact, true);
+  });
+
   // d.items = [{ keys: ['Z'], label: 'Pousser' }, ...]
   Pop.on('ice:hints', function (d) {
     if (!d.show) { Pop.show(hints, false); return; }

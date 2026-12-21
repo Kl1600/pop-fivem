@@ -44,6 +44,7 @@ Locales['fr'] = {
     hint_brake      = "Freiner / reculer",
     hint_turn       = "Tourner",
     hint_jump       = "Sauter",
+    wheel_hint      = "Molette : choisir",
     var_category    = "Patinoire",
     var_price       = "Prix de location %s min",
     var_deposit     = "Caution",

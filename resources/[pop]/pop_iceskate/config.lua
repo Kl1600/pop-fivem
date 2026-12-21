@@ -64,7 +64,7 @@ Config.Rinks = {
         },
         counter = {
             -- Olentrix "skates" cabin, south of the rink (adjust the clerk's spot in game if needed)
-            coords   = vector4(204.60, -910.68, 30.2, 154.5),
+            coords   = vector4(204.60, -910.68, 30.2, 334.5), -- facing the customers
             pedModel = 'a_f_y_hipster_02',        -- nil = no ped (pas de PNJ)
             scenario = 'WORLD_HUMAN_CLIPBOARD',
         },

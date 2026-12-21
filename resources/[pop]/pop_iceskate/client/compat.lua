@@ -294,10 +294,80 @@ function Ice.AddCounter(index, rink, handlers)
         end
     end
 
+    -- Without Unbbound: our own interaction point in the AllSide look (key + choices with the
+    -- mouse wheel), no third-eye / alt-click.
     local ped = spawnCounterPed(c)
-    local id = Bridge.Target.AddBoxZone('pop_iceskate_counter_' .. index, c.coords.xyz,
-        vec3(1.6, 1.6, 2.2), c.coords.w, targetOptions)
-    counters[#counters + 1] = { kind = 'bridge', id = id, ped = ped }
+    counters[#counters + 1] = { kind = 'own', coords = c.coords.xyz, ped = ped, options = targetOptions }
+    Ice.StartInteractions()
+end
+
+local interacting = false
+
+local function visibleOptions(c)
+    local out = {}
+    for _, o in ipairs(c.options) do
+        if not o.canInteract or o.canInteract() then out[#out + 1] = o end
+    end
+    return out
+end
+
+-- Near a counter: show the choices, mouse wheel to pick, E to confirm. The clerk turns to
+-- face the player. Far from every counter: the loop sleeps 1 s.
+function Ice.StartInteractions()
+    if interacting then return end
+    interacting = true
+    CreateThread(function()
+        local selected, shownKey = 1, nil
+        local interactKey = Config.Keys.Interact.control
+        while interacting do
+            local me = PlayerPedId()
+            local p = GetEntityCoords(me)
+            local near, nearDist = nil, 2.0
+            for _, c in ipairs(counters) do
+                if c.kind == 'own' then
+                    local d = #(p - c.coords)
+                    if d < 6.0 and c.ped and DoesEntityExist(c.ped) then
+                        local dir = p - GetEntityCoords(c.ped)
+                        SetEntityHeading(c.ped, math.deg(math.atan(-dir.x, dir.y)))
+                    end
+                    if d < nearDist then near, nearDist = c, d end
+                end
+            end
+            local opts = near and not Ice.IsBusy() and not IsPedInAnyVehicle(me, false) and visibleOptions(near) or {}
+            if #opts > 0 then
+                if selected > #opts then selected = 1 end
+                DisableControlAction(0, 14, true) -- wheel down (weapon next)
+                DisableControlAction(0, 15, true) -- wheel up (weapon prev)
+                DisableControlAction(0, 37, true) -- weapon wheel
+                if IsDisabledControlJustPressed(0, 14) then selected = selected % #opts + 1 end
+                if IsDisabledControlJustPressed(0, 15) then selected = (selected - 2) % #opts + 1 end
+                local labels = {}
+                for i, o in ipairs(opts) do labels[i] = o.label end
+                local key = table.concat(labels, '|') .. '#' .. selected
+                if key ~= shownKey then
+                    shownKey = key
+                    SendNUIMessage({ action = 'ice:interact', show = true, title = L('counter'),
+                        key = Config.Keys.Interact.label, options = labels, selected = selected,
+                        wheel = #opts > 1 })
+                end
+                if IsControlJustPressed(0, interactKey) then
+                    local o = opts[selected]
+                    shownKey = nil
+                    SendNUIMessage({ action = 'ice:interact', show = false })
+                    o.onSelect()
+                    Wait(500)
+                end
+                Wait(0)
+            else
+                if shownKey then
+                    shownKey = nil
+                    SendNUIMessage({ action = 'ice:interact', show = false })
+                end
+                Wait(near and 250 or 1000)
+            end
+        end
+        SendNUIMessage({ action = 'ice:interact', show = false })
+    end)
 end
 
 function Ice.AddBlip(rink)
@@ -325,11 +395,11 @@ AddEventHandler('onResourceStop', function(res)
     for _, c in ipairs(counters) do
         if c.kind == 'unbbound' then
             unb('removeInteractionPoint', c.id)
-        else
-            pcall(Bridge.Target.Remove, c.id)
-            if c.ped and DoesEntityExist(c.ped) then DeleteEntity(c.ped) end
+        elseif c.ped and DoesEntityExist(c.ped) then
+            DeleteEntity(c.ped)
         end
     end
     for _, b in ipairs(blips) do RemoveBlip(b) end
     signs = {}
+    interacting = false
 end)
