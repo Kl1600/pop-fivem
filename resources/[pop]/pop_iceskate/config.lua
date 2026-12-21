@@ -75,7 +75,8 @@ Config.Skate = {
     CameraSteer   = true,  -- while pushing, the skater turns toward the camera
     CameraTurnRate = 150.0,
     RideHeight    = 1.06,  -- ped height above the ice while skating (standing = about 1.0): blade height
-    JumpForce     = 4.2,
+    JumpForce     = 3.2,   -- vertical speed at take-off (m/s); hop height = JumpForce * JumpTime / 4
+    JumpTime      = 650,   -- duration of the hop (ms)
     JumpCooldown  = 1200,
     CrashSpeed    = 5.0,   -- hitting something above this speed = fall (chute)
     RagdollTime   = 2500,

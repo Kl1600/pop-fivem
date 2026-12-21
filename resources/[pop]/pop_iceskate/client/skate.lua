@@ -10,6 +10,7 @@ local sqrt, rad, sin, cos, min, max = math.sqrt, math.rad, math.sin, math.cos, m
 
 local vx, vy, heading = 0.0, 0.0, 0.0
 local lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
+local jumpUntil = 0 -- scripted hop: the game's fall state never takes over (no stumble)
 local leftFoot, sway = true, 0.0 -- next stride foot, sideways push of the current stride
 local animState, animDict, animClip = nil, nil, nil
 local loadedDicts = {}
@@ -93,7 +94,8 @@ local function step(ped, dt, now)
     local turn = cfg.TurnRate * (1.0 - 0.5 * ratio) * dt
     if left then heading = heading + turn end
     if right then heading = heading - turn end
-    if fwd and cfg.CameraSteer then
+    -- Camera steering only when no side key is held: Q / D always win, even while pushing.
+    if fwd and cfg.CameraSteer and not left and not right then
         local diff = ((GetGameplayCamRot(2).z - heading + 540.0) % 360.0) - 180.0
         local s = cfg.CameraTurnRate * dt
         heading = heading + max(-s, min(s, diff))
@@ -145,18 +147,21 @@ local function step(ped, dt, now)
     end
 
     -- Ride height: the blades lift the skater above the ice (like the original skates script),
-    -- otherwise the boots sink into the ground. Springs toward RideHeight unless jumping.
-    local vz = cur.z
-    if now - lastJump > 700 then
+    -- otherwise the boots sink into the ground. Springs toward RideHeight.
+    -- Jump: a scripted hop (vertical speed from +JumpForce to -JumpForce over JumpTime),
+    -- like the original script, so GTA never plays its fall / landing animations.
+    local vz
+    if now < jumpUntil then
+        local t = 1.0 - (jumpUntil - now) / cfg.JumpTime
+        vz = cfg.JumpForce * (1.0 - 2.0 * t)
+    else
         local hag = GetEntityHeightAboveGround(ped)
-        if hag < cfg.RideHeight + 0.35 then
-            vz = max(-1.25, min(1.35, (cfg.RideHeight - hag) * 8.0))
+        vz = max(-1.25, min(1.35, (cfg.RideHeight - hag) * 8.0))
+        if IsDisabledControlJustPressed(0, 22) and now - lastJump >= cfg.JumpCooldown
+            and hag < cfg.RideHeight + 0.3 then
+            lastJump, jumpUntil = now, now + cfg.JumpTime
+            vz = cfg.JumpForce
         end
-    end
-    if IsDisabledControlJustPressed(0, 22) and now - lastJump >= cfg.JumpCooldown
-        and GetEntityHeightAboveGround(ped) < cfg.RideHeight + 0.3 then
-        lastJump = now
-        vz = cfg.JumpForce
     end
 
     SetEntityHeading(ped, heading)
@@ -180,7 +185,8 @@ local function loop()
             vx, vy, lastSetSpeed, slowFrames = 0.0, 0.0, 0.0, 0
             animState = nil
             heading = GetEntityHeading(ped)
-        elseif IsEntityInAir(ped) and GetEntityHeightAboveGround(ped) > cfg.RideHeight + 0.35 then
+        elseif GetGameTimer() >= jumpUntil and IsEntityInAir(ped)
+            and GetEntityHeightAboveGround(ped) > cfg.RideHeight + 0.6 then
             -- Jump: keep the horizontal momentum, gravity does the rest.
             local cur = GetEntityVelocity(ped)
             SetEntityVelocity(ped, vx, vy, cur.z)
@@ -203,7 +209,7 @@ function Skate.Start()
     local v = GetEntityVelocity(ped)
     vx, vy, heading = v.x, v.y, GetEntityHeading(ped)
     lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
-    leftFoot, sway = true, 0.0
+    leftFoot, sway, jumpUntil = true, 0.0, 0
     Skate.active = true
     SetPedCanLegIk(ped, false) -- the feet stay in the boots, not pulled down to the ground
     Ice.ShowHints()
