@@ -34,7 +34,11 @@ ui_page 'web/index.html'
 files {
     'web/index.html',
     'web/**',
+    'stream/pop_iceskate_ground.ytyp',
 }
+
+-- Custom paved ground of the Christmas market (tools/pop_iceskate/build_ground.py)
+data_file 'DLC_ITYP_REQUEST' 'stream/pop_iceskate_ground.ytyp'
 
 escrow_ignore {
     'config.lua',
