@@ -11,7 +11,7 @@
 local cfg = Config.SkateProp
 local attached = {} -- [serverId] = { ped, left, right }
 local hash = joaat(cfg.model)
-local KVP = 'pop_iceskate_calib_v2'
+local KVP = 'pop_iceskate_calib_v3'
 local calib = nil   -- { left = { offset = {x,y,z}, rotation = {x,y,z} }, right = ... }
 local calibrating = false
 
@@ -32,10 +32,10 @@ local function loadModel()
     return true
 end
 
--- Values for a side: manual config if autoCalibrate is off, else calibration, else config.
+-- Values for a side: saved values (calibration or /patins), else config.
 local function sideValues(side)
     local s = cfg[side]
-    if cfg.autoCalibrate ~= false and calib and calib[side] then
+    if calib and calib[side] then
         local c = calib[side]
         return vector3(c.offset[1], c.offset[2], c.offset[3]), vector3(c.rotation[1], c.rotation[2], c.rotation[3])
     end

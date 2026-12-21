@@ -55,7 +55,8 @@ Le client n'envoie que l'index de la patinoire. Le serveur vérifie la distance 
 | state bag joueur `pop_iceskate` | serveur vers tous | index de la patinoire louée, ou nil |
 
 ### À valider en jeu
-- Les animations de `Config.Anims` sont des animations GTA de base (pas d'animation de patinage dans le jeu). Une animation absente est ignorée sans erreur. Pour un meilleur rendu, remplace-les par des animations custom.
+- Les animations de `Config.Anims` sont des animations GTA de base : foulée pied gauche / pied droit en alternance (`move_ballistic`), reprises du script « Skates » de ZenMaster. Une animation absente est ignorée sans erreur.
+- Modèle du patin : `stream/s_prop_hdphones_1.ydr`, issu du script « Skates » de ZenMaster (2024). Il remplace l'accessoire de cinématique `s_prop_hdphones_1` et se fixe sur les os IK des pieds (65245 / 35502). Avant une mise en production, obtenir l'accord de l'auteur pour réutiliser ce modèle.
 - La glisse règle la vitesse du ped chaque image : vérifier que l'anticheat Unbbound (noclip / sol) ne la détecte pas. Vitesse max par défaut : 9 m/s.
 
 ## English

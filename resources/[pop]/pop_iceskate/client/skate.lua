@@ -10,6 +10,7 @@ local sqrt, rad, sin, cos, min, max = math.sqrt, math.rad, math.sin, math.cos, m
 
 local vx, vy, heading = 0.0, 0.0, 0.0
 local lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
+local leftFoot, sway = true, 0.0 -- next stride foot, sideways push of the current stride
 local animState, animDict, animClip = nil, nil, nil
 local loadedDicts = {}
 
@@ -37,11 +38,23 @@ end
 local function playAnim(ped, state)
     if animState == state then return end
     local a = Config.Anims[state]
+    if not a then stopAnim(ped) return end
     animState = state
-    if not a or not loadDict(a.dict) then return end
+    if not loadDict(a.dict) then return end
     if animDict == a.dict and animClip == a.clip and IsEntityPlayingAnim(ped, a.dict, a.clip, 3) then return end
     -- flag 1 = loop; lockX / lockY = true: the animation never moves the ped by itself.
     TaskPlayAnim(ped, a.dict, a.clip, 4.0, 4.0, -1, 1, 0.0, true, true, false)
+    animDict, animClip = a.dict, a.clip
+end
+
+-- One stride: left / right foot in turn (move_ballistic wstop_l_0 / wstop_r_0), played once.
+-- A faster blend when starting from slow, like the original skates script.
+local function playStride(ped, slow)
+    local a = Config.Anims[leftFoot and 'strideLeft' or 'strideRight']
+    animState = 'stride'
+    if not a or not loadDict(a.dict) then return end
+    local blend = slow and 8.0 or 3.0
+    TaskPlayAnim(ped, a.dict, a.clip, blend, 2.0, cfg.StrideTime, 0, 0.0, true, true, false)
     animDict, animClip = a.dict, a.clip
 end
 
@@ -92,10 +105,15 @@ local function step(ped, dt, now)
     local dx, dy = -sin(h), cos(h)
 
     -- Strides: one impulse every PushInterval while forward is held.
+    local striding = now - lastPush < cfg.StrideTime
     if fwd and not brake and now - lastPush >= cfg.PushInterval then
-        lastPush = now
+        lastPush, striding = now, true
         vx, vy = vx + dx * cfg.PushForce, vy + dy * cfg.PushForce
+        playStride(ped, sqrt(vx * vx + vy * vy) < 3.0)
+        sway = leftFoot and -cfg.StrideSway or cfg.StrideSway
+        leftFoot = not leftFoot
     end
+    if not striding or brake then sway = 0.0 end
 
     -- Carving: the velocity turns toward the blades (keeps sliding if going backward).
     speed = sqrt(vx * vx + vy * vy)
@@ -134,10 +152,15 @@ local function step(ped, dt, now)
     end
 
     SetEntityHeading(ped, heading)
-    SetEntityVelocity(ped, vx, vy, vz)
+    -- The stride sway only shows in the movement (right vector = dy, -dx), not in the momentum.
+    SetEntityVelocity(ped, vx + dy * sway, vy - dx * sway, vz)
     lastSetSpeed = speed
 
-    playAnim(ped, brake and 'brake' or ((fwd and speed < cfg.MaxSpeed * 0.98) and 'push' or 'glide'))
+    if brake then
+        playAnim(ped, 'brake')
+    elseif not striding then
+        playAnim(ped, 'glide')
+    end
 end
 
 local function loop()
@@ -171,6 +194,7 @@ function Skate.Start()
     local v = GetEntityVelocity(ped)
     vx, vy, heading = v.x, v.y, GetEntityHeading(ped)
     lastPush, lastJump, lastSetSpeed, slowFrames = 0, 0, 0.0, 0
+    leftFoot, sway = true, 0.0
     Skate.active = true
     Ice.ShowHints()
     CreateThread(loop)

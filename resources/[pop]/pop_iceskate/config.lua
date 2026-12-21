@@ -64,8 +64,10 @@ Config.Rinks = {
 -- Skating feel (sensations de glisse). Speeds in m/s, times in ms.
 Config.Skate = {
     MaxSpeed      = 9.0,   -- about 32 km/h
-    PushForce     = 1.5,   -- speed added by each stride (élan par poussée)
-    PushInterval  = 420,   -- time between two strides while forward is held
+    PushForce     = 2.0,   -- speed added by each stride (élan par poussée)
+    PushInterval  = 650,   -- time between two strides while forward is held
+    StrideTime    = 650,   -- length of the stride animation (ms)
+    StrideSway    = 0.6,   -- sideways push of each stride, left then right (m/s)
     Friction      = 0.22,  -- natural slowdown per second (glisse)
     BrakeFriction = 2.4,   -- slowdown while braking (freinage en chasse-neige)
     Grip          = 3.2,   -- how fast the blades bite in a turn (higher = less drift)
@@ -79,22 +81,27 @@ Config.Skate = {
 }
 
 -- Animations (vanilla GTA). A missing dictionary is skipped without error.
--- lockXY keeps the animation from moving the ped by itself: the glide physics move it.
+-- The animations never move the ped by themselves: the glide physics move it.
+-- Strides alternate left / right foot (taken from the "Skates" script by ZenMaster).
+-- glide / brake = nil: the ped stands on its blades and slides (no animation).
 Config.Anims = {
-    glide  = { dict = 'move_strafe@stealth', clip = 'idle' },
-    push   = { dict = 'move_m@jog@',         clip = 'run' },
-    brake  = { dict = 'move_strafe@stealth', clip = 'idle' },
+    strideLeft  = { dict = 'move_ballistic', clip = 'wstop_l_0' },
+    strideRight = { dict = 'move_ballistic', clip = 'wstop_r_0' },
+    glide  = nil,
+    brake  = nil,
     lacing = { dict = 'amb@medic@standing@tendtodead@idle_a', clip = 'idle_a', flag = 1 },
 }
 
 -- Visible skates (streamed model, see stream/). Offsets are relative to each foot bone;
 -- adjust them in game with /patins (temporary command), then copy the values here.
+-- Model: ice skate from the "Skates" script by ZenMaster (2024). It replaces the cutscene
+-- prop s_prop_hdphones_1 and is made for the IK foot bones: offset 0 / 0.01 / 0, no rotation.
 Config.SkateProp = {
-    model = 'pop_iceskate_skate',
+    model = 's_prop_hdphones_1',
     ShowDistance = 60.0,
     -- true: the fit under each foot is measured automatically the first time (recommended).
     -- false: the offset / rotation values below are used as they are.
-    autoCalibrate = true,
+    autoCalibrate = false,
     lift = 0.03,          -- height of the boot sole above the ground; the blade sinks into the ice (m)
     forwardShift = 0.06,  -- from the ankle bone to the middle of the foot (m)
     -- Shoes are swapped for bare feet while skating so they never show through the boots.
@@ -103,8 +110,8 @@ Config.SkateProp = {
         mp_m_freemode_01 = { 34, 0 },
         mp_f_freemode_01 = { 35, 0 },
     },
-    left  = { bone = 14201, offset = vector3(0.0, 0.0, 0.0), rotation = vector3(0.0, 0.0, 0.0) },
-    right = { bone = 52301, offset = vector3(0.0, 0.0, 0.0), rotation = vector3(0.0, 0.0, 0.0) },
+    left  = { bone = 65245, offset = vector3(0.0, 0.01, 0.0), rotation = vector3(0.0, 0.0, 0.0) }, -- IK_L_Foot
+    right = { bone = 35502, offset = vector3(0.0, 0.01, 0.0), rotation = vector3(0.0, 0.0, 0.0) }, -- IK_R_Foot
 }
 
 Config.LacingTime = 3500 -- time to put on / take off the skates (lacer / délacer)

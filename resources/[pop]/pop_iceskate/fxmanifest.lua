@@ -34,10 +34,4 @@ escrow_ignore {
     'bridge/*.lua',
 }
 
-files {
-    'stream/pop_iceskate.ytyp',
-}
-
-data_file 'DLC_ITYP_REQUEST' 'stream/pop_iceskate.ytyp'
-
 version '1.0.0'
