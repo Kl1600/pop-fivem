@@ -326,10 +326,6 @@ function Ice.StartInteractions()
             for _, c in ipairs(counters) do
                 if c.kind == 'own' then
                     local d = #(p - c.coords)
-                    if d < 6.0 and c.ped and DoesEntityExist(c.ped) then
-                        local dir = p - GetEntityCoords(c.ped)
-                        SetEntityHeading(c.ped, math.deg(math.atan(-dir.x, dir.y)))
-                    end
                     if d < nearDist then near, nearDist = c, d end
                 end
             end
