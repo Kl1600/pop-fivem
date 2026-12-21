@@ -282,7 +282,7 @@ function Ice.AddCounter(index, rink, handlers)
             coords = c.coords.xyz,
             message = L('counter'),
             icon = 'person-skating',
-            dist = 2.0,
+            dist = 2.0 + (Config.CounterReach or 1.6),
             heading = c.coords.w,
             ped = c.pedModel,
             scenario = c.scenario,
@@ -297,7 +297,11 @@ function Ice.AddCounter(index, rink, handlers)
     -- Without Unbbound: our own interaction point in the AllSide look (key + choices with the
     -- mouse wheel), no third-eye / alt-click.
     local ped = spawnCounterPed(c)
-    counters[#counters + 1] = { kind = 'own', coords = c.coords.xyz, ped = ped, options = targetOptions }
+    -- The prompt point is in front of the counter (the clerk stands behind it).
+    local h = math.rad(c.coords.w)
+    local reach = Config.CounterReach or 1.6
+    local front = c.coords.xyz + vector3(-math.sin(h) * reach, math.cos(h) * reach, 0.0)
+    counters[#counters + 1] = { kind = 'own', coords = front, ped = ped, options = targetOptions }
     Ice.StartInteractions()
 end
 
@@ -311,8 +315,7 @@ local function visibleOptions(c)
     return out
 end
 
--- Near a counter: show the choices, mouse wheel to pick, E to confirm. The clerk turns to
--- face the player. Far from every counter: the loop sleeps 1 s.
+-- Near a counter: show the choices, mouse wheel to pick, E to confirm. Far from every counter: the loop sleeps 1 s.
 function Ice.StartInteractions()
     if interacting then return end
     interacting = true

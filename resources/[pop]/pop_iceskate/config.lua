@@ -47,7 +47,9 @@ Config.TimeWarnings = { 5, 1 } -- reminders, in minutes left (rappels avant la f
 Config.AutoReturnDistance = 80.0
 
 -- Max distance between the player and the counter, checked by the server (m).
-Config.CounterDistance = 4.0
+Config.CounterDistance = 5.0
+-- The E prompt is this far in front of the clerk, on the customer's side (m).
+Config.CounterReach = 1.6
 
 -- Rinks. zone = oriented box where skating is active (centre, length, width, heading, height).
 -- Legion Square rink of the Olentrix Christmas map (ice 30 x 20 m, read from the map files).
@@ -64,7 +66,7 @@ Config.Rinks = {
         },
         counter = {
             -- Olentrix "skates" cabin, south of the rink (adjust the clerk's spot in game if needed)
-            coords   = vector4(204.60, -910.68, 30.2, 334.5), -- facing the customers
+            coords   = vector4(204.94, -909.96, 30.2, 334.5), -- clerk behind the counter, facing out
             pedModel = 'a_f_y_hipster_02',        -- nil = no ped (pas de PNJ)
             scenario = 'WORLD_HUMAN_CLIPBOARD',
         },
