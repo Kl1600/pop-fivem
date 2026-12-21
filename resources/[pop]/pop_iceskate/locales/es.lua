@@ -39,6 +39,7 @@ Locales['es'] = {
     cuffed          = "No puedes hacerlo ahora.",
     need_money      = "Necesitas %s$.",
     left_rink       = "Te fuiste con los patines: fianza perdida.",
+    slipped         = "¡Te resbalaste: sin patines no se corre en el hielo!",
     hint_push       = "Impulsar",
     hint_brake      = "Frenar / atrás",
     hint_turn       = "Girar",

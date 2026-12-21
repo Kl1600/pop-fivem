@@ -39,6 +39,7 @@ Locales['fr'] = {
     cuffed          = "Impossible dans cet état.",
     need_money      = "Il te faut %s$.",
     left_rink       = "Tu es parti avec les patins : caution perdue.",
+    slipped         = "Tu as glissé : sans patins, on ne court pas sur la glace !",
     hint_push       = "Pousser",
     hint_brake      = "Freiner / reculer",
     hint_turn       = "Tourner",

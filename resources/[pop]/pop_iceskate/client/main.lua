@@ -111,6 +111,44 @@ CreateThread(function()
     if rentedRink() then watch() end -- resource restarted while skating
 end)
 
+-- Ice without skates: walking is fine, running or sprinting makes you slip and fall.
+-- Far from every rink the loop sleeps 2 s; near one it checks 5 times a second.
+-- (Sur la glace sans patins : marcher = OK, courir = chute.)
+CreateThread(function()
+    local slip = Config.IceSlip
+    if not slip or slip.enabled == false then return end
+    local runSince, lastFall = nil, 0
+    while true do
+        local ped = PlayerPedId()
+        local p = GetEntityCoords(ped)
+        local near, onIce = false, false
+        for _, rink in ipairs(Config.Rinks) do
+            local z = rink.zone
+            local reach = math.max(z.length, z.width) * 0.5 + 10.0
+            if #(p.xy - z.center.xy) < reach then
+                near = true
+                if inZone(p, z) then onIce = true break end
+            end
+        end
+        local now = GetGameTimer()
+        if onIce and not Skate.active and not rentedRink() and not IsPedInAnyVehicle(ped, false)
+            and not IsPedRagdoll(ped) and not IsEntityDead(ped)
+            and (IsPedRunning(ped) or IsPedSprinting(ped)) then
+            runSince = runSince or now
+            if now - runSince >= slip.delay and now - lastFall >= slip.cooldown then
+                lastFall, runSince = now, nil
+                local f = GetEntityForwardVector(ped)
+                SetPedToRagdollWithFall(ped, slip.ragdollTime, slip.ragdollTime, 1, f.x, f.y, f.z,
+                    1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+                Ice.Notify(L('slipped'), 'info')
+            end
+        else
+            runSince = nil
+        end
+        Wait(near and 200 or 2000)
+    end
+end)
+
 RegisterNetEvent('pop_iceskate:client:forceStop', function()
     Skate.Stop()
 end)

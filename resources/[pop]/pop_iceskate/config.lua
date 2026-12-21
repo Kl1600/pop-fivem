@@ -127,6 +127,14 @@ Config.SkateProp = {
     right = { bone = 35502, offset = vector3(0.0, 0.01, 0.0), rotation = vector3(0.0, 0.0, 0.0) }, -- IK_R_Foot
 }
 
+-- On the ice WITHOUT skates: walking is fine, running makes you slip and fall.
+Config.IceSlip = {
+    enabled     = true,
+    delay       = 400,   -- running this long (ms) on the ice = fall
+    ragdollTime = 2500,  -- time on the ground (ms)
+    cooldown    = 4000,  -- no new fall right after getting up (ms)
+}
+
 Config.LacingTime = 3500 -- time to put on / take off the skates (lacer / délacer)
 
 -- Notification duration in ms

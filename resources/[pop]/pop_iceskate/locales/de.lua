@@ -39,6 +39,7 @@ Locales['de'] = {
     cuffed          = "Das geht gerade nicht.",
     need_money      = "Du brauchst %s$.",
     left_rink       = "Du bist mit den Schlittschuhen gegangen: Pfand verloren.",
+    slipped         = "Ausgerutscht: ohne Schlittschuhe nicht auf dem Eis rennen!",
     hint_push       = "Abstoßen",
     hint_brake      = "Bremsen / rückwärts",
     hint_turn       = "Lenken",

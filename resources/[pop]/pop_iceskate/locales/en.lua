@@ -39,6 +39,7 @@ Locales['en'] = {
     cuffed          = "You can't do that right now.",
     need_money      = "You need %s$.",
     left_rink       = "You left with the skates: deposit lost.",
+    slipped         = "You slipped: no running on the ice without skates!",
     hint_push       = "Push",
     hint_brake      = "Brake / back",
     hint_turn       = "Turn",
