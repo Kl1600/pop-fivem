@@ -135,6 +135,10 @@ Config.IceSlip = {
     cooldown    = 4000,  -- no new fall right after getting up (ms)
 }
 
+-- "LOCATION PATINS" sign: height above the counter point (m). 3.7 = just above the roof of
+-- the Olentrix skate cabin. (Hauteur du panneau au-dessus du comptoir.)
+Config.SignHeight = 3.7
+
 Config.LacingTime = 3500 -- time to put on / take off the skates (lacer / délacer)
 
 -- Notification duration in ms
