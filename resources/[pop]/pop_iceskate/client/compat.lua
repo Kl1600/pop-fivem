@@ -395,7 +395,7 @@ end
 
 function Ice.AddBlip(rink)
     if not rink.blip then return end
-    local z = rink.zone.center
+    local z = rink.blip.coords or rink.zone.center
     local blip = AddBlipForCoord(z.x, z.y, z.z)
     SetBlipSprite(blip, rink.blip.sprite or 197)
     SetBlipColour(blip, rink.blip.color or 3)

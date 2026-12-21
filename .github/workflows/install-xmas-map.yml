@@ -1,10 +1,10 @@
 # Installe la map de Noël « Legion Square » d'Olentrix (gratuite) sur le serveur de test, à la main
 # (Actions > Install Legion Christmas map > Run workflow).
 # La map n'est PAS dans ce dépôt public : sa licence interdit le ré-upload. Le workflow télécharge
-# la release officielle sur la machine, garde uniquement Legion Square (tools/olentrix/prepare_legion.py)
+# la release officielle sur la machine, garde le lieu choisi (tools/olentrix/prepare_legion.py)
 # et envoie les ressources olentrix_mpc_* dans le dossier [pop] du serveur (lancées par `ensure [pop]`).
 # Le déploiement normal ne les supprime pas (exclues dans deploy.yml).
-name: Install Legion Christmas map
+name: Install Christmas map
 
 on:
   workflow_dispatch:
@@ -22,11 +22,11 @@ on:
         type: choice
         options: [install, remove]
       places:
-        description: "legion = Legion Square seulement ; legion_mirror = Legion Square + marché de Mirror Park (pour comparer)"
+        description: "mirror = marché de Mirror Park seulement ; legion = Legion Square seulement ; legion_mirror = les deux"
         required: true
-        default: legion
+        default: mirror
         type: choice
-        options: [legion, legion_mirror]
+        options: [mirror, legion, legion_mirror]
       full:
         description: "Garder tous les objets du marché (plus lourd). Par défaut : seulement ceux de Legion Square"
         required: false
@@ -60,13 +60,13 @@ jobs:
           elif command -v brew >/dev/null; then brew install lftp
           else sudo apt-get update -qq && sudo apt-get install -y -qq lftp; fi
 
-      - name: Download and prepare (Legion Square only)
+      - name: Download and prepare
         if: inputs.action == 'install'
         run: |
           mkdir -p work/src work/out
           curl -fL --retry 3 -o work/map.zip "$MAP_URL"
           unzip -q work/map.zip -d work/src
-          python3 -I tools/olentrix/prepare_legion.py work/src work/out ${{ inputs.full && '--full' || '' }} ${{ inputs.places == 'legion_mirror' && '--mirror' || '' }}
+          python3 -I tools/olentrix/prepare_legion.py work/src work/out ${{ inputs.full && '--full' || '' }} ${{ inputs.places == 'legion_mirror' && '--mirror' || '' }} ${{ inputs.places == 'mirror' && '--mirror-only' || '' }}
           ls work/out
 
       - name: Upload to the server

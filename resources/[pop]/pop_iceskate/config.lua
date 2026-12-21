@@ -54,25 +54,26 @@ Config.CounterReach = 1.6
 Config.InteractDistance = 3.0
 
 -- Rinks. zone = oriented box where skating is active (centre, length, width, heading, height).
--- Legion Square rink of the Olentrix Christmas map (ice 30 x 20 m, read from the map files).
--- Without that map, there is no ice here: replace with your own rink.
--- (Patinoire de la map de Noël Olentrix à Legion Square.)
+-- Mirror Park rink of the Olentrix Christmas map (ice 30 x 20 m at z 66.29, read from the
+-- map files). Without that map there is no ice here: replace with your own rink.
+-- (Patinoire du marché de Noël Olentrix à Mirror Park.)
 Config.Rinks = {
     {
         zone = {
-            center  = vector3(211.23, -885.77, 30.3),
+            center  = vector3(1357.5, -776.1, 67.3),
             length  = 29.0,
             width   = 19.0,
-            heading = 95.0,
+            heading = 0.0,
             height  = 6.0,
         },
         counter = {
-            -- Olentrix "skates" cabin, south of the rink (adjust the clerk's spot in game if needed)
-            coords   = vector4(204.89, -909.39, 30.40, 24.1), -- clerk behind the counter, facing out
+            -- Olentrix "Skate Hire" cabin, west of the rink
+            coords   = vector4(1331.36, -767.89, 67.37, 6.3), -- clerk behind the counter, facing out
             pedModel = 'a_f_y_hipster_02',        -- nil = no ped (pas de PNJ)
             scenario = 'WORLD_HUMAN_CLIPBOARD',
         },
-        blip = { sprite = 197, color = 3, scale = 0.7 }, -- nil = no blip
+        -- GTA has no ice skate icon: 92 = radar_air_hockey (the closest). coords = blip position.
+        blip = { coords = vector3(1331.36, -767.89, 67.37), sprite = 92, color = 3, scale = 0.8 }, -- nil = no blip
     },
 }
 
